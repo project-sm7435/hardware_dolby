@@ -24,6 +24,7 @@ import android.os.SystemClock
 import android.service.quicksettings.TileService
 import android.util.Log
 import org.lunaris.dolby.DolbyConstants
+import org.lunaris.dolby.SoundEngineMode
 import org.lunaris.dolby.data.DeviceStateManager
 import org.lunaris.dolby.data.DolbyRepository
 import org.lunaris.dolby.tile.DolbyTileService
@@ -51,7 +52,7 @@ class DolbyEffectService : Service() {
 
     /**
      * Applies the saved master switch/profile and keeps retrying with a growing delay until the
-     * effect reports the saved state. Fixes Dolby being off after reboot.
+     * effect reports the saved state. Fixes Dolby being off after reboot or a mid-transition route.
      */
     private fun applyStateWithRetry() {
         handler.removeCallbacks(retryRunnable)
@@ -78,6 +79,8 @@ class DolbyEffectService : Service() {
 
     private var activeDeviceKey: String? = null
     private var isRestoringDeviceSnapshot = false
+    private var pendingRouteReconcile = false
+    private var lastDeviceChangeAtMs = 0L
 
     private val snapshotSaveRunnable = Runnable {
         if (!isDeviceStateMemoryEnabled || isRestoringDeviceSnapshot) return@Runnable
@@ -113,44 +116,85 @@ class DolbyEffectService : Service() {
         }
     }
 
-    // The route is not settled when the callback fires, so wait a moment and read it then.
-    private val deviceChangeRunnable = Runnable { handleDeviceChange() }
+    private val deviceChangeRunnable = Runnable { handleDeviceChange(isSettleVerify = false) }
+    private val deviceSettleVerifyRunnable = Runnable { handleDeviceChange(isSettleVerify = true) }
 
     private fun scheduleDeviceChange() {
+        pendingRouteReconcile = true
+        lastDeviceChangeAtMs = SystemClock.elapsedRealtime()
         handler.removeCallbacks(deviceChangeRunnable)
+        handler.removeCallbacks(deviceSettleVerifyRunnable)
         handler.postDelayed(deviceChangeRunnable, DEVICE_CHANGE_DEBOUNCE_MS)
+        handler.postDelayed(deviceSettleVerifyRunnable, DEVICE_SETTLE_VERIFY_DELAY_MS)
     }
 
     private val audioDeviceCallback = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(addedDevices: Array<AudioDeviceInfo>) {
-            DolbyConstants.dlog(TAG, "Devices added: ${addedDevices.size}")
+            val sinkCount = addedDevices.count { it.isSink }
+            if (sinkCount == 0) return
+            DolbyConstants.dlog(TAG, "Output devices added: $sinkCount")
             scheduleDeviceChange()
         }
 
         override fun onAudioDevicesRemoved(removedDevices: Array<AudioDeviceInfo>) {
-            DolbyConstants.dlog(TAG, "Devices removed: ${removedDevices.size}")
+            val sinkCount = removedDevices.count { it.isSink }
+            if (sinkCount == 0) return
+            DolbyConstants.dlog(TAG, "Output devices removed: $sinkCount")
             scheduleDeviceChange()
         }
     }
 
     private var wasPlaybackActive = false
     private var wasRestricted = false
-    private var pendingResumeFromIdle = false
+    private var pendingForceRestore = false
     private var lastPlaybackStoppedAtMs = 0L
 
-    private val playbackRefreshRunnable = Runnable {
+    private var pendingTrackChanged = false
+    private var refreshFailures = 0
+    private var lastActivePlayers: Set<Int> = emptySet()
+
+    private val playbackRefreshRunnable: Runnable = Runnable {
         try {
             val configs = audioManager.activePlaybackConfigurations
             val restricted = hasRestrictedPlayback(configs)
-            val forceRestore = pendingResumeFromIdle
-            pendingResumeFromIdle = false
-            repository.refreshOnPlayback(emptySet(), restricted, forceRestore)
+            val forceRestore = pendingForceRestore
+            val trackChanged = pendingTrackChanged
+            pendingForceRestore = false
+            pendingTrackChanged = false
+            val ok = repository.refreshOnPlayback(emptySet(), restricted, forceRestore, trackChanged)
+            if (ok) {
+                refreshFailures = 0
+            } else if (refreshFailures < MAX_REFRESH_RETRIES) {
+                refreshFailures++
+                pendingForceRestore = pendingForceRestore || forceRestore
+                pendingTrackChanged = pendingTrackChanged || trackChanged
+                handler.postDelayed(playbackRetryRunnable, REFRESH_RETRY_DELAY_MS * refreshFailures)
+            }
         } catch (e: Exception) {
             Log.w(TAG, "refreshOnPlayback failed", e)
         }
     }
 
-    private fun schedulePlaybackRefresh() {
+    private val playbackRetryRunnable: Runnable = Runnable { playbackRefreshRunnable.run() }
+
+    private val trackVerifyRunnable = Runnable {
+        if (repository.getSoundEngineMode() == SoundEngineMode.XIAOMI_SOUND) {
+            pendingTrackChanged = true
+            playbackRefreshRunnable.run()
+        }
+    }
+
+    private fun schedulePlaybackRefresh(forceRestore: Boolean = false, trackChanged: Boolean = false) {
+        if (forceRestore) {
+            pendingForceRestore = true
+        }
+        if (trackChanged) {
+            pendingTrackChanged = true
+            handler.removeCallbacks(trackVerifyRunnable)
+            if (repository.getSoundEngineMode() == SoundEngineMode.XIAOMI_SOUND) {
+                handler.postDelayed(trackVerifyRunnable, TRACK_VERIFY_DELAY_MS)
+            }
+        }
         handler.removeCallbacks(playbackRefreshRunnable)
         handler.postDelayed(playbackRefreshRunnable, PLAYBACK_REFRESH_DELAY_MS)
     }
@@ -160,25 +204,29 @@ class DolbyEffectService : Service() {
             val isActive = configs?.any { isConfigActive(it) } == true
             val restricted = hasRestrictedPlayback(configs)
             val now = SystemClock.elapsedRealtime()
+            val players = activePlayerIds(configs)
+            val newTrack = isActive && (!wasPlaybackActive || !lastActivePlayers.containsAll(players))
+            lastActivePlayers = players
+
+            val deviceChangeInFlight = (now - lastDeviceChangeAtMs) < DEVICE_PLAYBACK_COOLDOWN_MS
 
             if (restricted) {
-                if (!wasRestricted) {
-                    schedulePlaybackRefresh()
-                }
+                schedulePlaybackRefresh(forceRestore = !wasRestricted, trackChanged = newTrack)
             } else if (isActive) {
                 if (!wasPlaybackActive) {
                     val idleDurationMs = if (lastPlaybackStoppedAtMs == 0L) Long.MAX_VALUE else (now - lastPlaybackStoppedAtMs)
-                    if (idleDurationMs >= STANDBY_IDLE_THRESHOLD_MS) {
-                        pendingResumeFromIdle = true
+                    val shouldForce = idleDurationMs >= STANDBY_IDLE_THRESHOLD_MS
+                    if (shouldForce && !deviceChangeInFlight) {
+                        pendingForceRestore = true
                         try {
                             repository.ensureLiveState()
                         } catch (e: Exception) {
                             Log.w(TAG, "ensureLiveState on playback failed", e)
                         }
-                        schedulePlaybackRefresh()
                     }
-                } else if (wasRestricted) {
-                    schedulePlaybackRefresh()
+                    schedulePlaybackRefresh(forceRestore = shouldForce && !deviceChangeInFlight, trackChanged = true)
+                } else if (!deviceChangeInFlight) {
+                    schedulePlaybackRefresh(forceRestore = false, trackChanged = newTrack)
                 }
             } else if (wasPlaybackActive) {
                 lastPlaybackStoppedAtMs = now
@@ -194,11 +242,7 @@ class DolbyEffectService : Service() {
         handler = Handler(workerThread.looper)
         deviceStateManager = DeviceStateManager(this)
         dolbyPrefs.registerOnSharedPreferenceChangeListener(prefChangeListener)
-        val userStart = pendingUserStart
-        pendingUserStart = false
-        if (userStart) {
-            skipNextStartApply = true
-        }
+        val userStart = consumePendingUserStart()
 
         handler.post {
             try {
@@ -245,9 +289,9 @@ class DolbyEffectService : Service() {
         DolbyConstants.dlog(TAG, "Dolby effect service created")
     }
 
-    private fun handleDeviceChange() {
+    private fun handleDeviceChange(isSettleVerify: Boolean) {
         try {
-            handleDeviceChangeInner()
+            handleDeviceChangeInner(isSettleVerify)
         } catch (e: Exception) {
             Log.w(TAG, "Device change handling failed, will retry", e)
             retryAttempt = 0
@@ -255,30 +299,36 @@ class DolbyEffectService : Service() {
         }
     }
 
-    private fun handleDeviceChangeInner() {
+    private fun handleDeviceChangeInner(isSettleVerify: Boolean) {
         val newDevice = getCurrentOutputDevice()
         val oldDevice = previousActiveDevice
         val newKey = newDevice?.let { deviceStateManager.deviceKey(it) }
         val oldKey = activeDeviceKey ?: oldDevice?.let { deviceStateManager.deviceKey(it) }
 
-        if ((oldDevice != null && newDevice != null && oldDevice.id == newDevice.id) ||
-            (newKey != null && newKey == oldKey)
-        ) {
-            repository.updateSpeakerState()
+        val deviceIdChanged = oldDevice == null || newDevice == null ||
+            oldDevice.id != newDevice.id || oldDevice.type != newDevice.type
+        val snapshotKeyChanged = newKey != null && newKey != oldKey
+        val needsRouteReconcile = deviceIdChanged || snapshotKeyChanged || pendingRouteReconcile
+
+        repository.updateSpeakerState()
+
+        if (!needsRouteReconcile) {
             previousActiveDevice = newDevice ?: oldDevice
             return
         }
 
-        if (oldKey != null && isDeviceStateMemoryEnabled && !isRestoringDeviceSnapshot) {
+        pendingRouteReconcile = false
+
+        if (snapshotKeyChanged && oldKey != null && isDeviceStateMemoryEnabled && !isRestoringDeviceSnapshot) {
             handler.removeCallbacks(snapshotSaveRunnable)
             DolbyConstants.dlog(TAG, "Saving snapshot for previous device: $oldKey")
             deviceStateManager.saveSnapshot(oldKey, repository)
         }
 
-        if (newDevice != null && newKey != null) {
+        val ok = if (newDevice != null && newKey != null) {
             activeDeviceKey = newKey
             previousActiveDevice = newDevice
-            if (isDeviceStateMemoryEnabled) {
+            if (snapshotKeyChanged && isDeviceStateMemoryEnabled) {
                 DolbyConstants.dlog(TAG, "Restoring snapshot for new device: $newKey")
                 isRestoringDeviceSnapshot = true
                 val restored = try {
@@ -287,17 +337,28 @@ class DolbyEffectService : Service() {
                     isRestoringDeviceSnapshot = false
                 }
                 if (!restored) {
-                    repository.applySavedState()
+                    val applied = repository.onOutputDeviceChanged()
                     deviceStateManager.saveSnapshot(newKey, repository)
+                    applied
+                } else {
+                    repository.onOutputDeviceChanged()
                 }
             } else {
-                repository.applySavedState()
+                repository.onOutputDeviceChanged()
             }
         } else {
             activeDeviceKey = null
             previousActiveDevice = null
-            repository.updateSpeakerState()
-            repository.applySavedState()
+            repository.onOutputDeviceChanged()
+        }
+
+        if (!ok) {
+            Log.w(TAG, "Output device change reconcile incomplete (verify=$isSettleVerify, key=$newKey), scheduling retry")
+            retryAttempt = 0
+            handler.removeCallbacks(retryRunnable)
+            handler.postDelayed(retryRunnable, RETRY_DELAYS_MS[0])
+        } else {
+            retryAttempt = 0
         }
     }
 
@@ -324,8 +385,7 @@ class DolbyEffectService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val fromUser = skipNextStartApply
-        skipNextStartApply = false
+        val fromUser = intent?.getBooleanExtra(EXTRA_FROM_USER, false) == true || consumeSkipNextStartApply()
         if (!fromUser) {
             handler.post {
                 retryAttempt = 0
@@ -366,8 +426,13 @@ class DolbyEffectService : Service() {
     companion object {
         private const val TAG = "DolbyEffectService"
         private const val PLAYBACK_REFRESH_DELAY_MS = 150L
+        private const val TRACK_VERIFY_DELAY_MS = 900L
+        private const val REFRESH_RETRY_DELAY_MS = 400L
+        private const val MAX_REFRESH_RETRIES = 4
         private const val STANDBY_IDLE_THRESHOLD_MS = 2_500L
         private const val DEVICE_CHANGE_DEBOUNCE_MS = 500L
+        private const val DEVICE_SETTLE_VERIFY_DELAY_MS = 1_300L
+        private const val DEVICE_PLAYBACK_COOLDOWN_MS = 600L
         private val RETRY_DELAYS_MS = longArrayOf(1_000, 2_000, 4_000, 8_000, 15_000, 30_000, 60_000, 120_000)
 
         private val ATTRIBUTES_MEDIA = AudioAttributes.Builder()
@@ -375,7 +440,6 @@ class DolbyEffectService : Service() {
             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
             .build()
 
-        // Cached reflection handles (resolved once per process instead of every playback callback)
         private val isActiveMethod: Method? by lazy {
             runCatching { AudioPlaybackConfiguration::class.java.getMethod("isActive") }.getOrNull()
         }
@@ -384,6 +448,24 @@ class DolbyEffectService : Service() {
         }
         private val getFormatMethod: Method? by lazy {
             runCatching { AudioPlaybackConfiguration::class.java.getMethod("getFormat") }.getOrNull()
+        }
+
+        private val getPlayerInterfaceIdMethod: Method? by lazy {
+            runCatching { AudioPlaybackConfiguration::class.java.getMethod("getPlayerInterfaceId") }.getOrNull()
+        }
+
+        private fun activePlayerIds(configs: List<AudioPlaybackConfiguration>?): Set<Int> {
+            if (configs == null) return emptySet()
+            val method = getPlayerInterfaceIdMethod ?: return emptySet()
+            val ids = HashSet<Int>()
+            for (cfg in configs) {
+                if (!isConfigActive(cfg)) continue
+                try {
+                    (method.invoke(cfg) as? Int)?.let { ids.add(it) }
+                } catch (_: Exception) {
+                }
+            }
+            return ids
         }
 
         private fun isConfigActive(cfg: AudioPlaybackConfiguration): Boolean =
@@ -399,6 +481,20 @@ class DolbyEffectService : Service() {
         @Volatile
         private var skipNextStartApply = false
 
+        private const val EXTRA_FROM_USER = "extra_from_user"
+
+        private fun consumePendingUserStart(): Boolean {
+            val v = pendingUserStart
+            pendingUserStart = false
+            return v
+        }
+
+        private fun consumeSkipNextStartApply(): Boolean {
+            val v = skipNextStartApply
+            skipNextStartApply = false
+            return v
+        }
+
         fun start(context: Context) {
             val intent = Intent(context, DolbyEffectService::class.java)
             context.startService(intent)
@@ -407,7 +503,9 @@ class DolbyEffectService : Service() {
         fun startFromUser(context: Context) {
             pendingUserStart = true
             skipNextStartApply = true
-            start(context)
+            val intent = Intent(context, DolbyEffectService::class.java)
+                .putExtra(EXTRA_FROM_USER, true)
+            context.startService(intent)
         }
 
         fun stop(context: Context) {

@@ -7,6 +7,7 @@
 
 package org.lunaris.dolby.audio
 
+import android.media.audiofx.AudioEffect
 import android.media.audiofx.BassBoost
 import android.media.audiofx.Virtualizer
 import android.os.SystemClock
@@ -18,8 +19,9 @@ import org.lunaris.dolby.DolbyConstants
  * - Virtualizer proxy (d3467faa-acc7-4d34-acaf-0002a5d5c51b -> libqcvirt.so + offload_bundle)
  *
  * Paired with Dolby DAP (libhwdap.so) in DolbyRepository for real QCOM DSP sub-bass weight and
- * hardware-offload-compatible spatial widening, with automatic deduplication (zero track-skip pop)
- * and graceful fallback to pure Dolby GEQ if the proxy is unavailable.
+ * hardware-offload-compatible spatial widening, with automatic deduplication (zero track-skip pop),
+ * seamless handle swapping (never tearing down the session-0 offload proxy mid-stream), and
+ * graceful fallback to pure Dolby GEQ if the proxy is unavailable.
  */
 internal class QcomEffectsController {
 
@@ -28,15 +30,23 @@ internal class QcomEffectsController {
         val appliedBassStrength: Int,
         val virtActive: Boolean,
         val appliedVirtStrength: Int,
+        val virtStateOk: Boolean = true,
     )
 
     private var bassBoost: BassBoost? = null
     private var virtualizer: Virtualizer? = null
 
+    private var bassBasePriority = EFFECT_PRIORITY
+    private var bassCurrentPriority = EFFECT_PRIORITY
+    private var virtBasePriority = EFFECT_PRIORITY
+    private var virtCurrentPriority = EFFECT_PRIORITY
+
     private var lastBassEnabled: Boolean? = null
     private var lastBassStrength: Int? = null
     private var lastVirtEnabled: Boolean? = null
     private var lastVirtStrength: Int? = null
+
+    private var virtOffConfirmed = true
 
     private var nextBassRetryMs = 0L
     private var nextVirtRetryMs = 0L
@@ -62,6 +72,7 @@ internal class QcomEffectsController {
             appliedBassStrength = appliedBass,
             virtActive = appliedVirt > 0,
             appliedVirtStrength = appliedVirt,
+            virtStateOk = virtOffConfirmed,
         )
     }
 
@@ -71,15 +82,16 @@ internal class QcomEffectsController {
             bassBoost?.let { bb ->
                 if (lastBassEnabled != false || releaseHandles) {
                     try {
-                        bb.enabled = false
+                        val ctrl = if (safeHasControl(bb)) bb else if (!releaseHandles) rebindBassBoost() else null
+                        if (ctrl != null && safeHasControl(ctrl)) {
+                            ctrl.setStrength(0)
+                            if (ctrl.enabled) ctrl.enabled = false
+                        }
                     } catch (_: Throwable) {
                     }
                 }
                 if (releaseHandles) {
-                    try {
-                        bb.release()
-                    } catch (_: Throwable) {
-                    }
+                    runCatching { bassBoost?.release() }
                     bassBoost = null
                 }
             }
@@ -91,15 +103,16 @@ internal class QcomEffectsController {
             virtualizer?.let { virt ->
                 if (lastVirtEnabled != false || releaseHandles) {
                     try {
-                        virt.enabled = false
+                        val ctrl = if (safeHasControl(virt)) virt else if (!releaseHandles) rebindVirtualizer() else null
+                        if (ctrl != null && safeHasControl(ctrl)) {
+                            ctrl.setStrength(0)
+                            if (ctrl.enabled) ctrl.enabled = false
+                        }
                     } catch (_: Throwable) {
                     }
                 }
                 if (releaseHandles) {
-                    try {
-                        virt.release()
-                    } catch (_: Throwable) {
-                    }
+                    runCatching { virtualizer?.release() }
                     virtualizer = null
                 }
             }
@@ -119,18 +132,16 @@ internal class QcomEffectsController {
 
     private fun applyBassBoost(strength: Int, force: Boolean): Int {
         if (strength <= 0) {
-            bassBoost?.let { bb ->
-                if (force || lastBassEnabled != false) {
-                    try {
-                        if (bb.hasControl()) {
-                            bb.setStrength(0)
-                            bb.enabled = false
-                        } else {
-                            dropBassBoost()
-                        }
-                    } catch (_: Throwable) {
-                        dropBassBoost()
+            val bb = bassBoost
+            if (bb != null && (force || lastBassEnabled != false)) {
+                try {
+                    val ctrl = if (safeHasControl(bb)) bb else rebindBassBoost()
+                    if (ctrl != null && safeHasControl(ctrl)) {
+                        ctrl.setStrength(0)
+                        if (ctrl.enabled) ctrl.enabled = false
                     }
+                } catch (t: Throwable) {
+                    DolbyConstants.dlog(TAG, "QCOM BassBoost disable failed: ${t.message}")
                 }
             }
             lastBassEnabled = false
@@ -138,150 +149,289 @@ internal class QcomEffectsController {
             return 0
         }
 
-        if (!force && lastBassEnabled == true && lastBassStrength == strength && isBassReady()) {
+        val currentEnabled = try {
+            bassBoost?.enabled == true
+        } catch (_: Throwable) {
+            false
+        }
+
+        if (!force && lastBassEnabled == true && lastBassStrength == strength && currentEnabled && isBassReady()) {
             return strength
         }
 
         val bb = obtainBassBoost() ?: return 0
         return try {
-            if (force || lastBassStrength != strength) {
-                bb.setStrength(strength.toShort())
+            val active = if (safeHasControl(bb)) bb else (rebindBassBoost() ?: return 0)
+            if (!safeHasControl(active)) return 0
+            if (force || !active.enabled || lastBassStrength != strength) {
+                active.setStrength(strength.toShort())
             }
-            if (force || lastBassEnabled != true || !bb.enabled) {
-                bb.enabled = true
+            if (!active.enabled) {
+                active.enabled = true
             }
             lastBassEnabled = true
             lastBassStrength = strength
             strength
         } catch (t: Throwable) {
-            DolbyConstants.dlog(TAG, "QCOM BassBoost apply failed: ${t.message}")
-            dropBassBoost()
-            0
+            DolbyConstants.dlog(TAG, "QCOM BassBoost apply failed, attempting seamless rebind: ${t.message}")
+            val rebound = rebindBassBoost() ?: return 0
+            try {
+                if (!safeHasControl(rebound)) return 0
+                rebound.setStrength(strength.toShort())
+                if (!rebound.enabled) rebound.enabled = true
+                lastBassEnabled = true
+                lastBassStrength = strength
+                strength
+            } catch (t2: Throwable) {
+                DolbyConstants.dlog(TAG, "QCOM BassBoost retry failed: ${t2.message}")
+                lastBassEnabled = null
+                lastBassStrength = null
+                0
+            }
         }
     }
 
     private fun applyVirtualizer(strength: Int, force: Boolean): Int {
         if (strength <= 0) {
-            virtualizer?.let { virt ->
-                if (force || lastVirtEnabled != false) {
-                    try {
-                        if (virt.hasControl()) {
-                            virt.setStrength(0)
-                            virt.enabled = false
-                        } else {
-                            dropVirtualizer()
-                        }
-                    } catch (_: Throwable) {
-                        dropVirtualizer()
+            var offOk = true
+            val virt = virtualizer
+            if (virt != null && (force || lastVirtEnabled != false)) {
+                offOk = try {
+                    val ctrl = if (safeHasControl(virt)) virt else rebindVirtualizer()
+                    if (ctrl != null && safeHasControl(ctrl)) {
+                        ctrl.setStrength(0)
+                        val st = ctrl.setEnabled(false)
+                        st == AudioEffect.SUCCESS || !ctrl.enabled
+                    } else {
+                        false
                     }
+                } catch (t: Throwable) {
+                    DolbyConstants.dlog(TAG, "QCOM Virtualizer disable failed: ${t.message}")
+                    false
                 }
             }
-            lastVirtEnabled = false
-            lastVirtStrength = 0
+            virtOffConfirmed = offOk
+            lastVirtEnabled = if (offOk) false else null
+            lastVirtStrength = if (offOk) 0 else null
             return 0
         }
+        virtOffConfirmed = true
 
-        if (!force && lastVirtEnabled == true && lastVirtStrength == strength && isVirtReady()) {
+        val currentEnabled = try {
+            virtualizer?.enabled == true
+        } catch (_: Throwable) {
+            false
+        }
+
+        if (!force && lastVirtEnabled == true && lastVirtStrength == strength && currentEnabled && isVirtReady()) {
             return strength
         }
 
         val virt = obtainVirtualizer() ?: return 0
         return try {
-            if (force || lastVirtStrength != strength) {
-                virt.setStrength(strength.toShort())
+            val active = if (safeHasControl(virt)) virt else (rebindVirtualizer() ?: return 0)
+            if (!safeHasControl(active)) return 0
+            if (force || !active.enabled || lastVirtStrength != strength) {
+                active.setStrength(strength.toShort())
             }
-            if (force || lastVirtEnabled != true || !virt.enabled) {
-                virt.enabled = true
+            if (!active.enabled) {
+                val st = active.setEnabled(true)
+                if (st != AudioEffect.SUCCESS) {
+                    throw IllegalStateException("Virtualizer setEnabled(true) status=$st")
+                }
             }
             lastVirtEnabled = true
             lastVirtStrength = strength
             strength
         } catch (t: Throwable) {
-            DolbyConstants.dlog(TAG, "QCOM Virtualizer apply failed: ${t.message}")
-            dropVirtualizer()
-            0
+            DolbyConstants.dlog(TAG, "QCOM Virtualizer apply failed, attempting seamless rebind: ${t.message}")
+            val rebound = rebindVirtualizer() ?: return 0
+            try {
+                if (!safeHasControl(rebound)) return 0
+                rebound.setStrength(strength.toShort())
+                if (!rebound.enabled) {
+                    val st = rebound.setEnabled(true)
+                    if (st != AudioEffect.SUCCESS) {
+                        throw IllegalStateException("Virtualizer retry setEnabled(true) status=$st")
+                    }
+                }
+                lastVirtEnabled = true
+                lastVirtStrength = strength
+                strength
+            } catch (t2: Throwable) {
+                DolbyConstants.dlog(TAG, "QCOM Virtualizer retry failed: ${t2.message}")
+                lastVirtEnabled = null
+                lastVirtStrength = null
+                0
+            }
         }
     }
 
-    private fun isBassReady(): Boolean = try {
-        bassBoost?.hasControl() == true
+    private fun safeHasControl(fx: AudioEffect): Boolean = try {
+        fx.hasControl()
     } catch (_: Throwable) {
         false
     }
 
-    private fun isVirtReady(): Boolean = try {
-        virtualizer?.hasControl() == true
-    } catch (_: Throwable) {
-        false
-    }
+    private fun isBassReady(): Boolean = bassBoost?.let { safeHasControl(it) } == true
+
+    private fun isVirtReady(): Boolean = virtualizer?.let { safeHasControl(it) } == true
 
     private fun obtainBassBoost(): BassBoost? {
         bassBoost?.let { existing ->
-            if (isBassReady()) return existing
-            dropBassBoost()
+            if (safeHasControl(existing)) return existing
+            return rebindBassBoost()
         }
         val now = SystemClock.elapsedRealtime()
         if (now < nextBassRetryMs) return null
-        return try {
-            val created = BassBoost(EFFECT_PRIORITY, 0)
-            if (!created.strengthSupported) {
-                created.release()
-                nextBassRetryMs = now + RETRY_BACKOFF_MS
-                null
-            } else {
-                bassBoost = created
-                lastBassEnabled = null
-                lastBassStrength = null
-                created
-            }
-        } catch (t: Throwable) {
-            DolbyConstants.dlog(TAG, "Failed to create QCOM BassBoost: ${t.message}")
+        return createBassBoost(bassBasePriority, now)
+    }
+
+    private fun createBassBoost(prio: Int, now: Long): BassBoost? = try {
+        var effectivePrio = prio
+        var created = BassBoost(effectivePrio, 0)
+        if (!safeHasControl(created)) {
+            DolbyConstants.dlog(TAG, "QCOM BassBoost has no control at prio=$effectivePrio, escalating")
+            runCatching { created.release() }
+            effectivePrio = EFFECT_PRIORITY + ESCALATED_PRIORITY_DELTA
+            bassBasePriority = effectivePrio
+            created = BassBoost(effectivePrio, 0)
+        }
+        if (!created.strengthSupported) {
+            runCatching { created.release() }
             nextBassRetryMs = now + RETRY_BACKOFF_MS
             null
+        } else {
+            bassBoost = created
+            bassCurrentPriority = effectivePrio
+            lastBassEnabled = null
+            lastBassStrength = null
+            created
         }
+    } catch (t: Throwable) {
+        DolbyConstants.dlog(TAG, "Failed to create QCOM BassBoost: ${t.message}")
+        nextBassRetryMs = now + RETRY_BACKOFF_MS
+        null
+    }
+
+    /**
+     * Replaces the BassBoost handle without dropping the last session-0 reference mid-stream:
+     * creates the replacement at a higher priority first, then releases the old handle.
+     */
+    private fun rebindBassBoost(): BassBoost? {
+        val old = bassBoost
+        val now = SystemClock.elapsedRealtime()
+        if (old != null) {
+            val nextPriority = bassCurrentPriority + 1
+            if (nextPriority <= bassBasePriority + MAX_PRIORITY_BUMP) {
+                val fresh = try {
+                    BassBoost(nextPriority, 0)
+                } catch (t: Throwable) {
+                    DolbyConstants.dlog(TAG, "Seamless BassBoost rebind failed (prio=$nextPriority): ${t.message}")
+                    null
+                }
+                if (fresh != null) {
+                    if (safeHasControl(fresh) && fresh.strengthSupported) {
+                        bassBoost = fresh
+                        bassCurrentPriority = nextPriority
+                        lastBassEnabled = null
+                        lastBassStrength = null
+                        runCatching { old.release() }
+                        DolbyConstants.dlog(TAG, "QCOM BassBoost rebound seamlessly (prio=$nextPriority)")
+                        return fresh
+                    }
+                    runCatching { fresh.release() }
+                }
+            }
+            if (safeHasControl(old)) return old
+        }
+        dropBassBoost()
+        bassCurrentPriority = bassBasePriority
+        return createBassBoost(bassBasePriority, now)
     }
 
     private fun obtainVirtualizer(): Virtualizer? {
         virtualizer?.let { existing ->
-            if (isVirtReady()) return existing
-            dropVirtualizer()
+            if (safeHasControl(existing)) return existing
+            return rebindVirtualizer()
         }
         val now = SystemClock.elapsedRealtime()
         if (now < nextVirtRetryMs) return null
-        return try {
-            val created = Virtualizer(EFFECT_PRIORITY, 0)
-            if (!created.strengthSupported) {
-                created.release()
-                nextVirtRetryMs = now + RETRY_BACKOFF_MS
-                null
-            } else {
-                virtualizer = created
-                lastVirtEnabled = null
-                lastVirtStrength = null
-                created
-            }
-        } catch (t: Throwable) {
-            DolbyConstants.dlog(TAG, "Failed to create QCOM Virtualizer: ${t.message}")
+        return createVirtualizer(virtBasePriority, now)
+    }
+
+    private fun createVirtualizer(prio: Int, now: Long): Virtualizer? = try {
+        var effectivePrio = prio
+        var created = Virtualizer(effectivePrio, 0)
+        if (!safeHasControl(created)) {
+            DolbyConstants.dlog(TAG, "QCOM Virtualizer has no control at prio=$effectivePrio, escalating")
+            runCatching { created.release() }
+            effectivePrio = EFFECT_PRIORITY + ESCALATED_PRIORITY_DELTA
+            virtBasePriority = effectivePrio
+            created = Virtualizer(effectivePrio, 0)
+        }
+        if (!created.strengthSupported) {
+            runCatching { created.release() }
             nextVirtRetryMs = now + RETRY_BACKOFF_MS
             null
+        } else {
+            virtualizer = created
+            virtCurrentPriority = effectivePrio
+            lastVirtEnabled = null
+            lastVirtStrength = null
+            created
         }
+    } catch (t: Throwable) {
+        DolbyConstants.dlog(TAG, "Failed to create QCOM Virtualizer: ${t.message}")
+        nextVirtRetryMs = now + RETRY_BACKOFF_MS
+        null
+    }
+
+    /**
+     * Replaces the Virtualizer handle without dropping the last session-0 reference mid-stream:
+     * creates the replacement at a higher priority first, then releases the old handle.
+     */
+    private fun rebindVirtualizer(): Virtualizer? {
+        val old = virtualizer
+        val now = SystemClock.elapsedRealtime()
+        if (old != null) {
+            val nextPriority = virtCurrentPriority + 1
+            if (nextPriority <= virtBasePriority + MAX_PRIORITY_BUMP) {
+                val fresh = try {
+                    Virtualizer(nextPriority, 0)
+                } catch (t: Throwable) {
+                    DolbyConstants.dlog(TAG, "Seamless Virtualizer rebind failed (prio=$nextPriority): ${t.message}")
+                    null
+                }
+                if (fresh != null) {
+                    if (safeHasControl(fresh) && fresh.strengthSupported) {
+                        virtualizer = fresh
+                        virtCurrentPriority = nextPriority
+                        lastVirtEnabled = null
+                        lastVirtStrength = null
+                        runCatching { old.release() }
+                        DolbyConstants.dlog(TAG, "QCOM Virtualizer rebound seamlessly (prio=$nextPriority)")
+                        return fresh
+                    }
+                    runCatching { fresh.release() }
+                }
+            }
+            if (safeHasControl(old)) return old
+        }
+        dropVirtualizer()
+        virtCurrentPriority = virtBasePriority
+        return createVirtualizer(virtBasePriority, now)
     }
 
     private fun dropBassBoost() {
-        try {
-            bassBoost?.release()
-        } catch (_: Throwable) {
-        }
+        runCatching { bassBoost?.release() }
         bassBoost = null
         lastBassEnabled = null
         lastBassStrength = null
     }
 
     private fun dropVirtualizer() {
-        try {
-            virtualizer?.release()
-        } catch (_: Throwable) {
-        }
+        runCatching { virtualizer?.release() }
         virtualizer = null
         lastVirtEnabled = null
         lastVirtStrength = null
@@ -291,5 +441,7 @@ internal class QcomEffectsController {
         private const val TAG = "QcomEffects"
         private const val EFFECT_PRIORITY = 100
         private const val RETRY_BACKOFF_MS = 2_000L
+        private const val ESCALATED_PRIORITY_DELTA = 1_000
+        private const val MAX_PRIORITY_BUMP = 50
     }
 }
