@@ -79,6 +79,8 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         val t = android.os.HandlerThread("MiSoundRecovery").apply { start() }
         android.os.Handler(t.looper)
     }
+    @Volatile
+    private var audioServerDown = false
     private var miSoundRecoveryAttempts = 0
     private val miSoundRecoveryRunnable = Runnable { recoverMiSound() }
     private var dolbyRecoveryAttempts = 0
@@ -98,12 +100,34 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
 
     /** Re-asserts the full MiSound state after AudioFlinger took control away / disabled the effect. */
     @Synchronized
+    fun onAudioServerDown() {
+        audioServerDown = true
+        recoveryHandler.removeCallbacks(miSoundRecoveryRunnable)
+        recoveryHandler.removeCallbacks(dolbyRecoveryRunnable)
+        miSoundRecoveryAttempts = 0
+        dolbyRecoveryAttempts = 0
+        SharedDolbyEffect.drop()
+        miSoundEffect.onAudioServerDown()
+        invalidateDapCache()
+        android.util.Log.w(TAG, "audioserver went down; dropped stale session-0 handles")
+    }
+
+    @Synchronized
+    fun onAudioServerUp(): Boolean {
+        audioServerDown = false
+        miSoundRecoveryAttempts = 0
+        dolbyRecoveryAttempts = 0
+        android.util.Log.i(TAG, "audioserver came back up; restoring saved audio engine")
+        return applySavedState()
+    }
+
+    @Synchronized
     private fun recoverMiSound() {
-        if (isReleased || getSoundEngineMode() != SoundEngineMode.XIAOMI_SOUND || !getSavedDolbyEnabled()) {
+        if (isReleased || audioServerDown || getSoundEngineMode() != SoundEngineMode.XIAOMI_SOUND || !getSavedDolbyEnabled()) {
             miSoundRecoveryAttempts = 0
             return
         }
-        val ok = applyXiaomiSoundTuning(forceRebind = true)
+        val ok = applyXiaomiSoundTuning(forceRebind = true, rebindIfStale = true)
         android.util.Log.i(TAG, "MiSound recovery ok=$ok attempt=$miSoundRecoveryAttempts ${miSoundEffect.describeState()}")
         if (ok) {
             miSoundRecoveryAttempts = 0
@@ -115,7 +139,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
     /** Re-asserts Dolby DAP state after AudioFlinger revoked control or disabled it externally. */
     @Synchronized
     private fun recoverDolby() {
-        if (isReleased || getSoundEngineMode() != SoundEngineMode.DOLBY_ATMOS || !getSavedDolbyEnabled()) {
+        if (isReleased || audioServerDown || getSoundEngineMode() != SoundEngineMode.DOLBY_ATMOS || !getSavedDolbyEnabled()) {
             dolbyRecoveryAttempts = 0
             return
         }
@@ -166,7 +190,6 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         if (defaultPrefs.contains(key)) {
             return defaultPrefs.getBoolean(key, false)
         }
-        // PREF_ENABLE predates the engine split and only ever described Dolby.
         return mode == SoundEngineMode.DOLBY_ATMOS &&
             defaultPrefs.getBoolean(DolbyConstants.PREF_ENABLE, false)
     }
@@ -366,7 +389,10 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         )
     }
 
-    private fun applyXiaomiSoundTuning(forceRebind: Boolean = false): Boolean {
+    private fun applyXiaomiSoundTuning(
+        forceRebind: Boolean = false,
+        rebindIfStale: Boolean = false
+    ): Boolean {
         val scenario = getMiSoundScenario()
         val surroundOn = getMiSound3dSurround(scenario)
         val surroundLevel = getMiSoundSurroundLevel(scenario)
@@ -379,7 +405,8 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
             surroundLevel = surroundLevel,
             vocalLevel = vocalLevel,
             eqGainsTenths = scenarioEq,
-            force = forceRebind
+            force = forceRebind,
+            rebindIfStale = rebindIfStale
         )
     }
 
@@ -403,6 +430,10 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
     @Synchronized
     fun setSoundEngineMode(mode: SoundEngineMode, carryEnabled: Boolean = true) {
         if (isReleased) return
+        recoveryHandler.removeCallbacks(miSoundRecoveryRunnable)
+        recoveryHandler.removeCallbacks(dolbyRecoveryRunnable)
+        miSoundRecoveryAttempts = 0
+        dolbyRecoveryAttempts = 0
         val prevMode = getSoundEngineMode()
         val changed = prevMode != mode
         val targetEnabled = if (changed && carryEnabled) {
@@ -728,7 +759,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
 
     @Synchronized
     fun applySavedState(): Boolean {
-        if (isReleased) return false
+        if (isReleased || audioServerDown) return false
         return try {
             routeEngine().also {
                 android.util.Log.i(TAG, "applySavedState: engine=${getActiveEngine()} ok=$it")
@@ -746,17 +777,21 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
      */
     @Synchronized
     fun onOutputDeviceChanged(): Boolean {
-        if (isReleased) return true
+        if (isReleased || audioServerDown) return true
         updateSpeakerState()
         return try {
             if (getActiveEngine() == ActiveEngine.DOLBY) {
                 val savedProfile = readSavedProfile() ?: 0
                 val fx = SharedDolbyEffect.peek()
                 val onBluetooth = checkIsOnBluetooth()
-                val btRouteChanged = lastAppliedOnBluetooth != onBluetooth
                 if (fx != null && fx.isHealthy() && fx.profile == savedProfile && lastAppliedProfile == savedProfile) {
                     val miOff = stopMiSound(syncProps = false)
-                    val viperOk = applyViper(savedProfile, forceRebind = false, forceQcom = btRouteChanged)
+                    val viperOk = if (lastAppliedOnBluetooth == onBluetooth) {
+                        true
+                    } else {
+                        applyViper(savedProfile, forceRebind = false, forceQcom = false)
+                    }
+                    lastAppliedOnBluetooth = onBluetooth
                     val ok = miOff && viperOk
                     android.util.Log.i(
                         TAG,
@@ -823,6 +858,10 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
     @Synchronized
     fun setDolbyEnabled(enabled: Boolean) {
         if (isReleased) return
+        recoveryHandler.removeCallbacks(miSoundRecoveryRunnable)
+        recoveryHandler.removeCallbacks(dolbyRecoveryRunnable)
+        miSoundRecoveryAttempts = 0
+        dolbyRecoveryAttempts = 0
         val mode = getSoundEngineMode()
         writeMasters(
             when {
@@ -863,7 +902,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         forceRestore: Boolean = false,
         trackChanged: Boolean = false
     ): Boolean {
-        if (isReleased) return true
+        if (isReleased || audioServerDown) return true
         try {
             val enabled = getSavedDolbyEnabled()
             val mode = getSoundEngineMode()
@@ -878,7 +917,10 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
                 if (!stopDolby()) return false
                 val healthy = miSoundEffect.isHealthy()
                 if (forceRestore || trackChanged || !healthy) {
-                    val ok = applyXiaomiSoundTuning(forceRebind = true)
+                    val ok = applyXiaomiSoundTuning(
+                        forceRebind = true,
+                        rebindIfStale = forceRestore || !healthy
+                    )
                     android.util.Log.i(
                         TAG,
                         "refreshOnPlayback(XIAOMI): force=$forceRestore track=$trackChanged " +
@@ -1164,6 +1206,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
     private fun syncViperState(profile: Int, forceRebind: Boolean = false) {
         if (isReleased) return
         if (!applyViper(profile, forceRebind)) {
+            // Native state is not what the UI/prefs say: let the service retry with backoff.
             runCatching { DolbyEffectService.start(context) }
         }
     }
@@ -2171,6 +2214,7 @@ private object SharedDolbyEffect {
                     runCatching { fresh.release() }
                 }
             }
+            // Escalate once if another client owns a higher priority handle.
             val escalatedPrio = BASE_PRIORITY + ESCALATED_PRIORITY_DELTA
             if (nextPriority < escalatedPrio) {
                 val escalated = runCatching { create(escalatedPrio) }.getOrNull()

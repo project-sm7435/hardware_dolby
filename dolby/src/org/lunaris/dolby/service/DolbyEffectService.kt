@@ -29,6 +29,7 @@ import org.lunaris.dolby.data.DeviceStateManager
 import org.lunaris.dolby.data.DolbyRepository
 import org.lunaris.dolby.tile.DolbyTileService
 import java.lang.reflect.Method
+import java.util.concurrent.Executor
 
 class DolbyEffectService : Service() {
 
@@ -130,6 +131,32 @@ class DolbyEffectService : Service() {
         handler.postDelayed(deviceSettleVerifyRunnable, DEVICE_SETTLE_VERIFY_DELAY_MS)
     }
 
+    private val audioServerStateCallback = object : AudioManager.AudioServerStateCallback() {
+        override fun onAudioServerDown() {
+            handler.removeCallbacks(retryRunnable)
+            handler.removeCallbacks(deviceChangeRunnable)
+            handler.removeCallbacks(deviceSettleVerifyRunnable)
+            handler.removeCallbacks(playbackRefreshRunnable)
+            handler.removeCallbacks(playbackRetryRunnable)
+            handler.removeCallbacks(trackVerifyRunnable)
+            repositoryOrNull?.onAudioServerDown()
+        }
+
+        override fun onAudioServerUp() {
+            retryAttempt = 0
+            val ok = try {
+                repository.onAudioServerUp()
+            } catch (e: Exception) {
+                Log.w(TAG, "onAudioServerUp restore failed", e)
+                false
+            }
+            if (!ok) {
+                handler.removeCallbacks(retryRunnable)
+                handler.postDelayed(retryRunnable, RETRY_DELAYS_MS[0])
+            }
+        }
+    }
+
     private val audioDeviceCallback = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(addedDevices: Array<AudioDeviceInfo>) {
             val mediaSinks = addedDevices.filter { isMediaOutputSink(it) }
@@ -170,7 +197,6 @@ class DolbyEffectService : Service() {
                 refreshFailures = 0
             } else if (refreshFailures < MAX_REFRESH_RETRIES) {
                 refreshFailures++
-                // Keep the intent of the failed pass so the retry re-asserts everything.
                 pendingForceRestore = pendingForceRestore || forceRestore
                 pendingTrackChanged = pendingTrackChanged || trackChanged
                 handler.postDelayed(playbackRetryRunnable, REFRESH_RETRY_DELAY_MS * refreshFailures)
@@ -231,8 +257,6 @@ class DolbyEffectService : Service() {
                     }
                     schedulePlaybackRefresh(forceRestore = shouldForce && !deviceChangeInFlight, trackChanged = true)
                 } else if (newTrack && !deviceChangeInFlight) {
-                    // Only refresh when a genuinely new media player starts; never poke AudioFlinger
-                    // on steady-state BT A2DP playback or unrelated UI/notification sounds.
                     schedulePlaybackRefresh(forceRestore = false, trackChanged = true)
                 }
             } else if (wasPlaybackActive) {
@@ -291,6 +315,11 @@ class DolbyEffectService : Service() {
             }
         }
 
+        runCatching {
+            audioManager.setAudioServerStateCallback(Executor { handler.post(it) }, audioServerStateCallback)
+        }.onFailure {
+            Log.w(TAG, "Unable to register AudioServerStateCallback", it)
+        }
         audioManager.registerAudioDeviceCallback(audioDeviceCallback, handler)
         audioManager.registerAudioPlaybackCallback(playbackCallback, handler)
         DolbyConstants.dlog(TAG, "Dolby effect service created")
@@ -410,6 +439,7 @@ class DolbyEffectService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         dolbyPrefs.unregisterOnSharedPreferenceChangeListener(prefChangeListener)
+        runCatching { audioManager.clearAudioServerStateCallback() }
         audioManager.unregisterAudioDeviceCallback(audioDeviceCallback)
         audioManager.unregisterAudioPlaybackCallback(playbackCallback)
         handler.removeCallbacksAndMessages(null)
