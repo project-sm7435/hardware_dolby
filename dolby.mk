@@ -138,7 +138,8 @@ PRODUCT_PACKAGES += \
     libhwdap \
     libmisoundfx \
     libswgamedap \
-    libswvqe
+    libswvqe \
+    libshoebox
 
 # Xiaomi Sound (MiSound) Props
 PRODUCT_VENDOR_PROPERTIES += \
