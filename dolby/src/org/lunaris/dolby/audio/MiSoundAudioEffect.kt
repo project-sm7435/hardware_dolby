@@ -32,6 +32,7 @@ class MiSoundAudioEffect(
     private var lastVocalLevel: Int? = null
     private var lastEqDb: FloatArray? = null
     private var lastFailedCreateMs: Long = 0L
+
     private var desiredEnabled: Boolean = false
     private var disabledByUs: Boolean = false
     private var disabledAtMs: Long = 0L
@@ -148,7 +149,6 @@ class MiSoundAudioEffect(
                         } else {
                             setIntParam(h, DolbyConstants.MISOUND_PARAM_3D_SURROUND_ENABLE, 0)
                             setIntParam(h, DolbyConstants.MISOUND_PARAM_SURROUND_LEVEL, 0)
-                            setIntParam(h, DolbyConstants.MISOUND_PARAM_MOVIE_MODE_ENABLE, 0)
                             if (h.enabled) {
                                 disabledOk = h.setEnabled(false) == AudioEffect.SUCCESS
                             }
@@ -266,7 +266,6 @@ class MiSoundAudioEffect(
                 }
 
                 val nativeScenario = DolbyConstants.uiScenarioToNative(clampedScenario)
-                val isMovie = clampedScenario == 2
                 val effectiveSurround = if (surround3dEnabled) surroundLevel.coerceIn(0, 100) else 0
                 val clampedVocal = vocalLevel.coerceIn(0, 100)
                 val scenarioChanged = lastScenario != nativeScenario
@@ -289,12 +288,6 @@ class MiSoundAudioEffect(
                 }
 
                 val eqOk = applyEqInternal(fx, eqGainsTenths, effectiveForce)
-
-                if (effectiveForce || lastMovieMode != isMovie) {
-                    if (setIntParam(fx, DolbyConstants.MISOUND_PARAM_MOVIE_MODE_ENABLE, if (isMovie) 1 else 0)) {
-                        lastMovieMode = isMovie
-                    }
-                }
                 if (effectiveForce || lastSurround3d != surround3dEnabled) {
                     if (setIntParam(
                             fx,
@@ -372,7 +365,6 @@ class MiSoundAudioEffect(
                 if (fx.hasControl()) {
                     setIntParam(fx, DolbyConstants.MISOUND_PARAM_3D_SURROUND_ENABLE, 0)
                     setIntParam(fx, DolbyConstants.MISOUND_PARAM_SURROUND_LEVEL, 0)
-                    setIntParam(fx, DolbyConstants.MISOUND_PARAM_MOVIE_MODE_ENABLE, 0)
                     if (fx.enabled) {
                         fx.setEnabled(false)
                     }
