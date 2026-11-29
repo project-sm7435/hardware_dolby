@@ -174,15 +174,13 @@ class MiSoundAudioEffect(
                 return disabledOk
             }
 
-            val wasDisabled = disabledByUs || lastEnabled != true
             val staleIdle = disabledAtMs > 0L && (SystemClock.elapsedRealtime() - disabledAtMs) >= STALE_HANDLE_IDLE_MS
             disabledByUs = false
             disabledAtMs = 0L
-            val fx = if (audioEffect != null && (wasDisabled || staleIdle)) {
-                rebindHandle()
-            } else {
-                ensureEffect(ignoreBackoff = true)
-            } ?: return false
+            val fx = ensureEffect(ignoreBackoff = true) ?: return false
+            if (staleIdle && fx.hasControl()) {
+                setIntParam(fx, DolbyConstants.MISOUND_PARAM_ENABLE, 0)
+            }
             val ok = enableNative(fx)
             if (!ok || !fx.hasControl()) {
                 Log.w(TAG, "setEnabled(true) failed, rebinding")
@@ -252,11 +250,8 @@ class MiSoundAudioEffect(
             eqGainsTenths = eqGainsTenths
         )
 
-        var fx = if (audioEffect != null && (rebindIfStale || wakingFromDisabled || staleIdle)) {
-            rebindHandle()
-        } else {
-            ensureEffect(ignoreBackoff = force)
-        } ?: return false
+        val needsInPlaceCycle = rebindIfStale || wakingFromDisabled || staleIdle
+        var fx = ensureEffect(ignoreBackoff = force) ?: return false
         var attemptedRetry = false
 
         while (true) {
@@ -273,6 +268,10 @@ class MiSoundAudioEffect(
 
                 var coreOk = true
 
+                if (needsInPlaceCycle && !attemptedRetry) {
+                    setIntParam(fx, DolbyConstants.MISOUND_PARAM_ENABLE, 0)
+                }
+
                 if (effectiveForce || lastHeadsetType != DEFAULT_HEADSET_TYPE) {
                     if (setIntParam(fx, DolbyConstants.MISOUND_PARAM_HEADSET_TYPE, DEFAULT_HEADSET_TYPE)) {
                         lastHeadsetType = DEFAULT_HEADSET_TYPE
@@ -288,6 +287,7 @@ class MiSoundAudioEffect(
                 }
 
                 val eqOk = applyEqInternal(fx, eqGainsTenths, effectiveForce)
+
                 if (effectiveForce || lastSurround3d != surround3dEnabled) {
                     if (setIntParam(
                             fx,
