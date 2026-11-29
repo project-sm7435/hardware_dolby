@@ -80,6 +80,7 @@ class DolbyEffectService : Service() {
     private var activeDeviceKey: String? = null
     private var isRestoringDeviceSnapshot = false
     private var pendingRouteReconcile = false
+    private var activeDeviceWasRemoved = false
     private var lastDeviceChangeAtMs = 0L
 
     private val snapshotSaveRunnable = Runnable {
@@ -119,8 +120,9 @@ class DolbyEffectService : Service() {
     private val deviceChangeRunnable = Runnable { handleDeviceChange(isSettleVerify = false) }
     private val deviceSettleVerifyRunnable = Runnable { handleDeviceChange(isSettleVerify = true) }
 
-    private fun scheduleDeviceChange() {
+    private fun scheduleDeviceChange(activeRemoved: Boolean = false) {
         pendingRouteReconcile = true
+        if (activeRemoved) activeDeviceWasRemoved = true
         lastDeviceChangeAtMs = SystemClock.elapsedRealtime()
         handler.removeCallbacks(deviceChangeRunnable)
         handler.removeCallbacks(deviceSettleVerifyRunnable)
@@ -130,17 +132,19 @@ class DolbyEffectService : Service() {
 
     private val audioDeviceCallback = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(addedDevices: Array<AudioDeviceInfo>) {
-            val sinkCount = addedDevices.count { it.isSink }
-            if (sinkCount == 0) return
-            DolbyConstants.dlog(TAG, "Output devices added: $sinkCount")
-            scheduleDeviceChange()
+            val mediaSinks = addedDevices.filter { isMediaOutputSink(it) }
+            if (mediaSinks.isEmpty()) return
+            DolbyConstants.dlog(TAG, "Media output devices added: ${mediaSinks.size}")
+            scheduleDeviceChange(activeRemoved = false)
         }
 
         override fun onAudioDevicesRemoved(removedDevices: Array<AudioDeviceInfo>) {
-            val sinkCount = removedDevices.count { it.isSink }
-            if (sinkCount == 0) return
-            DolbyConstants.dlog(TAG, "Output devices removed: $sinkCount")
-            scheduleDeviceChange()
+            val mediaSinks = removedDevices.filter { isMediaOutputSink(it) }
+            if (mediaSinks.isEmpty()) return
+            val prevId = previousActiveDevice?.id
+            val activeRemoved = prevId != null && mediaSinks.any { it.id == prevId }
+            DolbyConstants.dlog(TAG, "Media output devices removed: ${mediaSinks.size} activeRemoved=$activeRemoved")
+            scheduleDeviceChange(activeRemoved = activeRemoved)
         }
     }
 
@@ -166,6 +170,7 @@ class DolbyEffectService : Service() {
                 refreshFailures = 0
             } else if (refreshFailures < MAX_REFRESH_RETRIES) {
                 refreshFailures++
+                // Keep the intent of the failed pass so the retry re-asserts everything.
                 pendingForceRestore = pendingForceRestore || forceRestore
                 pendingTrackChanged = pendingTrackChanged || trackChanged
                 handler.postDelayed(playbackRetryRunnable, REFRESH_RETRY_DELAY_MS * refreshFailures)
@@ -201,17 +206,17 @@ class DolbyEffectService : Service() {
 
     private val playbackCallback = object : AudioManager.AudioPlaybackCallback() {
         override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>?) {
-            val isActive = configs?.any { isConfigActive(it) } == true
+            val isActive = configs?.any { isMediaPlaybackActive(it) } == true
             val restricted = hasRestrictedPlayback(configs)
             val now = SystemClock.elapsedRealtime()
-            val players = activePlayerIds(configs)
+            val players = activeMediaPlayerIds(configs)
             val newTrack = isActive && (!wasPlaybackActive || !lastActivePlayers.containsAll(players))
             lastActivePlayers = players
 
             val deviceChangeInFlight = (now - lastDeviceChangeAtMs) < DEVICE_PLAYBACK_COOLDOWN_MS
 
-            if (restricted) {
-                schedulePlaybackRefresh(forceRestore = !wasRestricted, trackChanged = newTrack)
+            if (restricted != wasRestricted) {
+                schedulePlaybackRefresh(forceRestore = restricted, trackChanged = newTrack)
             } else if (isActive) {
                 if (!wasPlaybackActive) {
                     val idleDurationMs = if (lastPlaybackStoppedAtMs == 0L) Long.MAX_VALUE else (now - lastPlaybackStoppedAtMs)
@@ -225,8 +230,10 @@ class DolbyEffectService : Service() {
                         }
                     }
                     schedulePlaybackRefresh(forceRestore = shouldForce && !deviceChangeInFlight, trackChanged = true)
-                } else if (!deviceChangeInFlight) {
-                    schedulePlaybackRefresh(forceRestore = false, trackChanged = newTrack)
+                } else if (newTrack && !deviceChangeInFlight) {
+                    // Only refresh when a genuinely new media player starts; never poke AudioFlinger
+                    // on steady-state BT A2DP playback or unrelated UI/notification sounds.
+                    schedulePlaybackRefresh(forceRestore = false, trackChanged = true)
                 }
             } else if (wasPlaybackActive) {
                 lastPlaybackStoppedAtMs = now
@@ -308,16 +315,21 @@ class DolbyEffectService : Service() {
         val deviceIdChanged = oldDevice == null || newDevice == null ||
             oldDevice.id != newDevice.id || oldDevice.type != newDevice.type
         val snapshotKeyChanged = newKey != null && newKey != oldKey
-        val needsRouteReconcile = deviceIdChanged || snapshotKeyChanged || pendingRouteReconcile
+        val needsRouteReconcile = deviceIdChanged || snapshotKeyChanged || activeDeviceWasRemoved
 
         repository.updateSpeakerState()
 
         if (!needsRouteReconcile) {
+            pendingRouteReconcile = false
             previousActiveDevice = newDevice ?: oldDevice
             return
         }
 
         pendingRouteReconcile = false
+        activeDeviceWasRemoved = false
+        if (!isSettleVerify && (deviceIdChanged || snapshotKeyChanged)) {
+            handler.removeCallbacks(deviceSettleVerifyRunnable)
+        }
 
         if (snapshotKeyChanged && oldKey != null && isDeviceStateMemoryEnabled && !isRestoringDeviceSnapshot) {
             handler.removeCallbacks(snapshotSaveRunnable)
@@ -430,9 +442,9 @@ class DolbyEffectService : Service() {
         private const val REFRESH_RETRY_DELAY_MS = 400L
         private const val MAX_REFRESH_RETRIES = 4
         private const val STANDBY_IDLE_THRESHOLD_MS = 2_500L
-        private const val DEVICE_CHANGE_DEBOUNCE_MS = 500L
-        private const val DEVICE_SETTLE_VERIFY_DELAY_MS = 1_300L
-        private const val DEVICE_PLAYBACK_COOLDOWN_MS = 600L
+        private const val DEVICE_CHANGE_DEBOUNCE_MS = 600L
+        private const val DEVICE_SETTLE_VERIFY_DELAY_MS = 1_500L
+        private const val DEVICE_PLAYBACK_COOLDOWN_MS = 800L
         private val RETRY_DELAYS_MS = longArrayOf(1_000, 2_000, 4_000, 8_000, 15_000, 30_000, 60_000, 120_000)
 
         private val ATTRIBUTES_MEDIA = AudioAttributes.Builder()
@@ -454,18 +466,55 @@ class DolbyEffectService : Service() {
             runCatching { AudioPlaybackConfiguration::class.java.getMethod("getPlayerInterfaceId") }.getOrNull()
         }
 
-        private fun activePlayerIds(configs: List<AudioPlaybackConfiguration>?): Set<Int> {
+        private fun isMediaOutputSink(device: AudioDeviceInfo): Boolean {
+            if (!device.isSink) return false
+            return when (device.type) {
+                AudioDeviceInfo.TYPE_BUILTIN_SPEAKER,
+                AudioDeviceInfo.TYPE_WIRED_HEADSET,
+                AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+                AudioDeviceInfo.TYPE_USB_HEADSET,
+                AudioDeviceInfo.TYPE_USB_DEVICE,
+                AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+                AudioDeviceInfo.TYPE_BLE_HEADSET,
+                AudioDeviceInfo.TYPE_BLE_SPEAKER,
+                AudioDeviceInfo.TYPE_BLE_BROADCAST,
+                AudioDeviceInfo.TYPE_HDMI,
+                AudioDeviceInfo.TYPE_HDMI_ARC,
+                AudioDeviceInfo.TYPE_HDMI_EARC,
+                AudioDeviceInfo.TYPE_LINE_ANALOG,
+                AudioDeviceInfo.TYPE_LINE_DIGITAL -> true
+                else -> false
+            }
+        }
+
+        private fun activeMediaPlayerIds(configs: List<AudioPlaybackConfiguration>?): Set<Int> {
             if (configs == null) return emptySet()
             val method = getPlayerInterfaceIdMethod ?: return emptySet()
             val ids = HashSet<Int>()
             for (cfg in configs) {
-                if (!isConfigActive(cfg)) continue
+                if (!isMediaPlaybackActive(cfg)) continue
                 try {
                     (method.invoke(cfg) as? Int)?.let { ids.add(it) }
                 } catch (_: Exception) {
                 }
             }
             return ids
+        }
+
+        private fun isMediaPlaybackActive(cfg: AudioPlaybackConfiguration): Boolean {
+            if (!isConfigActive(cfg)) return false
+            val attr = try {
+                getAudioAttributesMethod?.invoke(cfg) as? AudioAttributes
+            } catch (_: Exception) {
+                null
+            } ?: return true
+            return when (attr.usage) {
+                AudioAttributes.USAGE_MEDIA,
+                AudioAttributes.USAGE_GAME,
+                AudioAttributes.USAGE_UNKNOWN,
+                AudioAttributes.USAGE_ASSISTANT -> true
+                else -> false
+            }
         }
 
         private fun isConfigActive(cfg: AudioPlaybackConfiguration): Boolean =

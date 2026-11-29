@@ -82,6 +82,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
     private var miSoundRecoveryAttempts = 0
     private val miSoundRecoveryRunnable = Runnable { recoverMiSound() }
     private var dolbyRecoveryAttempts = 0
+    private var lastDolbyRecoveryAtMs = 0L
     private val dolbyRecoveryRunnable = Runnable { recoverDolby() }
 
     init {
@@ -118,6 +119,17 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
             dolbyRecoveryAttempts = 0
             return
         }
+        val savedProfile = readSavedProfile() ?: 0
+        val existing = SharedDolbyEffect.peek()
+        if (existing != null && existing.isHealthy() && existing.profile == savedProfile) {
+            dolbyRecoveryAttempts = 0
+            return
+        }
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (dolbyRecoveryAttempts == 0 && (now - lastDolbyRecoveryAtMs) < DOLBY_RECOVERY_COOLDOWN_MS) {
+            return
+        }
+        lastDolbyRecoveryAtMs = now
         val ok = startDolby()
         android.util.Log.i(TAG, "Dolby recovery ok=$ok attempt=$dolbyRecoveryAttempts ${SharedDolbyEffect.describeState()}")
         if (ok) {
@@ -267,7 +279,6 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
             }
             editor.apply()
         }
-        // Memory only: the caller applies once through setSoundEngineMode() -> routeEngine().
     }
 
     /** Stores the remembered Dolby profile without touching the effect (device-memory restore). */
@@ -393,7 +404,6 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         if (isReleased) return
         val prevMode = getSoundEngineMode()
         val changed = prevMode != mode
-        // Exclusive switch: whatever was ON hands over to the new engine, OFF stays OFF.
         val targetEnabled = if (changed && carryEnabled) {
             getSavedEngineEnabled(prevMode)
         } else {
@@ -588,6 +598,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
     private var isReleased = false
     private var lastAppliedRestricted = false
     private var lastAppliedProfile: Int = -1
+    private var lastAppliedOnBluetooth: Boolean? = null
     private var lastAppliedGeq: IntArray? = null
     private var lastAppliedBassEnhancer: Boolean? = null
     private var lastAppliedHpVirt: Boolean? = null
@@ -727,8 +738,20 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         updateSpeakerState()
         return try {
             if (getActiveEngine() == ActiveEngine.DOLBY) {
-                // Output route changed: clear cached DAP/QCOM state so parameters are re-asserted
-                // cleanly on the new output path without releasing the session-0 handles.
+                val savedProfile = readSavedProfile() ?: 0
+                val fx = SharedDolbyEffect.peek()
+                val onBluetooth = checkIsOnBluetooth()
+                val btRouteChanged = lastAppliedOnBluetooth != onBluetooth
+                if (fx != null && fx.isHealthy() && fx.profile == savedProfile && lastAppliedProfile == savedProfile) {
+                    val miOff = stopMiSound(syncProps = false)
+                    val viperOk = applyViper(savedProfile, forceRebind = false, forceQcom = btRouteChanged)
+                    val ok = miOff && viperOk
+                    android.util.Log.i(
+                        TAG,
+                        "onOutputDeviceChanged(DOLBY-fast): onSpeaker=${_isOnSpeaker.value} onBt=$onBluetooth ok=$ok"
+                    )
+                    return ok
+                }
                 invalidateDapCache()
             }
             routeEngine().also {
@@ -749,6 +772,19 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
             device.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
         } catch (e: Throwable) {
             DolbyConstants.dlog(TAG, "Error checking speaker state: ${e.message}")
+            false
+        }
+    }
+
+    private fun checkIsOnBluetooth(): Boolean {
+        return try {
+            val device = audioManager.getDevicesForAttributes(ATTRIBUTES_MEDIA).firstOrNull() ?: return false
+            device.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+                device.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+                device.type == AudioDeviceInfo.TYPE_BLE_HEADSET ||
+                device.type == AudioDeviceInfo.TYPE_BLE_SPEAKER ||
+                device.type == AudioDeviceInfo.TYPE_BLE_BROADCAST
+        } catch (_: Throwable) {
             false
         }
     }
@@ -850,25 +886,35 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
             val effectiveRestricted = restricted ||
                 DolbyEffectService.hasRestrictedPlayback(audioManager.activePlaybackConfigurations)
             val savedProfile = readSavedProfile() ?: 0
+            if (!forceRestore &&
+                !trackChanged &&
+                effectiveRestricted == lastAppliedRestricted &&
+                lastAppliedProfile == savedProfile &&
+                dolbyEffect.safeEnabled()
+            ) {
+                return true
+            }
             val liveDsOn = dolbyEffect.dsOn
             val liveProfile = dolbyEffect.profile
-            val geqReadback = try {
-                val expected = lastAppliedGeq
-                if (expected == null) {
+            val geqReadback = if (!forceRestore && lastAppliedGeq != null && liveDsOn && liveProfile == savedProfile) {
+                false
+            } else {
+                try {
+                    val expected = lastAppliedGeq
+                    if (expected == null) {
+                        true
+                    } else {
+                        !gainsApproxEqual(
+                            dolbyEffect.getDapParameter(DsParam.GEQ_BAND_GAINS, savedProfile),
+                            expected
+                        )
+                    }
+                } catch (_: Throwable) {
+                    if (liveDsOn && dolbyEffect.safeHasControl()) return false
                     true
-                } else {
-                    !gainsApproxEqual(
-                        dolbyEffect.getDapParameter(DsParam.GEQ_BAND_GAINS, savedProfile),
-                        expected
-                    )
                 }
-            } catch (_: Throwable) {
-                // If DAP is still enabled and under our control during a brief offload track
-                // transition, defer to the backoff retry rather than smashing the live stream.
-                if (liveDsOn && dolbyEffect.safeHasControl()) return false
-                true
             }
-            val virtDrifted = !effectiveRestricted && isVirtualizerDrifted(savedProfile)
+            val virtDrifted = !effectiveRestricted && (forceRestore || !liveDsOn) && isVirtualizerDrifted(savedProfile)
             val needsRestore = forceRestore ||
                 !liveDsOn ||
                 liveProfile != savedProfile ||
@@ -922,12 +968,12 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         return true
     }
 
-    /** True when the native DAP virtualizer flags no longer match what 3D Stereo should have set. */
+    /** True when the active route's native DAP virtualizer flag no longer matches 3D Stereo. */
     private fun isVirtualizerDrifted(profile: Int): Boolean {
         val expectOn = getProfilePrefs(profile).getBoolean(DolbyConstants.PREF_VIPER_SURROUND, false)
+        val activeParam = if (_isOnSpeaker.value) DsParam.SPEAKER_VIRTUALIZER else DsParam.HEADPHONE_VIRTUALIZER
         return try {
-            dolbyEffect.getDapParameterBool(DsParam.HEADPHONE_VIRTUALIZER, profile) != expectOn ||
-                dolbyEffect.getDapParameterBool(DsParam.SPEAKER_VIRTUALIZER, profile) != expectOn
+            dolbyEffect.getDapParameterBool(activeParam, profile) != expectOn
         } catch (_: Throwable) {
             false
         }
@@ -1109,7 +1155,6 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
     private fun syncViperState(profile: Int, forceRebind: Boolean = false) {
         if (isReleased) return
         if (!applyViper(profile, forceRebind)) {
-            // Native state is not what the UI/prefs say: let the service retry with backoff.
             runCatching { DolbyEffectService.start(context) }
         }
     }
@@ -1152,27 +1197,19 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
             }
             return ok
         }
-
-        // null = native readback unavailable, trust the write status
         fun verified(): Boolean? = try {
-            val hp = dolbyEffect.getDapParameterBool(DsParam.HEADPHONE_VIRTUALIZER, profile)
-            val spk = dolbyEffect.getDapParameterBool(DsParam.SPEAKER_VIRTUALIZER, profile)
-            if (stereoWideningSupported) {
-                val w = dolbyEffect.getDapParameterInt(DsParam.STEREO_WIDENING_AMOUNT, profile)
-                if (w != wideningAmt) {
-                    DolbyConstants.dlog(TAG, "DAP widening readback $w != written $wideningAmt (may be clamped)")
-                }
-            }
-            hp == virtOn && spk == virtOn
+            val activeParam = if (_isOnSpeaker.value) DsParam.SPEAKER_VIRTUALIZER else DsParam.HEADPHONE_VIRTUALIZER
+            val activeVal = dolbyEffect.getDapParameterBool(activeParam, profile)
+            activeVal == virtOn
         } catch (_: Throwable) {
             null
         }
 
-        var ok = writeAll(force)
+        val ok = writeAll(force)
         if (ok && verified() == false) {
-            android.util.Log.w(TAG, "DAP virtualizer readback mismatch (want $virtOn), rewriting")
+            android.util.Log.w(TAG, "DAP virtualizer readback mismatch (want $virtOn), rewriting once")
             lastAppliedHpVirt = null; lastAppliedSpkVirt = null; lastAppliedWidening = null
-            ok = writeAll(true) && verified() != false
+            return writeAll(true)
         }
         return ok
     }
@@ -1218,10 +1255,22 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
             val midLevel = prefs.getInt(DolbyConstants.PREF_MID_LEVEL, 0)
 
             val clampedCurve = curve.coerceIn(0, 2)
+            val onBluetooth = checkIsOnBluetooth()
+            lastAppliedOnBluetooth = onBluetooth
             val targetQcomBass = ViperEffectModel.computeQcomBassStrength(bassLevel, clampedCurve, dynamicLevel)
             val targetQcomVirt = ViperEffectModel.computeQcomVirtualizerStrength(surroundOn, surroundWidening, surroundDepth)
-            val qcomResult = qcomEffects.apply(targetQcomBass, targetQcomVirt, force = forceQcom || lastAppliedProfile != profile)
-            // Failing to enable the QCOM proxy is a soft fallback (GEQ only); failing to turn it OFF is not.
+            val qcomResult = if (onBluetooth) {
+                qcomEffects.disableAll(releaseHandles = false)
+                QcomEffectsController.ApplyResult(
+                    bassActive = false,
+                    appliedBassStrength = 0,
+                    virtActive = false,
+                    appliedVirtStrength = 0,
+                    virtStateOk = true
+                )
+            } else {
+                qcomEffects.apply(targetQcomBass, targetQcomVirt, force = forceQcom || lastAppliedProfile != profile)
+            }
             if (!qcomResult.virtStateOk) {
                 android.util.Log.w(TAG, "QCOM virtualizer could not be confirmed off")
                 allOk = false
@@ -1276,7 +1325,6 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
                 lastAppliedProfile = profile
                 true
             } else if (canRetry) {
-                // Control was likely lost or the native object died mid-write: rebuild and redo it once.
                 android.util.Log.w(TAG, "applyViper had failed writes, recreating DAP effect and retrying")
                 invalidateDapCache()
                 runCatching {
@@ -1446,7 +1494,6 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         if (isReleased) return
         getProfilePrefs(profile).edit()
             .putBoolean(DolbyConstants.PREF_VIPER_SURROUND, enabled)
-            // Keep the legacy per-route flags in step so snapshots/readers never see a stale "on".
             .putBoolean(DolbyConstants.PREF_HP_VIRTUALIZER, enabled)
             .putBoolean(DolbyConstants.PREF_SPK_VIRTUALIZER, enabled)
             .apply()
@@ -2033,8 +2080,9 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         private const val MISOUND_EFFECT_PRIORITY = 100
         private const val MISOUND_RECOVERY_DELAY_MS = 300L
         private const val MISOUND_RECOVERY_MAX_ATTEMPTS = 5
-        private const val DOLBY_RECOVERY_DELAY_MS = 350L
-        private const val DOLBY_RECOVERY_MAX_ATTEMPTS = 5
+        private const val DOLBY_RECOVERY_DELAY_MS = 500L
+        private const val DOLBY_RECOVERY_COOLDOWN_MS = 2_000L
+        private const val DOLBY_RECOVERY_MAX_ATTEMPTS = 4
 
         private val ATTRIBUTES_MEDIA = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_MEDIA)
@@ -2113,7 +2161,6 @@ private object SharedDolbyEffect {
                     runCatching { fresh.release() }
                 }
             }
-            // Escalate once if another client owns a higher priority handle.
             val escalatedPrio = BASE_PRIORITY + ESCALATED_PRIORITY_DELTA
             if (nextPriority < escalatedPrio) {
                 val escalated = runCatching { create(escalatedPrio) }.getOrNull()
@@ -2128,7 +2175,6 @@ private object SharedDolbyEffect {
                     runCatching { escalated.release() }
                 }
             }
-            // If old handle still has control, keep it rather than tearing down session 0.
             if (old.safeHasControl()) {
                 return old
             }
