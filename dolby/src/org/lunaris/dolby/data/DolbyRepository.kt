@@ -395,7 +395,8 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
             surroundLevel = surroundLevel,
             vocalLevel = vocalLevel,
             eqGainsTenths = scenarioEq,
-            force = true
+            force = true,
+            rebindIfStale = true
         )
     }
 
@@ -419,7 +420,18 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         )
         _soundEngineMode.value = mode
         if (changed) invalidateDapCache()
-        applySavedState()
+        var ok = applySavedState()
+        if (targetEnabled && !ok) {
+            if (mode == SoundEngineMode.DOLBY_ATMOS) {
+                recreateDolbyEffect()
+            } else {
+                miSoundEffect.forceRebind()
+            }
+            ok = applySavedState()
+            if (!ok) {
+                runCatching { DolbyEffectService.start(context) }
+            }
+        }
         notifyStateUpdated()
     }
 
@@ -824,7 +836,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
             if (mode == SoundEngineMode.DOLBY_ATMOS) {
                 recreateDolbyEffect()
             } else {
-                miSoundEffect.setEnabled(false)
+                miSoundEffect.forceRebind()
             }
             applySavedState()
         }
@@ -835,7 +847,6 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         @Suppress("UNUSED_PARAMETER") activeSessionIds: Set<Int>,
         @Suppress("UNUSED_PARAMETER") restricted: Boolean = false
     ) {
-        // Global session 0 single-driver mode.
     }
 
     /**
@@ -938,8 +949,6 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
             }
             var ok = true
             if (!effectiveRestricted) {
-                // Keep QCOM BassBoost/Virtualizer deduplicated across routine track switches;
-                // only force QCOM re-apply on full standby restores or device changes.
                 ok = applyViper(
                     savedProfile,
                     forceRebind = forceRestore || geqReadback || virtDrifted,
@@ -1197,6 +1206,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
             }
             return ok
         }
+
         fun verified(): Boolean? = try {
             val activeParam = if (_isOnSpeaker.value) DsParam.SPEAKER_VIRTUALIZER else DsParam.HEADPHONE_VIRTUALIZER
             val activeVal = dolbyEffect.getDapParameterBool(activeParam, profile)

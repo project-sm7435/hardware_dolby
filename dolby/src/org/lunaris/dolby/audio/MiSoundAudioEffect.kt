@@ -34,6 +34,7 @@ class MiSoundAudioEffect(
     private var lastFailedCreateMs: Long = 0L
     private var desiredEnabled: Boolean = false
     private var disabledByUs: Boolean = false
+    private var disabledAtMs: Long = 0L
     private var basePriority: Int = priority
     private var currentPriority: Int = priority
 
@@ -47,7 +48,13 @@ class MiSoundAudioEffect(
     val isEnabled: Boolean
         @Synchronized get() = try {
             val fx = audioEffect ?: return false
-            fx.hasControl() && fx.enabled && (lastEnabled != false)
+            if (!fx.hasControl() || !fx.enabled || lastEnabled == false || disabledByUs) {
+                false
+            } else {
+                val p25 = getIntParam(fx, DolbyConstants.MISOUND_PARAM_ENABLE)
+                val p4 = getIntParam(fx, DolbyConstants.MISOUND_PARAM_MUSIC)
+                (p25 == null || p25 == 1) && (p4 == null || p4 == 1)
+            }
         } catch (_: Throwable) {
             false
         }
@@ -154,6 +161,7 @@ class MiSoundAudioEffect(
                     }
                 }
                 disabledByUs = disabledOk
+                disabledAtMs = SystemClock.elapsedRealtime()
                 lastEnabled = if (disabledOk) false else null
                 lastHeadsetType = null
                 lastScenario = null
@@ -166,8 +174,15 @@ class MiSoundAudioEffect(
                 return disabledOk
             }
 
+            val wasDisabled = disabledByUs || lastEnabled != true
+            val staleIdle = disabledAtMs > 0L && (SystemClock.elapsedRealtime() - disabledAtMs) >= STALE_HANDLE_IDLE_MS
             disabledByUs = false
-            val fx = ensureEffect(ignoreBackoff = true) ?: return false
+            disabledAtMs = 0L
+            val fx = if (audioEffect != null && (wasDisabled || staleIdle)) {
+                rebindHandle()
+            } else {
+                ensureEffect(ignoreBackoff = true)
+            } ?: return false
             val ok = enableNative(fx)
             if (!ok || !fx.hasControl()) {
                 Log.w(TAG, "setEnabled(true) failed, rebinding")
@@ -198,8 +213,19 @@ class MiSoundAudioEffect(
         val paramOk = setIntParam(fx, DolbyConstants.MISOUND_PARAM_ENABLE, 1)
         val routeOk = if (!fx.enabled) fx.setEnabled(true) == AudioEffect.SUCCESS else true
         if (musicOk) lastMusicMode = true
-        return musicOk && paramOk && routeOk
+        if (!musicOk || !paramOk || !routeOk) return false
+        return verifyNativeEnabled(fx)
     }
+
+    private fun verifyNativeEnabled(fx: AudioEffect): Boolean {
+        if (!safeHasControl(fx) || !safeEnabled(fx)) return false
+        val p25 = getIntParam(fx, DolbyConstants.MISOUND_PARAM_ENABLE)
+        val p4 = getIntParam(fx, DolbyConstants.MISOUND_PARAM_MUSIC)
+        return (p25 == null || p25 == 1) && (p4 == null || p4 == 1)
+    }
+
+    @Synchronized
+    fun forceRebind(): Boolean = rebindHandle() != null
 
     @Synchronized
     fun applyAllParams(
@@ -208,11 +234,15 @@ class MiSoundAudioEffect(
         surroundLevel: Int,
         vocalLevel: Int,
         eqGainsTenths: IntArray,
-        force: Boolean = false
+        force: Boolean = false,
+        rebindIfStale: Boolean = false
     ): Boolean {
         val clampedScenario = uiScenario.coerceIn(0, 2)
+        val wakingFromDisabled = disabledByUs || lastEnabled != true
+        val staleIdle = disabledAtMs > 0L && (SystemClock.elapsedRealtime() - disabledAtMs) >= STALE_HANDLE_IDLE_MS
         desiredEnabled = true
         disabledByUs = false
+        disabledAtMs = 0L
         syncProperties(
             enabled = true,
             uiScenario = clampedScenario,
@@ -222,7 +252,11 @@ class MiSoundAudioEffect(
             eqGainsTenths = eqGainsTenths
         )
 
-        var fx = ensureEffect(ignoreBackoff = force) ?: return false
+        var fx = if (audioEffect != null && (rebindIfStale || wakingFromDisabled || staleIdle)) {
+            rebindHandle()
+        } else {
+            ensureEffect(ignoreBackoff = force)
+        } ?: return false
         var attemptedRetry = false
 
         while (true) {
@@ -584,6 +618,7 @@ class MiSoundAudioEffect(
         private const val TAG = "MiSoundAudioEffect"
         private const val DEFAULT_HEADSET_TYPE = 0
         private const val CREATE_RETRY_BACKOFF_MS = 2_000L
+        private const val STALE_HANDLE_IDLE_MS = 30_000L
         private const val ESCALATED_PRIORITY_DELTA = 1_000
         private const val MAX_PRIORITY_BUMP = 50
     }
