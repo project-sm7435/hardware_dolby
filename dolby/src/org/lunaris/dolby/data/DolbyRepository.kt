@@ -944,7 +944,14 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
                     return ok
                 }
                 if (trackChanged) {
-                    val ok = miSoundEffect.reassertAfterReset()
+                    val scenario = getMiSoundScenario()
+                    val ok = miSoundEffect.reapplyAfterTrackChange(
+                        uiScenario = scenario,
+                        surround3dEnabled = getMiSound3dSurround(scenario),
+                        surroundLevel = getMiSoundSurroundLevel(scenario),
+                        vocalLevel = getMiSoundVocalLevel(scenario),
+                        eqGainsTenths = readMiSoundScenarioGeq(scenario)
+                    )
                     android.util.Log.i(
                         TAG,
                         "refreshOnPlayback(XIAOMI-track): reassert=$ok ${miSoundEffect.describeState()}"
@@ -963,7 +970,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
                 DolbyEffectService.hasRestrictedPlayback(audioManager.activePlaybackConfigurations)
             val savedProfile = readSavedProfile() ?: 0
 
-            if (!forceRestore &&
+            if (!forceRestore && !trackChanged &&
                 effectiveRestricted == lastAppliedRestricted &&
                 lastAppliedProfile == savedProfile &&
                 dolbyEffect.safeEnabled()
@@ -992,6 +999,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
             }
             val virtDrifted = !effectiveRestricted && (forceRestore || !liveDsOn) && isVirtualizerDrifted(savedProfile)
             val needsRestore = forceRestore ||
+                (trackChanged && !dolbyEffect.safeEnabled()) ||
                 !liveDsOn ||
                 liveProfile != savedProfile ||
                 effectiveRestricted != lastAppliedRestricted ||

@@ -212,8 +212,17 @@ class DolbyEffectService : Service() {
             pendingTrackChanged = true
         }
         handler.removeCallbacks(playbackRefreshRunnable)
+        handler.removeCallbacks(trackChangeSecondPassRunnable)
         val delayMs = if (trackChanged && !forceRestore) 350L else PLAYBACK_REFRESH_DELAY_MS
         handler.postDelayed(playbackRefreshRunnable, delayMs)
+        if (trackChanged) {
+            handler.postDelayed(trackChangeSecondPassRunnable, TRACK_CHANGE_SECOND_PASS_MS)
+        }
+    }
+
+    private val trackChangeSecondPassRunnable = Runnable {
+        pendingTrackChanged = true
+        playbackRefreshRunnable.run()
     }
 
     private val playbackCallback = object : AudioManager.AudioPlaybackCallback() {
@@ -234,10 +243,10 @@ class DolbyEffectService : Service() {
                 val shouldForce = idleDurationMs >= STANDBY_IDLE_THRESHOLD_MS
                 if (shouldForce && !deviceChangeInFlight) {
                     schedulePlaybackRefresh(forceRestore = true, trackChanged = false)
-                } else if (!deviceChangeInFlight && repository.getSoundEngineMode() == SoundEngineMode.XIAOMI_SOUND) {
+                } else if (!deviceChangeInFlight) {
                     schedulePlaybackRefresh(forceRestore = false, trackChanged = true)
                 }
-            } else if (newTrack && !deviceChangeInFlight && repository.getSoundEngineMode() == SoundEngineMode.XIAOMI_SOUND) {
+            } else if (newTrack && !deviceChangeInFlight) {
                 schedulePlaybackRefresh(forceRestore = false, trackChanged = true)
             } else if (!isActive && wasPlaybackActive) {
                 lastPlaybackStoppedAtMs = now
@@ -453,6 +462,7 @@ class DolbyEffectService : Service() {
         private const val TAG = "DolbyEffectService"
         private const val PLAYBACK_REFRESH_DELAY_MS = 150L
         private const val REFRESH_RETRY_DELAY_MS = 400L
+        private const val TRACK_CHANGE_SECOND_PASS_MS = 1_200L
         private const val MAX_REFRESH_RETRIES = 4
         private const val STANDBY_IDLE_THRESHOLD_MS = 2_500L
         private const val DEVICE_CHANGE_DEBOUNCE_MS = 600L

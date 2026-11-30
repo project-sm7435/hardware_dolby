@@ -250,6 +250,51 @@ class MiSoundAudioEffect(
     }
 
     @Synchronized
+    fun reapplyAfterTrackChange(
+        uiScenario: Int,
+        surround3dEnabled: Boolean,
+        surroundLevel: Int,
+        vocalLevel: Int,
+        eqGainsTenths: IntArray
+    ): Boolean {
+        if (!desiredEnabled) return false
+        val fx = audioEffect ?: return false
+        if (!safeHasControl(fx)) return false
+        invalidateParamCache()
+        syncProperties(true, uiScenario, surround3dEnabled, surroundLevel, vocalLevel, eqGainsTenths)
+        val nativeScenario = DolbyConstants.uiScenarioToNative(uiScenario.coerceIn(0, 2))
+        val effectiveSurround = if (surround3dEnabled) surroundLevel.coerceIn(0, 100) else 0
+        val vocal = vocalLevel.coerceIn(0, 100)
+        return try {
+            var ok = true
+            if (setIntParam(fx, DolbyConstants.MISOUND_PARAM_HEADSET_TYPE, DEFAULT_HEADSET_TYPE)) {
+                lastHeadsetType = DEFAULT_HEADSET_TYPE
+            }
+            if (setIntParam(fx, DolbyConstants.MISOUND_PARAM_SCENARIO, nativeScenario)) {
+                lastScenario = nativeScenario
+            } else ok = false
+            ok = applyEqInternal(fx, eqGainsTenths, force = true) && ok
+            if (setIntParam(fx, DolbyConstants.MISOUND_PARAM_3D_SURROUND_ENABLE, if (surround3dEnabled) 1 else 0)) {
+                lastSurround3d = surround3dEnabled
+            }
+            if (setIntParam(fx, DolbyConstants.MISOUND_PARAM_SURROUND_LEVEL, effectiveSurround)) {
+                lastSurroundLevel = effectiveSurround
+            }
+            if (setIntParam(fx, DolbyConstants.MISOUND_PARAM_VOCAL_LEVEL, vocal)) {
+                lastVocalLevel = vocal
+            }
+            val musicOk = setIntParam(fx, DolbyConstants.MISOUND_PARAM_MUSIC, 1)
+            val enableOk = setIntParam(fx, DolbyConstants.MISOUND_PARAM_ENABLE, 1)
+            if (!safeEnabled(fx)) fx.setEnabled(true)
+            if (musicOk) lastMusicMode = true
+            if (musicOk && enableOk) lastEnabled = true
+            ok && musicOk && enableOk
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    @Synchronized
     fun forceRebind(): Boolean {
         val fx = audioEffect
         if (fx != null && safeHasControl(fx)) {
@@ -659,11 +704,11 @@ class MiSoundAudioEffect(
     )
 
     private fun setPropSafe(key: String, value: String) {
-        if (key.length > 31) return
         try {
             if (SystemProperties.get(key, "") == value) return
             SystemProperties.set(key, value)
-        } catch (_: Throwable) {
+        } catch (t: Throwable) {
+            Log.w(TAG, "setprop $key failed: ${t.message}")
         }
     }
 
