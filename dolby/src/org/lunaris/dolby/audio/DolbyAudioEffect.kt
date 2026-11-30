@@ -25,13 +25,8 @@ class DolbyAudioEffect(priority: Int, audioSession: Int) : AudioEffect(
                 throw IllegalStateException("DolbyAudioEffect lost control before dsOn=$value")
             }
             if (value) {
-                val alreadyEnabled = safeEnabled()
-                val paramAlreadyOn = alreadyEnabled &&
-                    runCatching { getIntParam(EFFECT_PARAM_ENABLE) == 1 }.getOrDefault(false)
-                if (!paramAlreadyOn) {
-                    setIntParam(EFFECT_PARAM_ENABLE, 1)
-                }
-                if (!alreadyEnabled) {
+                setIntParam(EFFECT_PARAM_ENABLE, 1)
+                if (!safeEnabled()) {
                     val status = setEnabled(true)
                     if (status != SUCCESS) {
                         throw IllegalStateException("setEnabled(true) failed, status=$status")

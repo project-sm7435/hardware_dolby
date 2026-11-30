@@ -212,17 +212,8 @@ class DolbyEffectService : Service() {
             pendingTrackChanged = true
         }
         handler.removeCallbacks(playbackRefreshRunnable)
-        handler.removeCallbacks(trackChangeSecondPassRunnable)
         val delayMs = if (trackChanged && !forceRestore) 350L else PLAYBACK_REFRESH_DELAY_MS
         handler.postDelayed(playbackRefreshRunnable, delayMs)
-        if (trackChanged) {
-            handler.postDelayed(trackChangeSecondPassRunnable, TRACK_CHANGE_SECOND_PASS_MS)
-        }
-    }
-
-    private val trackChangeSecondPassRunnable = Runnable {
-        pendingTrackChanged = true
-        playbackRefreshRunnable.run()
     }
 
     private val playbackCallback = object : AudioManager.AudioPlaybackCallback() {
@@ -462,7 +453,6 @@ class DolbyEffectService : Service() {
         private const val TAG = "DolbyEffectService"
         private const val PLAYBACK_REFRESH_DELAY_MS = 150L
         private const val REFRESH_RETRY_DELAY_MS = 400L
-        private const val TRACK_CHANGE_SECOND_PASS_MS = 1_200L
         private const val MAX_REFRESH_RETRIES = 4
         private const val STANDBY_IDLE_THRESHOLD_MS = 2_500L
         private const val DEVICE_CHANGE_DEBOUNCE_MS = 600L

@@ -587,6 +587,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         } ?: return false
 
         val savedProfile = readSavedProfile() ?: 0
+        runCatching { dolbyEffect.dsOn = true }
         try {
             if (fx.profile != savedProfile) {
                 fx.profile = savedProfile
@@ -594,20 +595,18 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         } catch (_: Throwable) {
             runCatching {
                 recreateDolbyEffect()
+                dolbyEffect.dsOn = true
                 dolbyEffect.profile = savedProfile
             }
         }
         applyProfileSettings(savedProfile)
         var viperOk = applyViper(savedProfile, forceRebind = true)
-        try {
-            dolbyEffect.dsOn = true
-        } catch (_: Throwable) {
+        if (!runCatching { dolbyEffect.dsOn }.getOrDefault(false)) {
             runCatching {
-                recreateDolbyEffect()
+                dolbyEffect.dsOn = true
                 dolbyEffect.profile = savedProfile
                 applyProfileSettings(savedProfile)
                 viperOk = applyViper(savedProfile, forceRebind = true)
-                dolbyEffect.dsOn = true
             }
         }
         val live = runCatching { dolbyEffect.dsOn }.getOrDefault(false)
@@ -944,14 +943,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
                     return ok
                 }
                 if (trackChanged) {
-                    val scenario = getMiSoundScenario()
-                    val ok = miSoundEffect.reapplyAfterTrackChange(
-                        uiScenario = scenario,
-                        surround3dEnabled = getMiSound3dSurround(scenario),
-                        surroundLevel = getMiSoundSurroundLevel(scenario),
-                        vocalLevel = getMiSoundVocalLevel(scenario),
-                        eqGainsTenths = readMiSoundScenarioGeq(scenario)
-                    )
+                    val ok = miSoundEffect.reassertAfterReset()
                     android.util.Log.i(
                         TAG,
                         "refreshOnPlayback(XIAOMI-track): reassert=$ok ${miSoundEffect.describeState()}"
@@ -970,10 +962,11 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
                 DolbyEffectService.hasRestrictedPlayback(audioManager.activePlaybackConfigurations)
             val savedProfile = readSavedProfile() ?: 0
 
-            if (!forceRestore && !trackChanged &&
+            if (!forceRestore &&
                 effectiveRestricted == lastAppliedRestricted &&
                 lastAppliedProfile == savedProfile &&
-                dolbyEffect.safeEnabled()
+                dolbyEffect.safeEnabled() &&
+                (!trackChanged || (dolbyEffect.dsOn && dolbyEffect.profile == savedProfile))
             ) {
                 return true
             }
@@ -999,7 +992,6 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
             }
             val virtDrifted = !effectiveRestricted && (forceRestore || !liveDsOn) && isVirtualizerDrifted(savedProfile)
             val needsRestore = forceRestore ||
-                (trackChanged && !dolbyEffect.safeEnabled()) ||
                 !liveDsOn ||
                 liveProfile != savedProfile ||
                 effectiveRestricted != lastAppliedRestricted ||
@@ -1844,6 +1836,9 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
                 val gainsString = gains.joinToString(",")
                 getProfilePrefs(profile).edit().putString(DolbyConstants.PREF_PRESET, gainsString).apply()
                 if (getSavedDolbyEnabled()) {
+                    if (!runCatching { dolbyEffect.dsOn }.getOrDefault(false)) {
+                        runCatching { dolbyEffect.dsOn = true }
+                    }
                     applyViper(profile, forceRebind = false)
                 }
             }
