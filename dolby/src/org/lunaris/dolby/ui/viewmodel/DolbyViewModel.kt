@@ -28,7 +28,7 @@ class DolbyViewModel(application: Application) : AndroidViewModel(application) {
     private val _uiState = MutableStateFlow<DolbyUiState>(DolbyUiState.Loading)
     val uiState: StateFlow<DolbyUiState> = _uiState.asStateFlow()
     val currentProfile: StateFlow<Int> = repository.currentProfile
-    
+
     private var speakerStateJob: Job? = null
     private var profileChangeJob: Job? = null
     private var miSoundScenarioJob: Job? = null
@@ -41,9 +41,11 @@ class DolbyViewModel(application: Application) : AndroidViewModel(application) {
     @Volatile private var stateMutationGen = 0L
     private val loadSeq = java.util.concurrent.atomic.AtomicLong()
 
-    // Reloads the card when the master switch is flipped somewhere else (the QS tile).
+    @Volatile
+    private var isMutatingEngine = false
+
     private val enabledListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (!isCleared && (
+        if (!isCleared && !isMutatingEngine && (
                 key == "device_snapshot_restored" ||
                 key == DolbyConstants.PREF_ENABLE ||
                 key == DolbyConstants.PREF_DOLBY_MASTER_ENABLE ||
@@ -52,20 +54,20 @@ class DolbyViewModel(application: Application) : AndroidViewModel(application) {
                 key == DolbyConstants.PREF_MISOUND_SCENARIO
             )
         ) {
-            loadSettings()
+            loadSettings(ensureLive = false)
         }
     }
 
     init {
         DolbyConstants.dlog(TAG, "ViewModel initialized")
         repository.registerEnabledListener(enabledListener)
-        loadSettings()
+        loadSettings(ensureLive = true)
         startEffectWorker()
         observeSpeakerState()
         observeProfileChanges()
         observeMiSoundScenarioChanges()
     }
-    
+
     private fun startEffectWorker() {
         viewModelScope.launch(Dispatchers.IO) {
             for (wake in effectWake) {
@@ -95,7 +97,7 @@ class DolbyViewModel(application: Application) : AndroidViewModel(application) {
     private fun observeSpeakerState() {
         speakerStateJob?.cancel()
         speakerStateJob = viewModelScope.launch {
-            repository.isOnSpeaker.drop(1).collect { 
+            repository.isOnSpeaker.drop(1).collect {
                 if (!isCleared) {
                     DolbyConstants.dlog(TAG, "Speaker state changed: $it")
                     loadSettings()
@@ -103,7 +105,7 @@ class DolbyViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
     }
-    
+
     private fun observeProfileChanges() {
         profileChangeJob?.cancel()
         profileChangeJob = viewModelScope.launch {
@@ -128,18 +130,20 @@ class DolbyViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun loadSettings() {
+    fun loadSettings(ensureLive: Boolean = false) {
         if (isCleared) {
             DolbyConstants.dlog(TAG, "ViewModel cleared, skipping loadSettings")
             return
         }
-        
+
         loadJob?.cancel()
         val genAtStart = stateMutationGen
         val seq = loadSeq.incrementAndGet()
         loadJob = viewModelScope.launch(Dispatchers.IO) {
             try {
-                repository.ensureLiveState()
+                if (ensureLive) {
+                    repository.ensureLiveState()
+                }
                 val enabled = repository.getSavedDolbyEnabled()
                 val soundEngineMode = repository.getSoundEngineMode()
                 val profile = if (soundEngineMode == SoundEngineMode.DOLBY_ATMOS) {
@@ -148,7 +152,7 @@ class DolbyViewModel(application: Application) : AndroidViewModel(application) {
                     repository.getSavedProfile()
                 }
                 val bandMode = repository.getBandMode()
-                
+
                 val settings = DolbySettings(
                     enabled = enabled,
                     soundEngineMode = soundEngineMode,
@@ -164,7 +168,7 @@ class DolbyViewModel(application: Application) : AndroidViewModel(application) {
                     surroundLevel = repository.getMiSoundSurroundLevel(),
                     vocalLevel = repository.getMiSoundVocalLevel()
                 )
-                
+
                 val profileSettings = ProfileSettings(
                     profile = profile,
                     ieqPreset = repository.getIeqPreset(profile),
@@ -185,8 +189,7 @@ class DolbyViewModel(application: Application) : AndroidViewModel(application) {
                     viperSurroundWidening = repository.getViperSurroundWidening(profile),
                     viperSurroundDepth = repository.getViperSurroundDepth(profile)
                 )
-                
-                // A cancelled load keeps running, so only the newest load may publish its result.
+
                 if (!isCleared && genAtStart == stateMutationGen && seq == loadSeq.get()) {
                     _uiState.value = DolbyUiState.Success(
                         settings = settings,
@@ -214,12 +217,15 @@ class DolbyViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
         submitEffectOp("setSoundEngineMode") {
+            isMutatingEngine = true
             try {
                 repository.setSoundEngineMode(mode)
-                loadSettings()
             } catch (e: Exception) {
                 DolbyConstants.dlog(TAG, "Error setting sound engine mode: ${e.message}")
+            } finally {
+                isMutatingEngine = false
             }
+            loadSettings(ensureLive = false)
         }
     }
 
@@ -307,10 +313,13 @@ class DolbyViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
         submitEffectOp("setDolbyEnabled") {
+            isMutatingEngine = true
             try {
                 repository.setDolbyEnabledFromUser(enabled)
             } catch (e: Exception) {
                 DolbyConstants.dlog(TAG, "Error setting Dolby enabled: ${e.message}")
+            } finally {
+                isMutatingEngine = false
             }
         }
     }
@@ -391,10 +400,10 @@ class DolbyViewModel(application: Application) : AndroidViewModel(application) {
                 repository.setBassLevel(profile, level)
             } catch (e: IllegalArgumentException) {
                 DolbyConstants.dlog(TAG, "Invalid bass level: ${e.message}")
-                loadSettings() // a failed change reloads the real state instead of blanking the screen
+                loadSettings()
             } catch (e: Exception) {
                 DolbyConstants.dlog(TAG, "Error setting bass level: ${e.message}")
-                loadSettings() // a failed change reloads the real state instead of blanking the screen
+                loadSettings()
             }
         }
     }
@@ -503,10 +512,10 @@ class DolbyViewModel(application: Application) : AndroidViewModel(application) {
                 repository.setMidLevel(profile, level)
             } catch (e: IllegalArgumentException) {
                 DolbyConstants.dlog(TAG, "Invalid mid level: ${e.message}")
-                loadSettings() // a failed change reloads the real state instead of blanking the screen
+                loadSettings()
             } catch (e: Exception) {
                 DolbyConstants.dlog(TAG, "Error setting mid level: ${e.message}")
-                loadSettings() // a failed change reloads the real state instead of blanking the screen
+                loadSettings()
             }
         }
     }
@@ -525,10 +534,10 @@ class DolbyViewModel(application: Application) : AndroidViewModel(application) {
                 repository.setTrebleLevel(profile, level)
             } catch (e: IllegalArgumentException) {
                 DolbyConstants.dlog(TAG, "Invalid treble level: ${e.message}")
-                loadSettings() // a failed change reloads the real state instead of blanking the screen
+                loadSettings()
             } catch (e: Exception) {
                 DolbyConstants.dlog(TAG, "Error setting treble level: ${e.message}")
-                loadSettings() // a failed change reloads the real state instead of blanking the screen
+                loadSettings()
             }
         }
     }
@@ -734,7 +743,7 @@ class DolbyViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
     }
-    
+
     override fun onCleared() {
         DolbyConstants.dlog(TAG, "ViewModel onCleared")
         isCleared = true
@@ -749,7 +758,7 @@ class DolbyViewModel(application: Application) : AndroidViewModel(application) {
         repository.close()
         super.onCleared()
     }
-    
+
     companion object {
         private const val TAG = "DolbyViewModel"
     }

@@ -22,6 +22,7 @@ class MiSoundAudioEffect(
 ) {
 
     private var audioEffect: AudioEffect? = null
+    private val retiredHandles = mutableListOf<AudioEffect>()
     private var lastEnabled: Boolean? = null
     private var lastHeadsetType: Int? = null
     private var lastScenario: Int? = null
@@ -34,15 +35,12 @@ class MiSoundAudioEffect(
     private var lastFailedCreateMs: Long = 0L
 
     private var desiredEnabled: Boolean = false
+
     private var disabledByUs: Boolean = false
     private var disabledAtMs: Long = 0L
     private var basePriority: Int = priority
     private var currentPriority: Int = priority
 
-    /**
-     * Invoked (from a binder thread, never while a caller-visible lock is needed) when the native
-     * handle lost control or was disabled behind our back. The owner should re-run applyAllParams.
-     */
     @Volatile
     var onRecoveryNeeded: (() -> Unit)? = null
 
@@ -72,11 +70,13 @@ class MiSoundAudioEffect(
         val fx = audioEffect ?: return false
         return try {
             if (!fx.hasControl() || !fx.enabled || lastEnabled == false) return false
+
             val nativeEnabled = getIntParam(fx, DolbyConstants.MISOUND_PARAM_ENABLE)
             val nativeMusic = getIntParam(fx, DolbyConstants.MISOUND_PARAM_MUSIC)
             if (nativeEnabled != null && nativeMusic != null) {
                 nativeEnabled == 1 && nativeMusic == 1
             } else {
+
                 setIntParam(fx, DolbyConstants.MISOUND_PARAM_ENABLE, 1)
             }
         } catch (_: Throwable) {
@@ -95,6 +95,7 @@ class MiSoundAudioEffect(
     ) {
         val clampedScenario = uiScenario.coerceIn(0, 2)
         val nativeScenario = DolbyConstants.uiScenarioToNative(clampedScenario)
+
         val surroundActive = enabled && surround3dEnabled
         val effectiveSurround = if (surroundActive) surroundLevel.coerceIn(0, 100) else 0
         val clampedVocal = vocalLevel.coerceIn(0, 100)
@@ -105,6 +106,7 @@ class MiSoundAudioEffect(
             if (nativeScenario == DolbyConstants.MISOUND_SCENARIO_SMART) "true" else "false"
         )
         setPropSafe(DolbyConstants.PROP_MISOUND_SCENARIO, nativeScenario.toString())
+
         setPropSafe(DolbyConstants.PROP_MISOUND_MUSIC_STATE, if (enabled) "1" else "0")
         setPropSafe(DolbyConstants.PROP_MISOUND_3D_SURROUND, if (surroundActive) "1" else "0")
         setPropSafe(DolbyConstants.PROP_MISOUND_SURROUND_LEVEL, effectiveSurround.toString())
@@ -122,10 +124,6 @@ class MiSoundAudioEffect(
         }
     }
 
-    /**
-     * Disables Mi Sound cleanly without calling AudioEffect.release() so AudioFlinger's
-     * session-0 mixer chain is never torn down mid-stream.
-     */
     @Synchronized
     fun setEnabled(enabled: Boolean): Boolean {
         desiredEnabled = enabled
@@ -140,6 +138,7 @@ class MiSoundAudioEffect(
                 var disabledOk = true
                 if (fx != null) {
                     runCatching {
+
                         if (!fx!!.hasControl()) {
                             fx = rebindHandle()
                         }
@@ -147,8 +146,10 @@ class MiSoundAudioEffect(
                         if (h == null || !h.hasControl()) {
                             disabledOk = false
                         } else {
+
                             setIntParam(h, DolbyConstants.MISOUND_PARAM_3D_SURROUND_ENABLE, 0)
                             setIntParam(h, DolbyConstants.MISOUND_PARAM_SURROUND_LEVEL, 0)
+
                             if (h.enabled) {
                                 disabledOk = h.setEnabled(false) == AudioEffect.SUCCESS
                             }
@@ -201,17 +202,6 @@ class MiSoundAudioEffect(
         }
     }
 
-    /**
-     * Proven libmisoundfx.so enable order:
-     * 1. param 4 (setMusic = 1) — master MiSound DSP processing gate
-     * 2. param 25 (MISOUND_PARAM_ENABLE = 1) — QdspMisoundGefDriver::setEnabled(true)
-     * 3. AudioEffect.setEnabled(true) — framework mixer/offload enable
-     */
-    /**
-     * Full in-place bypass matching sm8250-common's proven order:
-     * AudioEffect.setEnabled(false) -> param 25 = 0 -> param 4 = 0.
-     * Does NOT call AudioEffect.release(), avoiding AudioFlinger::mLock stalls and SystemUI ANRs.
-     */
     private fun disableNativeInPlace(fx: AudioEffect) {
         runCatching {
             if (safeEnabled(fx)) {
@@ -244,7 +234,14 @@ class MiSoundAudioEffect(
     }
 
     @Synchronized
-    fun forceRebind(): Boolean = rebindHandle() != null
+    fun forceRebind(): Boolean {
+        val fx = audioEffect
+        if (fx != null && safeHasControl(fx)) {
+            invalidateParamCache()
+            return true
+        }
+        return rebindHandle() != null
+    }
 
     @Synchronized
     fun applyAllParams(
@@ -290,6 +287,7 @@ class MiSoundAudioEffect(
                 var coreOk = true
 
                 if (needsInPlaceCycle && !attemptedRetry) {
+
                     disableNativeInPlace(fx)
                 }
 
@@ -329,6 +327,7 @@ class MiSoundAudioEffect(
                         lastVocalLevel = clampedVocal
                     }
                 }
+
                 val enableOk = enableNative(fx)
                 if (enableOk) {
                     lastEnabled = true
@@ -344,7 +343,12 @@ class MiSoundAudioEffect(
                 Log.w(TAG, "applyAllParams failed (retry=$attemptedRetry): ${t.message}")
                 if (attemptedRetry) return false
                 attemptedRetry = true
-                fx = rebindHandle() ?: return false
+                if (safeHasControl(fx)) {
+                    disableNativeInPlace(fx)
+                    invalidateParamCache()
+                } else {
+                    fx = rebindHandle() ?: return false
+                }
             }
         }
     }
@@ -373,22 +377,16 @@ class MiSoundAudioEffect(
         }
     }
 
-    /**
-     * Drops the dead native handle immediately when audioserver dies without making binder IPCs
-     * into a dead server. Recovery runs automatically on onAudioServerUp().
-     */
     @Synchronized
     fun onAudioServerDown() {
         audioEffect?.let { fx ->
             runCatching { fx.release() }
         }
         audioEffect = null
+        releaseRetiredHandles()
         invalidateParamCache()
     }
 
-    /**
-     * Releases the session-0 native handle. Must ONLY be called on process shutdown.
-     */
     @Synchronized
     fun release() {
         desiredEnabled = false
@@ -408,7 +406,21 @@ class MiSoundAudioEffect(
             runCatching { fx.release() }
         }
         audioEffect = null
+        releaseRetiredHandles()
         invalidateParamCache()
+    }
+
+    private fun parkHandle(fx: AudioEffect?) {
+        if (fx != null) {
+            retiredHandles.add(fx)
+        }
+    }
+
+    private fun releaseRetiredHandles() {
+        for (h in retiredHandles) {
+            runCatching { h.release() }
+        }
+        retiredHandles.clear()
     }
 
     private fun applyEqInternal(fx: AudioEffect, eqGainsTenths: IntArray, force: Boolean): Boolean {
@@ -438,6 +450,7 @@ class MiSoundAudioEffect(
                 false
             }
             if (inControl) return existing
+
             return rebindHandle()
         }
 
@@ -448,7 +461,6 @@ class MiSoundAudioEffect(
         return createHandle()
     }
 
-    /** Creates a handle and, if another client owns the effect, retries once with a higher priority. */
     private fun createHandle(): AudioEffect? {
         val now = SystemClock.elapsedRealtime()
         var prio = basePriority
@@ -456,7 +468,7 @@ class MiSoundAudioEffect(
         val first = created
         if (first != null && !safeHasControl(first)) {
             Log.w(TAG, "New MiSound handle has no control at priority $prio, escalating")
-            runCatching { first.release() }
+            parkHandle(first)
             prio = priority + ESCALATED_PRIORITY_DELTA
             basePriority = prio
             created = instantiate(prio)
@@ -471,27 +483,28 @@ class MiSoundAudioEffect(
         return fx
     }
 
-    /**
-     * Replaces the current handle without ever dropping the last reference to the native effect:
-     * the new (higher-priority) handle is created first and takes control, then the old one is
-     * released. Falls back to release-then-create if that cannot work.
-     */
     private fun rebindHandle(): AudioEffect? {
         val old = audioEffect
+        if (old != null && safeHasControl(old)) {
+            invalidateParamCache()
+            return old
+        }
         val nextPriority = currentPriority + 1
         if (old != null && nextPriority <= basePriority + MAX_PRIORITY_BUMP) {
             val fresh = instantiate(nextPriority)
             if (fresh != null) {
                 if (safeHasControl(fresh)) {
                     adopt(fresh, nextPriority)
-                    runCatching { old.release() }
-                    Log.i(TAG, "MiSound handle rebound seamlessly (priority=$nextPriority)")
+                    parkHandle(old)
+                    Log.i(TAG, "MiSound handle rebound without mid-stream release (priority=$nextPriority)")
                     return fresh
                 }
-                runCatching { fresh.release() }
+                parkHandle(fresh)
             }
         }
-        dropHandleOnly()
+        parkHandle(old)
+        audioEffect = null
+        invalidateParamCache()
         currentPriority = basePriority
         return createHandle()
     }
@@ -518,8 +531,10 @@ class MiSoundAudioEffect(
         fx.setControlStatusListener { _, controlGranted ->
             var recover = false
             synchronized(this@MiSoundAudioEffect) {
+
                 if (audioEffect === fx) {
                     if (controlGranted) {
+
                         Log.i(TAG, "MiSoundAudioEffect regained control from AudioFlinger")
                         invalidateParamCache()
                     } else {
@@ -547,7 +562,6 @@ class MiSoundAudioEffect(
         invalidateParamCache()
     }
 
-    /** One-line native state for logs/dumps; pairs with `dumpsys media.audio_flinger`. */
     @Synchronized
     fun describeState(): String {
         val fx = audioEffect
@@ -612,6 +626,7 @@ class MiSoundAudioEffect(
         val valueBytes = if (useFloatEqPayload) {
             float32ToLeBytes(gainDb)
         } else {
+
             "$formatted\u0000".toByteArray(Charsets.US_ASCII)
         }
         val status = fx.setParameter(

@@ -190,14 +190,6 @@ internal object ViperEffectModel {
         return toDb(hp * lpOrder3).coerceIn(-6.0, 0.0)
     }
 
-    /**
-     * Exact ViPERFX_RE-rewrite-continued bass & dynamic filter responses mapped to Dolby's 20-band GEQ:
-     * - BASS_NATURAL (0): ViPERBass.cpp NATURAL_BASS — `x + bassFactor * BiquadLP(fc, Q=0.53)`
-     * - BASS_PURE (1): ViPERBass.cpp PURE_BASS_PLUS — Polyphase-aligned in-phase `BiquadLP(fc, Q=0.53)`
-     * - BASS_SUBWOOFER (2): Subwoofer.cpp — 44 Hz peak (bw=0.75) + 80 Hz peak (bw=0.20) + 380 Hz LPF (Q=0.6)
-     * - BASS_DYNAMIC (3): DynamicBass.cpp + PolesFilter.cpp — 55 Hz resonant LPF (Q = qPeak/666 + 0.5)
-     *   combined with 4-pole 160 Hz / 8000 Hz (X) and 40 Hz / 80 Hz (Y) crossover bands.
-     */
     fun bassGains(
         curve: Int,
         level: Int,
@@ -207,38 +199,39 @@ internal object ViperEffectModel {
         if (level <= 0) return IntArray(freqs.size)
         val mix = level.coerceIn(0, 100) / 100.0
         val clampedCurve = curve.coerceIn(0, 3)
-        val fc = cutoffHz.coerceIn(15.0, 150.0)
-        val bassFactor = mix * MAX_BASS_FACTOR
+        val t = (cutoffHz.coerceIn(15.0, 150.0) - 15.0) / 135.0
+        val effFc = 55.0 * (260.0 / 55.0).pow(t)
+        val bassFactor = mix * 3.5
 
-        val naturalLp = if (clampedCurve == BASS_NATURAL || clampedCurve == BASS_PURE) {
-            lowPass(fc, 0.53)
-        } else {
-            null
-        }
+        val natLp = if (clampedCurve == BASS_NATURAL) lowPass(effFc * 1.25, 0.53) else null
+        val natMud = if (clampedCurve == BASS_NATURAL) peak(1.0, (effFc * 2.8).coerceAtLeast(300.0), 0.7) else null
 
-        val subRatio = (fc / BASS_CUTOFF_HZ).pow(0.45)
-        val subGainLin = 1.0 + mix * (MAX_BASS_FACTOR * 2.5 - 1.0)
+        val pureLp = if (clampedCurve == BASS_PURE) lowPass(effFc * 1.45, 0.707) else null
+        val purePunch = if (clampedCurve == BASS_PURE) peak(7.0 * mix, (effFc * 1.15).coerceAtLeast(95.0), 0.85) else null
+        val pureScoop = if (clampedCurve == BASS_PURE) peak(-3.5 * mix, (effFc * 2.4).coerceAtLeast(280.0), 0.7) else null
+
+        val subRatio = (effFc / 100.0).pow(0.55)
+        val subGainLin = 1.0 + mix * 9.0
         val subPeak1 = if (clampedCurve == BASS_SUBWOOFER) {
-            peak(20.0 * log10(subGainLin), 44.0 * subRatio, 0.75)
+            peak(20.0 * log10(subGainLin) * 0.65, 44.0 * subRatio, 1.0)
         } else {
             null
         }
         val subPeak2 = if (clampedCurve == BASS_SUBWOOFER) {
-            val lowerDb = mix * (20.0 * log10((subGainLin / 8.0).coerceAtLeast(0.125)))
-            peak(lowerDb, 80.0 * subRatio, 0.20)
+            peak(mix * 20.0 * log10((subGainLin / 8.0).coerceAtLeast(0.25)), 110.0 * subRatio, 0.35)
         } else {
             null
         }
         val subLp = if (clampedCurve == BASS_SUBWOOFER) {
-            lowPass((380.0 * subRatio).coerceIn(220.0, 560.0), 0.6)
+            lowPass((380.0 * subRatio).coerceIn(240.0, 560.0), 0.6)
         } else {
             null
         }
 
         val dynResLp = if (clampedCurve == BASS_DYNAMIC) {
-            val dynBassGain = 1.0 + mix * 8.0
+            val dynBassGain = 1.0 + mix * 10.0
             val qPeak = (((dynBassGain - 1.0) / 20.0) * 1600.0).coerceIn(0.0, 1600.0)
-            lowPass(55.0, qPeak / 666.0 + 0.5)
+            lowPass(65.0, qPeak / 666.0 + 0.5)
         } else {
             null
         }
@@ -247,29 +240,31 @@ internal object ViperEffectModel {
             val f = freqs[i].toDouble()
             val gainDb = when (clampedCurve) {
                 BASS_NATURAL -> {
-                    val h = Cx(1.0, 0.0) + naturalLp!!.at(f) * bassFactor
-                    toDb(h.abs())
+                    val lp = natLp!!.at(f).abs()
+                    val mud = (natMud!!.at(f) - Cx(1.0, 0.0)).abs()
+                    toDb(1.0 + bassFactor * lp) - 1.2 * mix * mud
                 }
                 BASS_PURE -> {
-                    val mag = 1.0 + bassFactor * naturalLp!!.at(f).abs()
+                    val lp = pureLp!!.at(f).abs()
+                    val mag = (1.0 + bassFactor * 0.75 * lp) * purePunch!!.at(f).abs() * pureScoop!!.at(f).abs()
                     toDb(mag)
                 }
                 BASS_DYNAMIC -> {
-                    val res55 = dynResLp!!.at(f).abs()
-                    val xLow = polesFilterLowMag(f, 160.0)
-                    val ySub = polesFilterLowMag(f, 40.0)
-                    val yMid = (polesFilterLowMag(f, 80.0) - ySub).coerceAtLeast(0.0)
-                    val xHigh = (1.0 - polesFilterLowMag(f, 8000.0)).coerceAtLeast(0.0)
+                    val res = dynResLp!!.at(f).abs()
+                    val xLow = polesFilterLowMag(f, 220.0)
+                    val ySub = polesFilterLowMag(f, 65.0)
+                    val yMid = (polesFilterLowMag(f, 150.0) - ySub).coerceAtLeast(0.0)
+                    val xHigh = (1.0 - polesFilterLowMag(f, 6200.0)).coerceAtLeast(0.0)
                     val mag = 1.0 + mix * (
-                        1.35 * res55 +
-                            0.95 * xLow * (0.5 * ySub + 1.0 * yMid + 0.35) +
-                            0.18 * xHigh
+                        1.8 * res +
+                            1.6 * xLow * (0.55 * ySub + 1.15 * yMid + 0.45) +
+                            0.25 * xHigh
                     )
                     toDb(mag)
                 }
                 else -> {
                     val delta = (subPeak1!!.at(f) * subPeak2!!.at(f)) - Cx(1.0, 0.0)
-                    val h = Cx(1.0, 0.0) + subLp!!.at(f) * delta * 1.2
+                    val h = Cx(1.0, 0.0) + subLp!!.at(f) * delta * 1.35
                     toDb(h.abs())
                 }
             }

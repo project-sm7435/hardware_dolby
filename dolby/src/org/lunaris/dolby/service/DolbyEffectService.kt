@@ -138,7 +138,6 @@ class DolbyEffectService : Service() {
             handler.removeCallbacks(deviceSettleVerifyRunnable)
             handler.removeCallbacks(playbackRefreshRunnable)
             handler.removeCallbacks(playbackRetryRunnable)
-            handler.removeCallbacks(trackVerifyRunnable)
             repositoryOrNull?.onAudioServerDown()
         }
 
@@ -197,6 +196,7 @@ class DolbyEffectService : Service() {
                 refreshFailures = 0
             } else if (refreshFailures < MAX_REFRESH_RETRIES) {
                 refreshFailures++
+                // Keep the intent of the failed pass so the retry re-asserts everything.
                 pendingForceRestore = pendingForceRestore || forceRestore
                 pendingTrackChanged = pendingTrackChanged || trackChanged
                 handler.postDelayed(playbackRetryRunnable, REFRESH_RETRY_DELAY_MS * refreshFailures)
@@ -208,23 +208,12 @@ class DolbyEffectService : Service() {
 
     private val playbackRetryRunnable: Runnable = Runnable { playbackRefreshRunnable.run() }
 
-    private val trackVerifyRunnable = Runnable {
-        if (repository.getSoundEngineMode() == SoundEngineMode.XIAOMI_SOUND) {
-            pendingTrackChanged = true
-            playbackRefreshRunnable.run()
-        }
-    }
-
     private fun schedulePlaybackRefresh(forceRestore: Boolean = false, trackChanged: Boolean = false) {
         if (forceRestore) {
             pendingForceRestore = true
         }
         if (trackChanged) {
             pendingTrackChanged = true
-            handler.removeCallbacks(trackVerifyRunnable)
-            if (repository.getSoundEngineMode() == SoundEngineMode.XIAOMI_SOUND) {
-                handler.postDelayed(trackVerifyRunnable, TRACK_VERIFY_DELAY_MS)
-            }
         }
         handler.removeCallbacks(playbackRefreshRunnable)
         handler.postDelayed(playbackRefreshRunnable, PLAYBACK_REFRESH_DELAY_MS)
@@ -236,32 +225,22 @@ class DolbyEffectService : Service() {
             val restricted = hasRestrictedPlayback(configs)
             val now = SystemClock.elapsedRealtime()
             val players = activeMediaPlayerIds(configs)
-            val newTrack = isActive && (!wasPlaybackActive || !lastActivePlayers.containsAll(players))
             lastActivePlayers = players
 
             val deviceChangeInFlight = (now - lastDeviceChangeAtMs) < DEVICE_PLAYBACK_COOLDOWN_MS
 
             if (restricted != wasRestricted) {
-                schedulePlaybackRefresh(forceRestore = restricted, trackChanged = newTrack)
-            } else if (isActive) {
-                if (!wasPlaybackActive) {
-                    val idleDurationMs = if (lastPlaybackStoppedAtMs == 0L) Long.MAX_VALUE else (now - lastPlaybackStoppedAtMs)
-                    val shouldForce = idleDurationMs >= STANDBY_IDLE_THRESHOLD_MS
-                    if (shouldForce && !deviceChangeInFlight) {
-                        pendingForceRestore = true
-                        try {
-                            repository.ensureLiveState()
-                        } catch (e: Exception) {
-                            Log.w(TAG, "ensureLiveState on playback failed", e)
-                        }
-                    }
-                    schedulePlaybackRefresh(forceRestore = shouldForce && !deviceChangeInFlight, trackChanged = true)
-                } else if (newTrack && !deviceChangeInFlight) {
-                    schedulePlaybackRefresh(forceRestore = false, trackChanged = true)
+                schedulePlaybackRefresh(forceRestore = restricted, trackChanged = false)
+            } else if (isActive && !wasPlaybackActive) {
+                val idleDurationMs = if (lastPlaybackStoppedAtMs == 0L) Long.MAX_VALUE else (now - lastPlaybackStoppedAtMs)
+                val shouldForce = idleDurationMs >= STANDBY_IDLE_THRESHOLD_MS
+                if (shouldForce && !deviceChangeInFlight) {
+                    schedulePlaybackRefresh(forceRestore = true, trackChanged = false)
                 }
-            } else if (wasPlaybackActive) {
+            } else if (!isActive && wasPlaybackActive) {
                 lastPlaybackStoppedAtMs = now
             }
+
             wasPlaybackActive = isActive
             wasRestricted = restricted
         }
@@ -481,7 +460,6 @@ class DolbyEffectService : Service() {
             .setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
             .build()
-
         private val isActiveMethod: Method? by lazy {
             runCatching { AudioPlaybackConfiguration::class.java.getMethod("isActive") }.getOrNull()
         }
