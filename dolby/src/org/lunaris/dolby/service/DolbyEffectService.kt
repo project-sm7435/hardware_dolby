@@ -51,10 +51,6 @@ class DolbyEffectService : Service() {
     private var retryAttempt = 0
     private val retryRunnable = Runnable { applyStateWithRetry() }
 
-    /**
-     * Applies the saved master switch/profile and keeps retrying with a growing delay until the
-     * effect reports the saved state. Fixes Dolby being off after reboot or a mid-transition route.
-     */
     private fun applyStateWithRetry() {
         handler.removeCallbacks(retryRunnable)
         val ok = try {
@@ -196,7 +192,7 @@ class DolbyEffectService : Service() {
                 refreshFailures = 0
             } else if (refreshFailures < MAX_REFRESH_RETRIES) {
                 refreshFailures++
-                // Keep the intent of the failed pass so the retry re-asserts everything.
+
                 pendingForceRestore = pendingForceRestore || forceRestore
                 pendingTrackChanged = pendingTrackChanged || trackChanged
                 handler.postDelayed(playbackRetryRunnable, REFRESH_RETRY_DELAY_MS * refreshFailures)
@@ -216,7 +212,8 @@ class DolbyEffectService : Service() {
             pendingTrackChanged = true
         }
         handler.removeCallbacks(playbackRefreshRunnable)
-        handler.postDelayed(playbackRefreshRunnable, PLAYBACK_REFRESH_DELAY_MS)
+        val delayMs = if (trackChanged && !forceRestore) 350L else PLAYBACK_REFRESH_DELAY_MS
+        handler.postDelayed(playbackRefreshRunnable, delayMs)
     }
 
     private val playbackCallback = object : AudioManager.AudioPlaybackCallback() {
@@ -225,6 +222,7 @@ class DolbyEffectService : Service() {
             val restricted = hasRestrictedPlayback(configs)
             val now = SystemClock.elapsedRealtime()
             val players = activeMediaPlayerIds(configs)
+            val newTrack = isActive && (!wasPlaybackActive || !lastActivePlayers.containsAll(players))
             lastActivePlayers = players
 
             val deviceChangeInFlight = (now - lastDeviceChangeAtMs) < DEVICE_PLAYBACK_COOLDOWN_MS
@@ -236,7 +234,11 @@ class DolbyEffectService : Service() {
                 val shouldForce = idleDurationMs >= STANDBY_IDLE_THRESHOLD_MS
                 if (shouldForce && !deviceChangeInFlight) {
                     schedulePlaybackRefresh(forceRestore = true, trackChanged = false)
+                } else if (!deviceChangeInFlight && repository.getSoundEngineMode() == SoundEngineMode.XIAOMI_SOUND) {
+                    schedulePlaybackRefresh(forceRestore = false, trackChanged = true)
                 }
+            } else if (newTrack && !deviceChangeInFlight && repository.getSoundEngineMode() == SoundEngineMode.XIAOMI_SOUND) {
+                schedulePlaybackRefresh(forceRestore = false, trackChanged = true)
             } else if (!isActive && wasPlaybackActive) {
                 lastPlaybackStoppedAtMs = now
             }
@@ -323,6 +325,7 @@ class DolbyEffectService : Service() {
         val deviceIdChanged = oldDevice == null || newDevice == null ||
             oldDevice.id != newDevice.id || oldDevice.type != newDevice.type
         val snapshotKeyChanged = newKey != null && newKey != oldKey
+
         val needsRouteReconcile = deviceIdChanged || snapshotKeyChanged || activeDeviceWasRemoved
 
         repository.updateSpeakerState()
@@ -336,6 +339,7 @@ class DolbyEffectService : Service() {
         pendingRouteReconcile = false
         activeDeviceWasRemoved = false
         if (!isSettleVerify && (deviceIdChanged || snapshotKeyChanged)) {
+
             handler.removeCallbacks(deviceSettleVerifyRunnable)
         }
 
@@ -364,6 +368,7 @@ class DolbyEffectService : Service() {
                     repository.onOutputDeviceChanged()
                 }
             } else {
+
                 repository.onOutputDeviceChanged()
             }
         } else {
@@ -447,7 +452,6 @@ class DolbyEffectService : Service() {
     companion object {
         private const val TAG = "DolbyEffectService"
         private const val PLAYBACK_REFRESH_DELAY_MS = 150L
-        private const val TRACK_VERIFY_DELAY_MS = 900L
         private const val REFRESH_RETRY_DELAY_MS = 400L
         private const val MAX_REFRESH_RETRIES = 4
         private const val STANDBY_IDLE_THRESHOLD_MS = 2_500L
@@ -460,6 +464,7 @@ class DolbyEffectService : Service() {
             .setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
             .build()
+
         private val isActiveMethod: Method? by lazy {
             runCatching { AudioPlaybackConfiguration::class.java.getMethod("isActive") }.getOrNull()
         }

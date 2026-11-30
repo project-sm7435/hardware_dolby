@@ -234,6 +234,22 @@ class MiSoundAudioEffect(
     }
 
     @Synchronized
+    fun reassertAfterReset(): Boolean {
+        val fx = audioEffect ?: return false
+        if (!safeHasControl(fx) || !safeEnabled(fx) || !desiredEnabled) return false
+        return try {
+            setIntParam(fx, DolbyConstants.MISOUND_PARAM_ENABLE, 0)
+            val musicOk = setIntParam(fx, DolbyConstants.MISOUND_PARAM_MUSIC, 1)
+            val enableOk = setIntParam(fx, DolbyConstants.MISOUND_PARAM_ENABLE, 1)
+            if (musicOk) lastMusicMode = true
+            if (musicOk && enableOk) lastEnabled = true
+            musicOk && enableOk
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    @Synchronized
     fun forceRebind(): Boolean {
         val fx = audioEffect
         if (fx != null && safeHasControl(fx)) {
@@ -573,14 +589,6 @@ class MiSoundAudioEffect(
         } catch (t: Throwable) {
             "handle=${fx != null} (state query failed: ${t.message})"
         }
-    }
-
-    private fun dropHandleOnly() {
-        audioEffect?.let { fx ->
-            runCatching { fx.release() }
-        }
-        audioEffect = null
-        invalidateParamCache()
     }
 
     private fun safeEnabled(fx: AudioEffect): Boolean = try {

@@ -511,7 +511,13 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
     }
 
     private fun dolbyIsOff(fx: DolbyAudioEffect): Boolean =
-        runCatching { !fx.enabled }.getOrDefault(false)
+        runCatching { !fx.enabled && !fx.dsOn }.getOrDefault(false)
+
+    private fun isDolbyReallyStopped(): Boolean =
+        SharedDolbyEffect.peek()?.let { dolbyIsOff(it) } ?: true
+
+    private fun isMiSoundReallyStopped(): Boolean =
+        !miSoundEffect.isEnabled
 
     private fun stopDolby(): Boolean {
         SharedDolbyEffect.setDesiredEnabled(false)
@@ -536,6 +542,35 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         if (syncProps) pushMiSoundParams(enabled = false, scenario = getMiSoundScenario())
         if (!ok) android.util.Log.w(TAG, "stopMiSound: ${miSoundEffect.describeState()}")
         return ok
+    }
+
+    private fun ensureMiSoundReallyStopped(maxAttempts: Int = 3): Boolean {
+        repeat(maxAttempts) { attempt ->
+            val ok = stopMiSound(syncProps = attempt == 0)
+            if (ok && isMiSoundReallyStopped()) return true
+            miSoundEffect.forceRebind()
+        }
+        return isMiSoundReallyStopped()
+    }
+
+    private fun ensureDolbyReallyStopped(maxAttempts: Int = 3): Boolean {
+        repeat(maxAttempts) {
+            val ok = stopDolby()
+            if (ok && isDolbyReallyStopped()) return true
+            runCatching { recreateDolbyEffect() }
+        }
+        return isDolbyReallyStopped()
+    }
+
+    private fun ensureBothConfirmedOff(maxAttempts: Int = 3): Boolean {
+        repeat(maxAttempts) { attempt ->
+            val miOff = stopMiSound(syncProps = attempt == 0) && isMiSoundReallyStopped()
+            val dolbyOff = stopDolby() && isDolbyReallyStopped()
+            if (miOff && dolbyOff) return true
+            if (!miOff) miSoundEffect.forceRebind()
+            if (!dolbyOff) runCatching { recreateDolbyEffect() }
+        }
+        return isMiSoundReallyStopped() && isDolbyReallyStopped()
     }
 
     private fun startDolby(): Boolean {
@@ -581,34 +616,47 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
     }
 
     private fun startMiSound(): Boolean {
+        miSoundEffect.forceRebind()
         val ok = applyXiaomiSoundTuningAndReport()
         android.util.Log.i(TAG, "startMiSound: ok=$ok scenario=${getMiSoundScenario()} ${miSoundEffect.describeState()}")
         return ok
     }
 
     @Synchronized
-    private fun routeEngine(): Boolean = when (getActiveEngine()) {
-        ActiveEngine.DOLBY -> {
-            val miOff = stopMiSound()
-            startDolby() && miOff
+    private fun routeEngine(reconcileDepth: Int = 0): Boolean {
+        val activeOk = when (getActiveEngine()) {
+            ActiveEngine.DOLBY -> {
+                if (!ensureMiSoundReallyStopped()) {
+                    android.util.Log.w(TAG, "routeEngine(DOLBY): MiSound did not stop cleanly")
+                    false
+                } else {
+                    startDolby()
+                }
+            }
+            ActiveEngine.MISOUND -> {
+                if (!ensureDolbyReallyStopped()) {
+                    android.util.Log.w(TAG, "routeEngine(MISOUND): Dolby DAP did not stop cleanly")
+                    false
+                } else {
+                    startMiSound()
+                }
+            }
+            ActiveEngine.NONE -> {
+                ensureBothConfirmedOff()
+            }
         }
-        ActiveEngine.MISOUND -> {
-            val dolbyOff = stopDolby()
-            startMiSound() && dolbyOff
+        if (activeOk && isInactiveEngineLeaking() && reconcileDepth < 1) {
+            android.util.Log.w(TAG, "routeEngine: wrong engine still running, re-applying saved state")
+            return routeEngine(reconcileDepth + 1)
         }
-        ActiveEngine.NONE -> {
-            val miOff = stopMiSound()
-            val dolbyOff = stopDolby()
-            miOff && dolbyOff
-        }
+        return activeOk && !isInactiveEngineLeaking()
     }
 
     private fun isInactiveEngineLeaking(): Boolean = try {
         when (getActiveEngine()) {
-            ActiveEngine.DOLBY -> miSoundEffect.isEnabled
-            ActiveEngine.MISOUND -> SharedDolbyEffect.peek()?.let { !dolbyIsOff(it) } == true
-            ActiveEngine.NONE -> miSoundEffect.isEnabled ||
-                SharedDolbyEffect.peek()?.let { !dolbyIsOff(it) } == true
+            ActiveEngine.DOLBY -> !isMiSoundReallyStopped()
+            ActiveEngine.MISOUND -> !isDolbyReallyStopped()
+            ActiveEngine.NONE -> !isMiSoundReallyStopped() || !isDolbyReallyStopped()
         }
     } catch (_: Throwable) {
         false
@@ -892,6 +940,14 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
                     android.util.Log.i(
                         TAG,
                         "refreshOnPlayback(XIAOMI): force=$forceRestore healthy=$healthy applied=$ok ${miSoundEffect.describeState()}"
+                    )
+                    return ok
+                }
+                if (trackChanged) {
+                    val ok = miSoundEffect.reassertAfterReset()
+                    android.util.Log.i(
+                        TAG,
+                        "refreshOnPlayback(XIAOMI-track): reassert=$ok ${miSoundEffect.describeState()}"
                     )
                     return ok
                 }
