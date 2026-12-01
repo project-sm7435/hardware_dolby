@@ -22,8 +22,5 @@ on property:persist.sys.dolby.misound.surround3d=*
 on property:persist.sys.dolby.misound.surround_level=*
     setprop persist.vendor.audio.surround.level ${persist.sys.dolby.misound.surround_level}
 
-on property:persist.sys.dolby.misound.eq=*
-    setprop persist.vendor.audio.sfx.hd.eq ${persist.sys.dolby.misound.eq}
-
 on property:persist.sys.dolby.misound.vocal_level=*
     setprop persist.vendor.audio.vocal.level ${persist.sys.dolby.misound.vocal_level}

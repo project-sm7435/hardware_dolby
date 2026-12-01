@@ -212,11 +212,12 @@ class MiSoundAudioEffect(
     }
 
     private fun enableNative(fx: AudioEffect): Boolean {
-        val musicOk = setIntParam(fx, DolbyConstants.MISOUND_PARAM_MUSIC, 1)
+        val musicBefore = setIntParam(fx, DolbyConstants.MISOUND_PARAM_MUSIC, 1)
         val paramOk = setIntParam(fx, DolbyConstants.MISOUND_PARAM_ENABLE, 1)
         val routeOk = if (!safeEnabled(fx)) fx.setEnabled(true) == AudioEffect.SUCCESS else true
-        if (musicOk) lastMusicMode = true
-        if (!musicOk || !paramOk || !routeOk) {
+        val musicAfter = setIntParam(fx, DolbyConstants.MISOUND_PARAM_MUSIC, 1)
+        if (musicBefore || musicAfter) lastMusicMode = true
+        if (!paramOk || !routeOk) {
             disableNativeInPlace(fx)
             return false
         }
@@ -246,10 +247,11 @@ class MiSoundAudioEffect(
             lastSurround3d?.let { setIntParam(fx, DolbyConstants.MISOUND_PARAM_3D_SURROUND_ENABLE, if (it) 1 else 0) }
             lastSurroundLevel?.let { setIntParam(fx, DolbyConstants.MISOUND_PARAM_SURROUND_LEVEL, it) }
             lastVocalLevel?.let { setIntParam(fx, DolbyConstants.MISOUND_PARAM_VOCAL_LEVEL, it) }
-            val musicOk = setIntParam(fx, DolbyConstants.MISOUND_PARAM_MUSIC, 1)
+            val musicBefore = setIntParam(fx, DolbyConstants.MISOUND_PARAM_MUSIC, 1)
             val enableOk = setIntParam(fx, DolbyConstants.MISOUND_PARAM_ENABLE, 1)
             val routeOk = if (!safeEnabled(fx)) fx.setEnabled(true) == AudioEffect.SUCCESS else true
-            if (musicOk) lastMusicMode = true
+            val musicAfter = setIntParam(fx, DolbyConstants.MISOUND_PARAM_MUSIC, 1)
+            if (musicBefore || musicAfter) lastMusicMode = true
             if (enableOk && routeOk) lastEnabled = true
             enableOk && routeOk
         } catch (_: Throwable) {
