@@ -313,8 +313,9 @@ class MiSoundAudioEffect(
                 var coreOk = true
 
                 if (needsInPlaceCycle && !attemptedRetry) {
-
                     disableNativeInPlace(fx)
+                } else if (effectiveForce && !attemptedRetry) {
+                    setIntParam(fx, DolbyConstants.MISOUND_PARAM_ENABLE, 0)
                 }
 
                 if (effectiveForce || lastHeadsetType != DEFAULT_HEADSET_TYPE) {
@@ -390,11 +391,16 @@ class MiSoundAudioEffect(
         val fx = ensureEffect(ignoreBackoff = force) ?: return false
         return try {
             val activeFx = if (fx.hasControl()) fx else (rebindHandle() ?: return false)
+            if (safeEnabled(activeFx)) {
+                setIntParam(activeFx, DolbyConstants.MISOUND_PARAM_ENABLE, 0)
+            }
             val eqOk = applyEqInternal(activeFx, eqGainsTenths, force = force || activeFx !== fx)
             val enableOk = if (!activeFx.enabled || lastMusicMode != true || lastEnabled != true) {
                 enableNative(activeFx).also { if (it) lastEnabled = true }
             } else {
-                setIntParam(activeFx, DolbyConstants.MISOUND_PARAM_ENABLE, 1)
+                val p25Ok = setIntParam(activeFx, DolbyConstants.MISOUND_PARAM_ENABLE, 1)
+                setIntParam(activeFx, DolbyConstants.MISOUND_PARAM_MUSIC, 1)
+                p25Ok
             }
             eqOk && enableOk
         } catch (t: Throwable) {
