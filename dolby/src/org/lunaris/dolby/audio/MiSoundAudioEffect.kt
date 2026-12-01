@@ -236,6 +236,9 @@ class MiSoundAudioEffect(
         if (!safeHasControl(fx) || !desiredEnabled) return false
         return try {
             setIntParam(fx, DolbyConstants.MISOUND_PARAM_ENABLE, 0)
+            val enableOk = enableNative(fx)
+            if (!enableOk) return false
+            lastEnabled = true
             lastHeadsetType?.let { setIntParam(fx, DolbyConstants.MISOUND_PARAM_HEADSET_TYPE, it) }
             lastScenario?.let { setIntParam(fx, DolbyConstants.MISOUND_PARAM_SCENARIO, it) }
             lastEqDb?.let { cached ->
@@ -247,13 +250,10 @@ class MiSoundAudioEffect(
             lastSurround3d?.let { setIntParam(fx, DolbyConstants.MISOUND_PARAM_3D_SURROUND_ENABLE, if (it) 1 else 0) }
             lastSurroundLevel?.let { setIntParam(fx, DolbyConstants.MISOUND_PARAM_SURROUND_LEVEL, it) }
             lastVocalLevel?.let { setIntParam(fx, DolbyConstants.MISOUND_PARAM_VOCAL_LEVEL, it) }
-            val musicBefore = setIntParam(fx, DolbyConstants.MISOUND_PARAM_MUSIC, 1)
-            val enableOk = setIntParam(fx, DolbyConstants.MISOUND_PARAM_ENABLE, 1)
-            val routeOk = if (!safeEnabled(fx)) fx.setEnabled(true) == AudioEffect.SUCCESS else true
-            val musicAfter = setIntParam(fx, DolbyConstants.MISOUND_PARAM_MUSIC, 1)
-            if (musicBefore || musicAfter) lastMusicMode = true
-            if (enableOk && routeOk) lastEnabled = true
-            enableOk && routeOk
+            if (setIntParam(fx, DolbyConstants.MISOUND_PARAM_MUSIC, 1)) {
+                lastMusicMode = true
+            }
+            true
         } catch (_: Throwable) {
             false
         }
@@ -314,8 +314,17 @@ class MiSoundAudioEffect(
 
                 if (needsInPlaceCycle && !attemptedRetry) {
                     disableNativeInPlace(fx)
-                } else if (effectiveForce && !attemptedRetry) {
-                    setIntParam(fx, DolbyConstants.MISOUND_PARAM_ENABLE, 0)
+                }
+
+                val enableOk = if (needsInPlaceCycle || lastEnabled != true || !safeEnabled(fx)) {
+                    enableNative(fx)
+                } else {
+                    true
+                }
+                if (enableOk) {
+                    lastEnabled = true
+                } else {
+                    throw IllegalStateException("MiSound enableNative failed")
                 }
 
                 if (effectiveForce || lastHeadsetType != DEFAULT_HEADSET_TYPE) {
@@ -355,12 +364,11 @@ class MiSoundAudioEffect(
                     }
                 }
 
-                val enableOk = enableNative(fx)
-                if (enableOk) {
-                    lastEnabled = true
+                if (setIntParam(fx, DolbyConstants.MISOUND_PARAM_MUSIC, 1)) {
+                    lastMusicMode = true
                 }
 
-                if (!coreOk || !eqOk || !enableOk) {
+                if (!coreOk || !eqOk) {
                     throw IllegalStateException(
                         "MiSound param push failed (coreOk=$coreOk eqOk=$eqOk enableOk=$enableOk)"
                     )
@@ -391,18 +399,17 @@ class MiSoundAudioEffect(
         val fx = ensureEffect(ignoreBackoff = force) ?: return false
         return try {
             val activeFx = if (fx.hasControl()) fx else (rebindHandle() ?: return false)
-            if (safeEnabled(activeFx)) {
-                setIntParam(activeFx, DolbyConstants.MISOUND_PARAM_ENABLE, 0)
-            }
-            val eqOk = applyEqInternal(activeFx, eqGainsTenths, force = force || activeFx !== fx)
-            val enableOk = if (!activeFx.enabled || lastMusicMode != true || lastEnabled != true) {
+            val enableOk = if (!safeEnabled(activeFx) || lastEnabled != true) {
                 enableNative(activeFx).also { if (it) lastEnabled = true }
             } else {
-                val p25Ok = setIntParam(activeFx, DolbyConstants.MISOUND_PARAM_ENABLE, 1)
-                setIntParam(activeFx, DolbyConstants.MISOUND_PARAM_MUSIC, 1)
-                p25Ok
+                true
             }
-            eqOk && enableOk
+            if (!enableOk) return false
+            val eqOk = applyEqInternal(activeFx, eqGainsTenths, force = force || activeFx !== fx)
+            if (setIntParam(activeFx, DolbyConstants.MISOUND_PARAM_MUSIC, 1)) {
+                lastMusicMode = true
+            }
+            eqOk
         } catch (t: Throwable) {
             Log.w(TAG, "setEqGains failed: ${t.message}")
             false
