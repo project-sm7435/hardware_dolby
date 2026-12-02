@@ -291,7 +291,7 @@ cc_prebuilt_library_shared {
 				"libdl",
 				"liblog",
 				"libm",
-				"libstagefright_foundation",
+				"libstagefright_foundation-v33",
 				"libutils",
 			],
 		},
