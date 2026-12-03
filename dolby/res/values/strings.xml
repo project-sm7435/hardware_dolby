@@ -17,7 +17,7 @@
     <string name="dolby_atmos_on">Immersive sound on</string>
     <string name="dolby_atmos_off">Immersive sound off</string>
     <string name="dolby_summary">Experience immersive audio</string>
-    <string name="dolby_enable">Use Dolby Atmos</string>
+    <string name="dolby_enable">Dolby Atmos</string>
     <string name="dolby_profile_title">Choose a profile</string>
     <string name="dolby_preset">Equalizer</string>
     <string name="dolby_off">Off</string>

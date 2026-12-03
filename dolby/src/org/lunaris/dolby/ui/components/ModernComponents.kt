@@ -380,7 +380,8 @@ fun DolbyMainCard(
     titleText: String? = null,
     statusText: String? = null,
     outputDeviceText: String? = null,
-    outputDeviceIcon: ImageVector? = null
+    outputDeviceIcon: ImageVector? = null,
+    isMiSound: Boolean = false
 ) {
     val haptic = rememberHapticFeedback()
     val scope = rememberCoroutineScope()
@@ -451,6 +452,7 @@ fun DolbyMainCard(
                 enabled = enabled,
                 ringColor = contentColor,
                 accentColor = ringAccentColor,
+                isMiSound = isMiSound,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(92.dp),
@@ -465,7 +467,7 @@ fun DolbyMainCard(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = titleText ?: stringResource(R.string.dolby_enable),
+                        text = titleText ?: stringResource(R.string.dolby_title),
                         style = MaterialTheme.typography.headlineSmallEmphasized,
                     )
                     val statusMotionScheme = MaterialTheme.motionScheme

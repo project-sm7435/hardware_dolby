@@ -240,10 +240,11 @@ private fun ModernDolbySettingsContent(
             DolbyMainCard(
                 enabled = state.settings.enabled,
                 onEnabledChange = { viewModel.setDolbyEnabled(it) },
-                titleText = stringResource(if (isDolbyMode) R.string.dolby_enable else R.string.sound_engine_xiaomi),
+                titleText = stringResource(if (isDolbyMode) R.string.dolby_title else R.string.sound_engine_xiaomi),
                 statusText = statusText,
                 outputDeviceText = outputDeviceText,
                 outputDeviceIcon = outputDeviceIcon,
+                isMiSound = !isDolbyMode,
             )
         }
 
