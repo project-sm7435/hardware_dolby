@@ -11,7 +11,12 @@ import android.graphics.Matrix
 import android.graphics.SurfaceTexture
 import android.graphics.drawable.AnimatedImageDrawable
 import android.graphics.drawable.Drawable
+import android.media.MediaCodec
 import android.media.MediaDataSource
+import android.media.MediaExtractor
+import android.media.MediaFormat
+import android.media.MediaMetadataRetriever
+import android.media.MediaMuxer
 import android.media.MediaPlayer
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -69,6 +74,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import java.io.RandomAccessFile
+import java.nio.ByteBuffer
 
 data class HeroMediaItem(
     val file: File,
@@ -93,6 +99,87 @@ object HeroMediaStore {
                 if (cursor.moveToFirst()) cursor.getString(0) else null
             }
         }.getOrNull()
+    }
+
+    private fun stripAudioTrack(inputFile: File, outputFile: File): Boolean {
+        var extractor: MediaExtractor? = null
+        var muxer: MediaMuxer? = null
+        var dataSource: FileMediaDataSource? = null
+        return try {
+            extractor = MediaExtractor()
+            dataSource = FileMediaDataSource(inputFile)
+            extractor.setDataSource(dataSource)
+
+            var videoTrackIndex = -1
+            var videoFormat: MediaFormat? = null
+            for (i in 0 until extractor.trackCount) {
+                val format = extractor.getTrackFormat(i)
+                val mime = format.getString(MediaFormat.KEY_MIME) ?: continue
+                if (mime.startsWith("video/")) {
+                    videoTrackIndex = i
+                    videoFormat = format
+                    break
+                }
+            }
+            if (videoTrackIndex < 0 || videoFormat == null) return false
+
+            var rotation = 0
+            if (videoFormat.containsKey(MediaFormat.KEY_ROTATION)) {
+                rotation = videoFormat.getInteger(MediaFormat.KEY_ROTATION)
+            } else {
+                val retriever = MediaMetadataRetriever()
+                runCatching {
+                    retriever.setDataSource(FileMediaDataSource(inputFile))
+                    rotation = retriever.extractMetadata(
+                        MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION
+                    )?.toIntOrNull() ?: 0
+                }
+                runCatching { retriever.release() }
+            }
+
+            extractor.selectTrack(videoTrackIndex)
+            muxer = MediaMuxer(outputFile.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            if (rotation != 0) {
+                muxer.setOrientationHint(rotation)
+            }
+            val muxerTrackIndex = muxer.addTrack(videoFormat)
+            muxer.start()
+
+            val maxSize = if (videoFormat.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)) {
+                videoFormat.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE).coerceAtLeast(256 * 1024)
+            } else {
+                1024 * 1024
+            }
+            val buffer = ByteBuffer.allocate(maxSize)
+            val bufferInfo = MediaCodec.BufferInfo()
+
+            while (true) {
+                bufferInfo.offset = 0
+                val sampleSize = extractor.readSampleData(buffer, 0)
+                if (sampleSize < 0) break
+                bufferInfo.size = sampleSize
+                bufferInfo.presentationTimeUs = extractor.sampleTime
+                val sampleFlags = extractor.sampleFlags
+                bufferInfo.flags = if ((sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC) != 0) {
+                    MediaCodec.BUFFER_FLAG_KEY_FRAME
+                } else {
+                    0
+                }
+                muxer.writeSampleData(muxerTrackIndex, buffer, bufferInfo)
+                extractor.advance()
+            }
+
+            muxer.stop()
+            outputFile.exists() && outputFile.length() > 0L
+        } catch (t: Throwable) {
+            Log.w(TAG, "Video-only remux failed, falling back to original file", t)
+            outputFile.delete()
+            false
+        } finally {
+            runCatching { muxer?.release() }
+            runCatching { extractor?.release() }
+            runCatching { dataSource?.close() }
+        }
     }
 
     fun getMedia(context: Context, isMiSound: Boolean): HeroMediaItem? {
@@ -123,33 +210,56 @@ object HeroMediaStore {
                     else -> "img"
                 }
                 val prefix = if (isMiSound) "hero_misound_" else "hero_dolby_"
-                val targetName = "${prefix}${System.currentTimeMillis()}.$ext"
-                val targetFile = File(context.filesDir, targetName)
+                val stamp = System.currentTimeMillis()
+                val rawFile = File(context.filesDir, "${prefix}${stamp}_raw.$ext")
 
                 resolver.openInputStream(uri)?.use { input ->
-                    FileOutputStream(targetFile).use { output ->
+                    FileOutputStream(rawFile).use { output ->
                         input.copyTo(output)
                     }
                 } ?: return@runCatching null
 
-                if (!targetFile.exists() || targetFile.length() <= 0L) {
-                    targetFile.delete()
+                if (!rawFile.exists() || rawFile.length() <= 0L) {
+                    rawFile.delete()
                     return@runCatching null
+                }
+
+                val finalFile: File
+                if (isVideo) {
+                    val silentFile = File(context.filesDir, "${prefix}${stamp}.mp4")
+                    if (stripAudioTrack(rawFile, silentFile)) {
+                        rawFile.delete()
+                        finalFile = silentFile
+                    } else {
+                        val fallbackFile = File(context.filesDir, "${prefix}${stamp}.$ext")
+                        if (rawFile.renameTo(fallbackFile)) {
+                            finalFile = fallbackFile
+                        } else {
+                            finalFile = rawFile
+                        }
+                    }
+                } else {
+                    val imageFile = File(context.filesDir, "${prefix}${stamp}.$ext")
+                    if (rawFile.renameTo(imageFile)) {
+                        finalFile = imageFile
+                    } else {
+                        finalFile = rawFile
+                    }
                 }
 
                 val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 val previous = prefs.getString(fileKey(isMiSound), null)
                 prefs.edit()
-                    .putString(fileKey(isMiSound), targetName)
+                    .putString(fileKey(isMiSound), finalFile.name)
                     .putBoolean(videoKey(isMiSound), isVideo)
                     .apply()
 
-                if (previous != null && previous != targetName) {
+                if (previous != null && previous != finalFile.name) {
                     File(context.filesDir, previous).delete()
                 }
 
-                Log.i(TAG, "Imported hero media: $targetName (isVideo=$isVideo, mime=$mime)")
-                HeroMediaItem(file = targetFile, isVideo = isVideo)
+                Log.i(TAG, "Imported hero media: ${finalFile.name} (isVideo=$isVideo, mime=$mime)")
+                HeroMediaItem(file = finalFile, isVideo = isVideo)
             }.onFailure {
                 Log.w(TAG, "Failed to import hero media", it)
             }.getOrNull()
@@ -456,6 +566,13 @@ private class VideoPlayerHolder {
                 prepared = true
                 videoWidth = mp.videoWidth
                 videoHeight = mp.videoHeight
+                runCatching {
+                    mp.trackInfo.forEachIndexed { index, info ->
+                        if (info.trackType == MediaPlayer.TrackInfo.MEDIA_TRACK_TYPE_AUDIO) {
+                            mp.deselectTrack(index)
+                        }
+                    }
+                }
                 mp.setVolume(0f, 0f)
                 textureView.post {
                     updateTransform(
