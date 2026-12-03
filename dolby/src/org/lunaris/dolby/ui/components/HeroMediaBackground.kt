@@ -11,12 +11,14 @@ import android.graphics.Matrix
 import android.graphics.SurfaceTexture
 import android.graphics.drawable.AnimatedImageDrawable
 import android.graphics.drawable.Drawable
+import android.media.MediaDataSource
 import android.media.MediaPlayer
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Log
 import android.view.Surface
 import android.view.TextureView
+import android.view.ViewGroup
 import android.webkit.MimeTypeMap
 import android.widget.ImageView
 import androidx.compose.foundation.background
@@ -65,8 +67,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.RandomAccessFile
 
 data class HeroMediaItem(
     val file: File,
@@ -166,6 +168,37 @@ object HeroMediaStore {
     }
 }
 
+private class FileMediaDataSource(file: File) : MediaDataSource() {
+    private val lock = Any()
+    private val raf = RandomAccessFile(file, "r")
+    private val fileLength = file.length()
+    @Volatile
+    private var closed = false
+
+    override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
+        if (closed || position < 0L || position >= fileLength) return -1
+        if (size <= 0) return 0
+        synchronized(lock) {
+            if (closed) return -1
+            val remaining = (fileLength - position).coerceAtMost(size.toLong()).toInt()
+            if (remaining <= 0) return -1
+            raf.seek(position)
+            return raf.read(buffer, offset, remaining)
+        }
+    }
+
+    override fun getSize(): Long = fileLength
+
+    override fun close() {
+        synchronized(lock) {
+            if (!closed) {
+                closed = true
+                runCatching { raf.close() }
+            }
+        }
+    }
+}
+
 @Composable
 fun HeroMediaBackground(
     media: HeroMediaItem,
@@ -251,6 +284,10 @@ private fun HeroImageBackground(
         modifier = modifier,
         factory = { ctx ->
             ImageView(ctx).apply {
+                layoutParams = ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                )
                 scaleType = ImageView.ScaleType.CENTER_CROP
             }
         },
@@ -302,6 +339,10 @@ private fun HeroVideoBackground(
         modifier = modifier,
         factory = { ctx ->
             TextureView(ctx).apply {
+                layoutParams = ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                )
                 isOpaque = false
                 surfaceTextureListener = object : TextureView.SurfaceTextureListener {
                     override fun onSurfaceTextureAvailable(
@@ -356,6 +397,7 @@ private fun HeroVideoBackground(
 
 private class VideoPlayerHolder {
     private var mediaPlayer: MediaPlayer? = null
+    private var dataSource: FileMediaDataSource? = null
     private var surface: Surface? = null
     private var prepared = false
     private var desiredPlay = false
@@ -379,9 +421,9 @@ private class VideoPlayerHolder {
         val player = MediaPlayer()
         mediaPlayer = player
         runCatching {
-            FileInputStream(file).use { fis ->
-                player.setDataSource(fis.fd)
-            }
+            val source = FileMediaDataSource(file)
+            dataSource = source
+            player.setDataSource(source)
             player.setSurface(newSurface)
             player.isLooping = true
             player.setVolume(0f, 0f)
@@ -475,6 +517,11 @@ private class VideoPlayerHolder {
                 if (mp.isPlaying) mp.stop()
             }
             runCatching { mp.release() }
+        }
+        val ds = dataSource
+        dataSource = null
+        if (ds != null) {
+            runCatching { ds.close() }
         }
         val s = surface
         surface = null
