@@ -290,6 +290,7 @@ private fun ModernDolbySettingsContent(
                 outputDeviceIcon = outputDeviceIcon,
                 isMiSound = isMiSound,
                 customMedia = customMedia,
+                mediaPlaying = state.settings.enabled && !showBackgroundSheet,
                 onEditBackgroundClick = { showBackgroundSheet = true },
             )
         }

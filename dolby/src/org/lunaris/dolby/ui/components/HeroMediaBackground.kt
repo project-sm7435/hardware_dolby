@@ -13,6 +13,8 @@ import android.graphics.drawable.AnimatedImageDrawable
 import android.graphics.drawable.Drawable
 import android.media.MediaPlayer
 import android.net.Uri
+import android.provider.OpenableColumns
+import android.util.Log
 import android.view.Surface
 import android.view.TextureView
 import android.webkit.MimeTypeMap
@@ -45,8 +47,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,6 +65,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileInputStream
 import java.io.FileOutputStream
 
 data class HeroMediaItem(
@@ -69,14 +74,24 @@ data class HeroMediaItem(
 )
 
 object HeroMediaStore {
+    private const val TAG = "HeroMediaStore"
     private const val PREFS_NAME = "dolby_hero_media_prefs"
     private const val KEY_FILE_DOLBY = "hero_file_dolby"
     private const val KEY_VIDEO_DOLBY = "hero_video_dolby"
     private const val KEY_FILE_MISOUND = "hero_file_misound"
     private const val KEY_VIDEO_MISOUND = "hero_video_misound"
+    private val VIDEO_EXTENSIONS = setOf("mp4", "m4v", "webm", "mkv", "mov", "3gp", "3gpp", "avi", "ts")
 
     private fun fileKey(isMiSound: Boolean) = if (isMiSound) KEY_FILE_MISOUND else KEY_FILE_DOLBY
     private fun videoKey(isMiSound: Boolean) = if (isMiSound) KEY_VIDEO_MISOUND else KEY_VIDEO_DOLBY
+
+    private fun queryDisplayName(context: Context, uri: Uri): String? {
+        return runCatching {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }
+        }.getOrNull()
+    }
 
     fun getMedia(context: Context, isMiSound: Boolean): HeroMediaItem? {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -85,7 +100,8 @@ object HeroMediaStore {
         if (!file.exists() || file.length() <= 0L) {
             return null
         }
-        val isVideo = prefs.getBoolean(videoKey(isMiSound), false)
+        val ext = file.extension.lowercase()
+        val isVideo = prefs.getBoolean(videoKey(isMiSound), false) || ext in VIDEO_EXTENSIONS
         return HeroMediaItem(file = file, isVideo = isVideo)
     }
 
@@ -94,9 +110,16 @@ object HeroMediaStore {
             runCatching {
                 val resolver = context.contentResolver
                 val mime = resolver.getType(uri)?.lowercase() ?: ""
-                val isVideo = mime.startsWith("video/")
-                val extFromMime = MimeTypeMap.getSingleton().getExtensionFromMimeType(mime)
-                val ext = extFromMime?.takeIf { it.isNotBlank() } ?: if (isVideo) "mp4" else "img"
+                val displayName = queryDisplayName(context, uri) ?: uri.lastPathSegment ?: ""
+                val extFromName = displayName.substringAfterLast('.', "").lowercase()
+                val extFromMime = MimeTypeMap.getSingleton().getExtensionFromMimeType(mime)?.lowercase()
+                val isVideo = mime.startsWith("video/") || extFromName in VIDEO_EXTENSIONS || extFromMime in VIDEO_EXTENSIONS
+                val ext = when {
+                    extFromMime != null && extFromMime.isNotBlank() -> extFromMime
+                    extFromName.isNotBlank() && extFromName.length <= 5 -> extFromName
+                    isVideo -> "mp4"
+                    else -> "img"
+                }
                 val prefix = if (isMiSound) "hero_misound_" else "hero_dolby_"
                 val targetName = "${prefix}${System.currentTimeMillis()}.$ext"
                 val targetFile = File(context.filesDir, targetName)
@@ -123,7 +146,10 @@ object HeroMediaStore {
                     File(context.filesDir, previous).delete()
                 }
 
+                Log.i(TAG, "Imported hero media: $targetName (isVideo=$isVideo, mime=$mime)")
                 HeroMediaItem(file = targetFile, isVideo = isVideo)
+            }.onFailure {
+                Log.w(TAG, "Failed to import hero media", it)
             }.getOrNull()
         }
 
@@ -146,18 +172,20 @@ fun HeroMediaBackground(
     playing: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    if (media.isVideo) {
-        HeroVideoBackground(
-            file = media.file,
-            playing = playing,
-            modifier = modifier,
-        )
-    } else {
-        HeroImageBackground(
-            file = media.file,
-            playing = playing,
-            modifier = modifier,
-        )
+    key(media.file.absolutePath, media.isVideo) {
+        if (media.isVideo) {
+            HeroVideoBackground(
+                file = media.file,
+                playing = playing,
+                modifier = modifier,
+            )
+        } else {
+            HeroImageBackground(
+                file = media.file,
+                playing = playing,
+                modifier = modifier,
+            )
+        }
     }
 }
 
@@ -244,6 +272,8 @@ private fun HeroVideoBackground(
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
     var resumed by remember { mutableStateOf(true) }
+    val shouldPlay = playing && resumed
+    val latestShouldPlay by rememberUpdatedState(shouldPlay)
     val playerHolder = remember(file.absolutePath) { VideoPlayerHolder() }
 
     DisposableEffect(lifecycleOwner) {
@@ -258,8 +288,8 @@ private fun HeroVideoBackground(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    LaunchedEffect(playing, resumed, file.absolutePath) {
-        playerHolder.updatePlayback(playing && resumed)
+    LaunchedEffect(shouldPlay, file.absolutePath) {
+        playerHolder.updatePlayback(shouldPlay)
     }
 
     DisposableEffect(file.absolutePath) {
@@ -282,10 +312,10 @@ private fun HeroVideoBackground(
                         playerHolder.attach(
                             textureView = this@apply,
                             surfaceTexture = surfaceTexture,
-                            filePath = file.absolutePath,
+                            file = file,
                             viewWidth = width,
                             viewHeight = height,
-                            shouldPlay = playing && resumed,
+                            shouldPlay = latestShouldPlay,
                         )
                     }
 
@@ -306,8 +336,20 @@ private fun HeroVideoBackground(
                 }
             }
         },
-        update = {
-            playerHolder.updatePlayback(playing && resumed)
+        update = { textureView ->
+            val st = textureView.surfaceTexture
+            if (textureView.isAvailable && st != null && !playerHolder.isAttached()) {
+                playerHolder.attach(
+                    textureView = textureView,
+                    surfaceTexture = st,
+                    file = file,
+                    viewWidth = textureView.width,
+                    viewHeight = textureView.height,
+                    shouldPlay = latestShouldPlay,
+                )
+            } else {
+                playerHolder.updatePlayback(latestShouldPlay)
+            }
         },
     )
 }
@@ -320,10 +362,12 @@ private class VideoPlayerHolder {
     private var videoWidth = 0
     private var videoHeight = 0
 
+    fun isAttached(): Boolean = mediaPlayer != null
+
     fun attach(
         textureView: TextureView,
         surfaceTexture: SurfaceTexture,
-        filePath: String,
+        file: File,
         viewWidth: Int,
         viewHeight: Int,
         shouldPlay: Boolean,
@@ -335,20 +379,49 @@ private class VideoPlayerHolder {
         val player = MediaPlayer()
         mediaPlayer = player
         runCatching {
-            player.setDataSource(filePath)
+            FileInputStream(file).use { fis ->
+                player.setDataSource(fis.fd)
+            }
             player.setSurface(newSurface)
             player.isLooping = true
             player.setVolume(0f, 0f)
+            player.setVideoScalingMode(MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING)
             player.setOnVideoSizeChangedListener { _, w, h ->
                 videoWidth = w
                 videoHeight = h
-                updateTransform(textureView, textureView.width.coerceAtLeast(viewWidth), textureView.height.coerceAtLeast(viewHeight))
+                textureView.post {
+                    updateTransform(
+                        textureView,
+                        textureView.width.coerceAtLeast(viewWidth),
+                        textureView.height.coerceAtLeast(viewHeight),
+                    )
+                }
+            }
+            player.setOnCompletionListener { mp ->
+                if (desiredPlay && prepared) {
+                    runCatching {
+                        mp.seekTo(0)
+                        mp.start()
+                    }
+                }
+            }
+            player.setOnErrorListener { _, what, extra ->
+                Log.w("HeroVideoBackground", "MediaPlayer error what=$what extra=$extra file=${file.name}")
+                release()
+                true
             }
             player.setOnPreparedListener { mp ->
                 prepared = true
                 videoWidth = mp.videoWidth
                 videoHeight = mp.videoHeight
-                updateTransform(textureView, textureView.width.coerceAtLeast(viewWidth), textureView.height.coerceAtLeast(viewHeight))
+                mp.setVolume(0f, 0f)
+                textureView.post {
+                    updateTransform(
+                        textureView,
+                        textureView.width.coerceAtLeast(viewWidth),
+                        textureView.height.coerceAtLeast(viewHeight),
+                    )
+                }
                 if (desiredPlay) {
                     mp.start()
                 } else {
@@ -357,6 +430,7 @@ private class VideoPlayerHolder {
             }
             player.prepareAsync()
         }.onFailure {
+            Log.w("HeroVideoBackground", "Failed to prepare video ${file.name}", it)
             release()
         }
     }
@@ -394,11 +468,19 @@ private class VideoPlayerHolder {
 
     fun release() {
         prepared = false
-        runCatching { mediaPlayer?.stop() }
-        runCatching { mediaPlayer?.release() }
+        val mp = mediaPlayer
         mediaPlayer = null
-        runCatching { surface?.release() }
+        if (mp != null) {
+            runCatching {
+                if (mp.isPlaying) mp.stop()
+            }
+            runCatching { mp.release() }
+        }
+        val s = surface
         surface = null
+        if (s != null) {
+            runCatching { s.release() }
+        }
     }
 }
 

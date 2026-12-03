@@ -388,6 +388,7 @@ fun DolbyMainCard(
     outputDeviceIcon: ImageVector? = null,
     isMiSound: Boolean = false,
     customMedia: HeroMediaItem? = null,
+    mediaPlaying: Boolean = enabled,
     onEditBackgroundClick: (() -> Unit)? = null,
 ) {
     val haptic = rememberHapticFeedback()
@@ -465,7 +466,7 @@ fun DolbyMainCard(
             if (customMedia != null) {
                 HeroMediaBackground(
                     media = customMedia,
-                    playing = enabled,
+                    playing = mediaPlaying,
                     modifier = Modifier.matchParentSize(),
                 )
                 Box(
