@@ -21,6 +21,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -49,6 +50,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Refresh
@@ -63,6 +65,8 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -85,6 +89,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -381,7 +386,9 @@ fun DolbyMainCard(
     statusText: String? = null,
     outputDeviceText: String? = null,
     outputDeviceIcon: ImageVector? = null,
-    isMiSound: Boolean = false
+    isMiSound: Boolean = false,
+    customMedia: HeroMediaItem? = null,
+    onEditBackgroundClick: (() -> Unit)? = null,
 ) {
     val haptic = rememberHapticFeedback()
     val scope = rememberCoroutineScope()
@@ -430,130 +437,199 @@ fun DolbyMainCard(
             null
         }
     ) {
-        Column(
-            modifier = Modifier
-                .toggleable(
-                    value = enabled,
-                    interactionSource = interactionSource,
-                    indication = LocalIndication.current,
-                    role = Role.Switch,
-                    onValueChange = {
-                        val next = !latestEnabled
-                        scope.launch {
-                            haptic.performHaptic(HapticFeedbackHelper.HapticIntensity.CLICK)
-                        }
-                        latestOnEnabledChange(next)
-                    },
+        val hasMedia = customMedia != null
+        val heroTitleColor = if (hasMedia) Color.White else contentColor
+        val heroStatusColor = if (hasMedia) {
+            Color.White.copy(alpha = if (enabled) 0.88f else 0.65f)
+        } else if (enabled) {
+            contentColor
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        }
+        val heroPillContainer = if (hasMedia) {
+            Color.Black.copy(alpha = 0.42f)
+        } else if (enabled) {
+            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.12f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        }
+        val heroPillContent = if (hasMedia) {
+            Color.White.copy(alpha = 0.92f)
+        } else if (enabled) {
+            contentColor
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        }
+
+        Box(modifier = Modifier.fillMaxWidth()) {
+            if (customMedia != null) {
+                HeroMediaBackground(
+                    media = customMedia,
+                    playing = enabled,
+                    modifier = Modifier.matchParentSize(),
                 )
-                .padding(horizontal = 24.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            AtmosRingGraphic(
-                enabled = enabled,
-                ringColor = contentColor,
-                accentColor = ringAccentColor,
-                isMiSound = isMiSound,
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.Black.copy(alpha = if (enabled) 0.10f else 0.45f),
+                                    Color.Black.copy(alpha = if (enabled) 0.28f else 0.62f),
+                                    Color.Black.copy(alpha = if (enabled) 0.78f else 0.86f),
+                                )
+                            )
+                        )
+                )
+            }
+
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(92.dp),
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = titleText ?: stringResource(R.string.dolby_title),
-                        style = MaterialTheme.typography.headlineSmallEmphasized,
+                    .toggleable(
+                        value = enabled,
+                        interactionSource = interactionSource,
+                        indication = LocalIndication.current,
+                        role = Role.Switch,
+                        onValueChange = {
+                            val next = !latestEnabled
+                            scope.launch {
+                                haptic.performHaptic(HapticFeedbackHelper.HapticIntensity.CLICK)
+                            }
+                            latestOnEnabledChange(next)
+                        },
                     )
-                    val statusMotionScheme = MaterialTheme.motionScheme
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(horizontal = 24.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (customMedia == null) {
+                    AtmosRingGraphic(
+                        enabled = enabled,
+                        ringColor = contentColor,
+                        accentColor = ringAccentColor,
+                        isMiSound = isMiSound,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(92.dp),
+                    )
+                } else {
+                    Spacer(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(92.dp),
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        AnimatedContent(
-                            targetState = statusText ?: stringResource(
-                                if (enabled) R.string.dolby_on else R.string.dolby_off
-                            ),
-                            transitionSpec = {
-                                fadeIn(statusMotionScheme.fastEffectsSpec()) togetherWith
-                                    fadeOut(statusMotionScheme.fastEffectsSpec())
-                            },
-                            label = "dolby_status_text"
-                        ) { label ->
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelLargeEmphasized,
-                                color = if (enabled) {
-                                    contentColor
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                }
-                            )
-                        }
-                        if (outputDeviceText != null && outputDeviceIcon != null) {
-                            Surface(
-                                shape = CircleShape,
-                                color = if (enabled) {
-                                    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.12f)
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceContainerHigh
+                        Text(
+                            text = titleText ?: stringResource(R.string.dolby_title),
+                            style = MaterialTheme.typography.headlineSmallEmphasized,
+                            color = heroTitleColor,
+                        )
+                        val statusMotionScheme = MaterialTheme.motionScheme
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            AnimatedContent(
+                                targetState = statusText ?: stringResource(
+                                    if (enabled) R.string.dolby_on else R.string.dolby_off
+                                ),
+                                transitionSpec = {
+                                    fadeIn(statusMotionScheme.fastEffectsSpec()) togetherWith
+                                        fadeOut(statusMotionScheme.fastEffectsSpec())
                                 },
-                                contentColor = if (enabled) {
-                                    contentColor
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                }
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                label = "dolby_status_text"
+                            ) { label ->
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelLargeEmphasized,
+                                    color = heroStatusColor
+                                )
+                            }
+                            if (outputDeviceText != null && outputDeviceIcon != null) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = heroPillContainer,
+                                    contentColor = heroPillContent
                                 ) {
-                                    Icon(
-                                        imageVector = outputDeviceIcon,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(13.dp)
-                                    )
-                                    Text(
-                                        text = outputDeviceText,
-                                        style = MaterialTheme.typography.labelSmallEmphasized,
-                                        maxLines = 1
-                                    )
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = outputDeviceIcon,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(13.dp)
+                                        )
+                                        Text(
+                                            text = outputDeviceText,
+                                            style = MaterialTheme.typography.labelSmallEmphasized,
+                                            maxLines = 1
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
+                    Switch(
+                        checked = enabled,
+                        onCheckedChange = null,
+                        thumbContent = {
+                            val thumbMotionScheme = MaterialTheme.motionScheme
+                            AnimatedContent(
+                                targetState = enabled,
+                                transitionSpec = {
+                                    (scaleIn(thumbMotionScheme.fastSpatialSpec()) +
+                                        fadeIn(thumbMotionScheme.fastEffectsSpec()))
+                                        .togetherWith(
+                                            scaleOut(thumbMotionScheme.fastSpatialSpec()) +
+                                                fadeOut(thumbMotionScheme.fastEffectsSpec())
+                                        )
+                                },
+                                label = "hero_switch_icon"
+                            ) { isChecked ->
+                                Icon(
+                                    imageVector = if (isChecked) Icons.Rounded.Check else Icons.Rounded.Close,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(SwitchDefaults.IconSize),
+                                )
+                            }
+                        },
+                    )
                 }
-                Switch(
-                    checked = enabled,
-                    onCheckedChange = null,
-                    thumbContent = {
-                        val thumbMotionScheme = MaterialTheme.motionScheme
-                        AnimatedContent(
-                            targetState = enabled,
-                            transitionSpec = {
-                                (scaleIn(thumbMotionScheme.fastSpatialSpec()) +
-                                    fadeIn(thumbMotionScheme.fastEffectsSpec()))
-                                    .togetherWith(
-                                        scaleOut(thumbMotionScheme.fastSpatialSpec()) +
-                                            fadeOut(thumbMotionScheme.fastEffectsSpec())
-                                    )
-                            },
-                            label = "hero_switch_icon"
-                        ) { isChecked ->
-                            Icon(
-                                imageVector = if (isChecked) Icons.Rounded.Check else Icons.Rounded.Close,
-                                contentDescription = null,
-                                modifier = Modifier.size(SwitchDefaults.IconSize),
-                            )
-                        }
-                    },
-                )
+            }
+
+            if (onEditBackgroundClick != null) {
+                IconButton(
+                    onClick = onEditBackgroundClick,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(12.dp)
+                        .size(36.dp),
+                    colors = IconButtonDefaults.iconButtonColors(
+                        containerColor = if (hasMedia) {
+                            Color.Black.copy(alpha = 0.42f)
+                        } else {
+                            contentColor.copy(alpha = 0.10f)
+                        },
+                        contentColor = if (hasMedia) Color.White else contentColor,
+                    ),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.PhotoLibrary,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
             }
         }
     }

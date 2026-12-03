@@ -1,0 +1,559 @@
+/*
+ * Copyright (C) 2026 ZetyaWyn [Flying Squirrel]
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+package org.lunaris.dolby.ui.components
+
+import android.content.Context
+import android.graphics.ImageDecoder
+import android.graphics.Matrix
+import android.graphics.SurfaceTexture
+import android.graphics.drawable.AnimatedImageDrawable
+import android.graphics.drawable.Drawable
+import android.media.MediaPlayer
+import android.net.Uri
+import android.view.Surface
+import android.view.TextureView
+import android.webkit.MimeTypeMap
+import android.widget.ImageView
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileOutputStream
+
+data class HeroMediaItem(
+    val file: File,
+    val isVideo: Boolean,
+)
+
+object HeroMediaStore {
+    private const val PREFS_NAME = "dolby_hero_media_prefs"
+    private const val KEY_FILE_DOLBY = "hero_file_dolby"
+    private const val KEY_VIDEO_DOLBY = "hero_video_dolby"
+    private const val KEY_FILE_MISOUND = "hero_file_misound"
+    private const val KEY_VIDEO_MISOUND = "hero_video_misound"
+
+    private fun fileKey(isMiSound: Boolean) = if (isMiSound) KEY_FILE_MISOUND else KEY_FILE_DOLBY
+    private fun videoKey(isMiSound: Boolean) = if (isMiSound) KEY_VIDEO_MISOUND else KEY_VIDEO_DOLBY
+
+    fun getMedia(context: Context, isMiSound: Boolean): HeroMediaItem? {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val name = prefs.getString(fileKey(isMiSound), null) ?: return null
+        val file = File(context.filesDir, name)
+        if (!file.exists() || file.length() <= 0L) {
+            return null
+        }
+        val isVideo = prefs.getBoolean(videoKey(isMiSound), false)
+        return HeroMediaItem(file = file, isVideo = isVideo)
+    }
+
+    suspend fun importMedia(context: Context, uri: Uri, isMiSound: Boolean): HeroMediaItem? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val resolver = context.contentResolver
+                val mime = resolver.getType(uri)?.lowercase() ?: ""
+                val isVideo = mime.startsWith("video/")
+                val extFromMime = MimeTypeMap.getSingleton().getExtensionFromMimeType(mime)
+                val ext = extFromMime?.takeIf { it.isNotBlank() } ?: if (isVideo) "mp4" else "img"
+                val prefix = if (isMiSound) "hero_misound_" else "hero_dolby_"
+                val targetName = "${prefix}${System.currentTimeMillis()}.$ext"
+                val targetFile = File(context.filesDir, targetName)
+
+                resolver.openInputStream(uri)?.use { input ->
+                    FileOutputStream(targetFile).use { output ->
+                        input.copyTo(output)
+                    }
+                } ?: return@runCatching null
+
+                if (!targetFile.exists() || targetFile.length() <= 0L) {
+                    targetFile.delete()
+                    return@runCatching null
+                }
+
+                val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                val previous = prefs.getString(fileKey(isMiSound), null)
+                prefs.edit()
+                    .putString(fileKey(isMiSound), targetName)
+                    .putBoolean(videoKey(isMiSound), isVideo)
+                    .apply()
+
+                if (previous != null && previous != targetName) {
+                    File(context.filesDir, previous).delete()
+                }
+
+                HeroMediaItem(file = targetFile, isVideo = isVideo)
+            }.getOrNull()
+        }
+
+    fun clearMedia(context: Context, isMiSound: Boolean) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val previous = prefs.getString(fileKey(isMiSound), null)
+        prefs.edit()
+            .remove(fileKey(isMiSound))
+            .remove(videoKey(isMiSound))
+            .apply()
+        if (previous != null) {
+            File(context.filesDir, previous).delete()
+        }
+    }
+}
+
+@Composable
+fun HeroMediaBackground(
+    media: HeroMediaItem,
+    playing: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    if (media.isVideo) {
+        HeroVideoBackground(
+            file = media.file,
+            playing = playing,
+            modifier = modifier,
+        )
+    } else {
+        HeroImageBackground(
+            file = media.file,
+            playing = playing,
+            modifier = modifier,
+        )
+    }
+}
+
+@Composable
+private fun HeroImageBackground(
+    file: File,
+    playing: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    var drawable by remember(file.absolutePath) { mutableStateOf<Drawable?>(null) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var resumed by remember { mutableStateOf(true) }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> resumed = true
+                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> resumed = false
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    LaunchedEffect(file.absolutePath) {
+        val decoded = withContext(Dispatchers.IO) {
+            runCatching {
+                val source = ImageDecoder.createSource(file)
+                ImageDecoder.decodeDrawable(source) { decoder, info, _ ->
+                    val maxDim = 1080
+                    val w = info.size.width
+                    val h = info.size.height
+                    if (w > maxDim || h > maxDim) {
+                        val scale = maxDim.toFloat() / maxOf(w, h).toFloat()
+                        decoder.setTargetSize(
+                            (w * scale).toInt().coerceAtLeast(1),
+                            (h * scale).toInt().coerceAtLeast(1),
+                        )
+                    }
+                }
+            }.getOrNull()
+        }
+        drawable = decoded
+    }
+
+    LaunchedEffect(drawable, playing, resumed) {
+        val anim = drawable as? AnimatedImageDrawable ?: return@LaunchedEffect
+        if (playing && resumed) {
+            anim.start()
+        } else {
+            anim.stop()
+        }
+    }
+
+    DisposableEffect(drawable) {
+        onDispose {
+            (drawable as? AnimatedImageDrawable)?.stop()
+        }
+    }
+
+    AndroidView(
+        modifier = modifier,
+        factory = { ctx ->
+            ImageView(ctx).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+            }
+        },
+        update = { imageView ->
+            imageView.setImageDrawable(drawable)
+            val anim = drawable as? AnimatedImageDrawable
+            if (anim != null) {
+                if (playing && resumed) anim.start() else anim.stop()
+            }
+        },
+    )
+}
+
+@Composable
+private fun HeroVideoBackground(
+    file: File,
+    playing: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var resumed by remember { mutableStateOf(true) }
+    val playerHolder = remember(file.absolutePath) { VideoPlayerHolder() }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> resumed = true
+                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> resumed = false
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    LaunchedEffect(playing, resumed, file.absolutePath) {
+        playerHolder.updatePlayback(playing && resumed)
+    }
+
+    DisposableEffect(file.absolutePath) {
+        onDispose {
+            playerHolder.release()
+        }
+    }
+
+    AndroidView(
+        modifier = modifier,
+        factory = { ctx ->
+            TextureView(ctx).apply {
+                isOpaque = false
+                surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+                    override fun onSurfaceTextureAvailable(
+                        surfaceTexture: SurfaceTexture,
+                        width: Int,
+                        height: Int,
+                    ) {
+                        playerHolder.attach(
+                            textureView = this@apply,
+                            surfaceTexture = surfaceTexture,
+                            filePath = file.absolutePath,
+                            viewWidth = width,
+                            viewHeight = height,
+                            shouldPlay = playing && resumed,
+                        )
+                    }
+
+                    override fun onSurfaceTextureSizeChanged(
+                        surfaceTexture: SurfaceTexture,
+                        width: Int,
+                        height: Int,
+                    ) {
+                        playerHolder.updateTransform(this@apply, width, height)
+                    }
+
+                    override fun onSurfaceTextureDestroyed(surfaceTexture: SurfaceTexture): Boolean {
+                        playerHolder.release()
+                        return true
+                    }
+
+                    override fun onSurfaceTextureUpdated(surfaceTexture: SurfaceTexture) = Unit
+                }
+            }
+        },
+        update = {
+            playerHolder.updatePlayback(playing && resumed)
+        },
+    )
+}
+
+private class VideoPlayerHolder {
+    private var mediaPlayer: MediaPlayer? = null
+    private var surface: Surface? = null
+    private var prepared = false
+    private var desiredPlay = false
+    private var videoWidth = 0
+    private var videoHeight = 0
+
+    fun attach(
+        textureView: TextureView,
+        surfaceTexture: SurfaceTexture,
+        filePath: String,
+        viewWidth: Int,
+        viewHeight: Int,
+        shouldPlay: Boolean,
+    ) {
+        release()
+        desiredPlay = shouldPlay
+        val newSurface = Surface(surfaceTexture)
+        surface = newSurface
+        val player = MediaPlayer()
+        mediaPlayer = player
+        runCatching {
+            player.setDataSource(filePath)
+            player.setSurface(newSurface)
+            player.isLooping = true
+            player.setVolume(0f, 0f)
+            player.setOnVideoSizeChangedListener { _, w, h ->
+                videoWidth = w
+                videoHeight = h
+                updateTransform(textureView, textureView.width.coerceAtLeast(viewWidth), textureView.height.coerceAtLeast(viewHeight))
+            }
+            player.setOnPreparedListener { mp ->
+                prepared = true
+                videoWidth = mp.videoWidth
+                videoHeight = mp.videoHeight
+                updateTransform(textureView, textureView.width.coerceAtLeast(viewWidth), textureView.height.coerceAtLeast(viewHeight))
+                if (desiredPlay) {
+                    mp.start()
+                } else {
+                    mp.seekTo(1)
+                }
+            }
+            player.prepareAsync()
+        }.onFailure {
+            release()
+        }
+    }
+
+    fun updateTransform(textureView: TextureView, viewWidth: Int, viewHeight: Int) {
+        if (viewWidth <= 0 || viewHeight <= 0 || videoWidth <= 0 || videoHeight <= 0) return
+        val viewRatio = viewWidth.toFloat() / viewHeight.toFloat()
+        val videoRatio = videoWidth.toFloat() / videoHeight.toFloat()
+        val scaleX: Float
+        val scaleY: Float
+        if (videoRatio > viewRatio) {
+            scaleX = videoRatio / viewRatio
+            scaleY = 1f
+        } else {
+            scaleX = 1f
+            scaleY = viewRatio / videoRatio
+        }
+        val matrix = Matrix()
+        matrix.setScale(scaleX, scaleY, viewWidth / 2f, viewHeight / 2f)
+        textureView.setTransform(matrix)
+    }
+
+    fun updatePlayback(shouldPlay: Boolean) {
+        desiredPlay = shouldPlay
+        val mp = mediaPlayer ?: return
+        if (!prepared) return
+        runCatching {
+            if (shouldPlay && !mp.isPlaying) {
+                mp.start()
+            } else if (!shouldPlay && mp.isPlaying) {
+                mp.pause()
+            }
+        }
+    }
+
+    fun release() {
+        prepared = false
+        runCatching { mediaPlayer?.stop() }
+        runCatching { mediaPlayer?.release() }
+        mediaPlayer = null
+        runCatching { surface?.release() }
+        surface = null
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HeroBackgroundPickerSheet(
+    title: String,
+    isMiSound: Boolean,
+    customMedia: HeroMediaItem?,
+    onPickMedia: () -> Unit,
+    onResetDefault: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "Card background",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(156.dp),
+                shape = RoundedCornerShape(22.dp),
+                color = MaterialTheme.colorScheme.primaryContainer,
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    if (customMedia != null) {
+                        HeroMediaBackground(
+                            media = customMedia,
+                            playing = true,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.verticalGradient(
+                                        colors = listOf(
+                                            Color.Transparent,
+                                            Color.Black.copy(alpha = 0.25f),
+                                            Color.Black.copy(alpha = 0.72f),
+                                        )
+                                    )
+                                )
+                        )
+                    } else {
+                        AtmosRingGraphic(
+                            enabled = true,
+                            ringColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            accentColor = MaterialTheme.colorScheme.primary,
+                            isMiSound = isMiSound,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(104.dp)
+                                .align(Alignment.TopCenter)
+                                .padding(top = 12.dp),
+                        )
+                    }
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (customMedia != null) Color.White else MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(horizontal = 18.dp, vertical = 14.dp),
+                    )
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable { onPickMedia() },
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.PhotoLibrary,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp),
+                        )
+                        Text(
+                            text = "Choose image, GIF, or video",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+
+                if (customMedia != null) {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable { onResetDefault() },
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.RestartAlt,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(22.dp),
+                            )
+                            Text(
+                                text = "Reset to default animation",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+        }
+    }
+}

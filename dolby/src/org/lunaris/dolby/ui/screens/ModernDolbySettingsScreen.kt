@@ -7,6 +7,8 @@
 
 package org.lunaris.dolby.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -33,8 +35,10 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -46,7 +50,10 @@ import org.lunaris.dolby.SoundEngineMode
 import org.lunaris.dolby.domain.models.DolbyUiState
 import org.lunaris.dolby.ui.components.AppProfileSettingsCard
 import org.lunaris.dolby.ui.components.CreditsDialog
+import kotlinx.coroutines.launch
 import org.lunaris.dolby.ui.components.DolbyMainCard
+import org.lunaris.dolby.ui.components.HeroBackgroundPickerSheet
+import org.lunaris.dolby.ui.components.HeroMediaStore
 import org.lunaris.dolby.ui.components.DolbyPageHeading
 import org.lunaris.dolby.ui.components.DolbyTopAppBar
 import org.lunaris.dolby.ui.components.ExpressiveErrorState
@@ -217,6 +224,43 @@ private fun ModernDolbySettingsContent(
         if (state.isOnSpeaker) R.string.dolby_output_speaker else R.string.dolby_output_headphones
     )
     val outputDeviceIcon = if (state.isOnSpeaker) Icons.Rounded.Speaker else Icons.Rounded.Headphones
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val isMiSound = !isDolbyMode
+    var customMedia by remember(isMiSound) {
+        mutableStateOf(HeroMediaStore.getMedia(context, isMiSound))
+    }
+    var showBackgroundSheet by remember { mutableStateOf(false) }
+    val heroTitle = stringResource(if (isDolbyMode) R.string.dolby_title else R.string.sound_engine_xiaomi)
+
+    val mediaPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val imported = HeroMediaStore.importMedia(context, uri, isMiSound)
+                if (imported != null) {
+                    customMedia = imported
+                }
+            }
+        }
+    }
+
+    if (showBackgroundSheet) {
+        HeroBackgroundPickerSheet(
+            title = heroTitle,
+            isMiSound = isMiSound,
+            customMedia = customMedia,
+            onPickMedia = {
+                mediaPickerLauncher.launch(arrayOf("image/*", "video/*"))
+            },
+            onResetDefault = {
+                HeroMediaStore.clearMedia(context, isMiSound)
+                customMedia = null
+            },
+            onDismiss = { showBackgroundSheet = false },
+        )
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -240,11 +284,13 @@ private fun ModernDolbySettingsContent(
             DolbyMainCard(
                 enabled = state.settings.enabled,
                 onEnabledChange = { viewModel.setDolbyEnabled(it) },
-                titleText = stringResource(if (isDolbyMode) R.string.dolby_title else R.string.sound_engine_xiaomi),
+                titleText = heroTitle,
                 statusText = statusText,
                 outputDeviceText = outputDeviceText,
                 outputDeviceIcon = outputDeviceIcon,
-                isMiSound = !isDolbyMode,
+                isMiSound = isMiSound,
+                customMedia = customMedia,
+                onEditBackgroundClick = { showBackgroundSheet = true },
             )
         }
 
