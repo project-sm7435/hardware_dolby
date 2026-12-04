@@ -64,17 +64,11 @@ DEVICE_MANIFEST_FILE += ...
 
 ## Credits
 
-<div align="center">
-
-| Maintainer / Contributor | Profile |
-| :--- | :--- |
-| **Lunaris AOSP** | Base UI & Architecture |
-| **HELLBOY017** | [@HELLBOY017](https://github.com/HELLBOY017) |
-| **adithya2306** | [@adithya2306](https://github.com/adithya2306) |
-| **johnmart19** | [@johnmart19](https://github.com/johnmart19) |
-| **userariii** | [@userariii](https://github.com/userariii) |
-| **saku-bruh** | [@saku-bruh](https://github.com/saku-bruh) |
-| **ahnet-69 · he/him** | [@ahnet-69](https://github.com/ahnet-69) |
-| **ZetyaWyn [Flying Squirrel]** | [@ZetyaWyn](https://github.com/ZetyaWyn) |
-
-</div>
+- **Lunaris AOSP**
+- [**HELLBOY017**](https://github.com/HELLBOY017)
+- [**adithya2306**](https://github.com/adithya2306)
+- [**johnmart19**](https://github.com/johnmart19)
+- [**userariii**](https://github.com/userariii)
+- [**saku-bruh**](https://github.com/saku-bruh)
+- [**ahnet-69 · he/him**](https://github.com/ahnet-69)
+- [**ZetyaWyn [Flying Squirrel]**](https://github.com/ZetyaWyn)
