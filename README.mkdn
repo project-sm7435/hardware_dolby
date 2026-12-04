@@ -1,71 +1,80 @@
-AOSPA Dolby
-==============
+<div align="center">
 
-Dolby audio effects and Codec2 decoders.
+# Hardware Dolby
+### Dual Audio Engine · Dolby Atmos & Xiaomi Sound
 
-To enable Dolby AC-3, E-AC-3, E-AC-3 JOC, and AC-4 decoding, make sure your device supports Codec2 and add the following line to your vendor media codecs configuration:
+Bring **Dolby Atmos**, **Xiaomi Sound (Mi Sound)**, **Spatializer**, **Game DAP**, and **Codec2** hardware/software audio decoding (`AC-3`, `E-AC-3`, `E-AC-3 JOC`, `AC-4`) to compatible Qualcomm Android builds — paired with an expressive **Material 3** interface.
 
-Getting Started
----------------
-For dolby media codecs to work add this line in your media codecs config (should be in vendor partition) :-
+<p>
+  <img src="https://img.shields.io/badge/Dolby_Atmos-DAX3-6750A4?style=for-the-badge&logo=dolby&logoColor=white" alt="Dolby Atmos" />
+  <img src="https://img.shields.io/badge/Xiaomi_Sound-MiSound-4F378B?style=for-the-badge&logo=xiaomi&logoColor=white" alt="Xiaomi Sound" />
+  <img src="https://img.shields.io/badge/Spatial_Audio-Head_Tracking-381E72?style=for-the-badge&logo=android&logoColor=white" alt="Spatial Audio" />
+  <img src="https://img.shields.io/badge/UI-Material_3_Expressive-D0BCFF?style=for-the-badge&logo=materialdesign&logoColor=1C1B1F" alt="Material 3 Expressive" />
+</p>
 
-```bash
-<Include href="media_codecs_dolby_audio.xml" />
-```
+</div>
 
-To build, add the dolby effects in your device's audio effects config then inherit the dolby config by adding this in your device's makefile :-
+---
 
-```bash
+## Highlights
+
+| Engine & Audio | Experience & UI |
+| :--- | :--- |
+| **Dolby Atmos (`libhwdap.so`)**<br>Profiles, Intelligent EQ, Graphic EQ, AutoEQ import, Game DAP, and Spatial Audio. | **Material 3 Expressive UI (`XiaomiDolby`)**<br>Dynamic color theming, Quick Settings tile, and per-device state awareness. |
+| **Xiaomi Sound (`libmisoundfx.so`)**<br>Smart / Music / Movie scenarios, 3D Surround, Surround & Vocal levels, and custom EQ. | **One UI Layered-Disc Hero & Custom Media**<br>Set custom images, animated GIFs, or silent looping videos per engine with live preview. |
+| **Codec2 Audio & Vision**<br>Hardware/software decoding for `AC-3`, `E-AC-3`, `E-AC-3 JOC`, `AC-4`, and Dolby Vision. | **Exclusive Session-0 Switching**<br>Clean switching between Dolby Atmos and Xiaomi Sound with persistent state. |
+
+---
+
+## Device Tree Integration
+
+### `01` · Inherit `dolby.mk`
+Add the following line to your device makefile (e.g., `device.mk`):
+
+```makefile
 $(call inherit-product, hardware/dolby/dolby.mk)
 ```
 
-Now, moving hidl definitions in manifest to device trees is completely absurd so stop overriding manifest in your device trees an example for such would be :-
+### `02` · Include Dolby Media Codecs
+To enable `AC-3`, `E-AC-3`, `E-AC-3 JOC`, and `AC-4` Codec2 decoding, include the Dolby codecs XML in your vendor `media_codecs.xml`:
 
-Changing these in BoardConfig makefile of your device tree:-
-
-```bash
-DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE :=
-```
-And
-
-```bash
-DEVICE_MANIFEST_FILE :=
+```xml
+<Include href="media_codecs_dolby_audio.xml" />
 ```
 
-To:-
+### `03` · Preserve Manifest & Compatibility Matrix
+> [!IMPORTANT]
+> Do **not** override `DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE` or `DEVICE_MANIFEST_FILE` with `:=` in your device tree's `BoardConfig.mk`. Always append with `+=` so the HIDL and compatibility matrix entries from `dolby.mk` are preserved.
 
-```bash
-DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE +=
-```
-And
-
-```bash
-DEVICE_MANIFEST_FILE +=
+```makefile
+DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE += ...
+DEVICE_MANIFEST_FILE += ...
 ```
 
-The only change done above is changing := symbol to += so that manifest can't be overriden from device tree in BoardConfig makefile.
+---
 
-At the end an example commit to properly implement it in your device tree could be :-
+## Reference Commits
 
-[**1**] https://github.com/project-sm7435/device_xiaomi_garnet/commit/f5cd4b6603101b8d66d104823689ee86ea19da98
+| Component | Commit |
+| :--- | :--- |
+| **Dolby Atmos with Spatial Audio** | [`4bfe289`](https://github.com/project-sm7435/device_xiaomi_garnet/commit/4bfe28946c562a4c350556d6226fed3ce5344871) |
+| **Xiaomi Sound (Mi Sound)** | [`e0aca91`](https://github.com/project-sm7435/device_xiaomi_garnet/commit/e0aca910850cba8b806234d335ffcd688073aa10) |
 
-For the Sony Digital Sound Enhancement Engine
+---
 
-[**2**] https://github.com/project-sm7435/device_xiaomi_garnet/commit/c7f4eb42c63edf465acf5f21fdeadaddfa592930
+## Credits
 
-For the ViPER4Android effect
+<div align="center">
 
-[**3**] https://github.com/project-sm7435/device_xiaomi_garnet/commit/5261a944cf57261e18d956d2a036d2b38872f24d
- 
-#### Tip pick anyone for Reference:
-          https://dumps.tadiphone.dev/dumps/xiaomi/vili/-/blob/missi_phone_global-user-14-UKQ1.231207.002-V816.0.5.0.UKDMIXM-release-keys/aosp-device-tree/proprietary-files.txt#L2072
-          https://github.com/Spanish-or-Vanish/android_device_xiaomi_sm8350-common/commit/6a8f6aae347f9f864f17f2dfa5d541f83ab5b170
-          https://github.com/Spanish-or-Vanish/android_device_xiaomi_sm8350-common/commit/5c593cbd2c19d571b7e62ea4bd6b8c864a4e1d9e
+| Maintainer / Contributor | Profile |
+| :--- | :--- |
+| **Lunaris AOSP** | Base UI & Architecture |
+| **HELLBOY017** | [@HELLBOY017](https://github.com/HELLBOY017) |
+| **adithya2306** | [@adithya2306](https://github.com/adithya2306) |
+| **johnmart19** | [@johnmart19](https://github.com/johnmart19) |
+| **userariii** | [@userariii](https://github.com/userariii) |
+| **saku-bruh** | [@saku-bruh](https://github.com/saku-bruh) |
+| **ahnet-69 · he/him** | [@ahnet-69](https://github.com/ahnet-69) |
+| **ZetyaWyn [Flying Squirrel]** | [@ZetyaWyn](https://github.com/ZetyaWyn) |
 
-# Credits:
- * [**HELLBOY017**](https://github.com/HELLBOY017)
- * [**adithya2306**](https://github.com/adithya2306)
- * [**johnmart19**](https://github.com/johnmart19)
- * [**userariii**](https://github.com/userariii)
- * [**saku-bruh**](https://github.com/saku-bruh)
- * [**ahnet-69 · he/him**](https://github.com/ahnet-69)
+</div>
