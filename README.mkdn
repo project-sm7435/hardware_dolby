@@ -1,7 +1,7 @@
 <div align="center">
 
-# Hardware Dolby
-### Dual Audio Engine · Dolby Atmos & Xiaomi Sound
+# Dolby Atmos · MiSound
+### Dual Audio Engine for Android
 
 Bring **Dolby Atmos**, **Xiaomi Sound (Mi Sound)**, **Spatializer**, **Game DAP**, and **Codec2** hardware/software audio decoding (`AC-3`, `E-AC-3`, `E-AC-3 JOC`, `AC-4`) to compatible Qualcomm Android builds — paired with an expressive **Material 3** interface.
 
@@ -13,16 +13,6 @@ Bring **Dolby Atmos**, **Xiaomi Sound (Mi Sound)**, **Spatializer**, **Game DAP*
 </p>
 
 </div>
-
----
-
-## Highlights
-
-| Engine & Audio | Experience & UI |
-| :--- | :--- |
-| **Dolby Atmos (`libhwdap.so`)**<br>Profiles, Intelligent EQ, Graphic EQ, AutoEQ import, Game DAP, and Spatial Audio. | **Material 3 Expressive UI (`XiaomiDolby`)**<br>Dynamic color theming, Quick Settings tile, and per-device state awareness. |
-| **Xiaomi Sound (`libmisoundfx.so`)**<br>Smart / Music / Movie scenarios, 3D Surround, Surround & Vocal levels, and custom EQ. | **One UI Layered-Disc Hero & Custom Media**<br>Set custom images, animated GIFs, or silent looping videos per engine with live preview. |
-| **Codec2 Audio & Vision**<br>Hardware/software decoding for `AC-3`, `E-AC-3`, `E-AC-3 JOC`, `AC-4`, and Dolby Vision. | **Exclusive Session-0 Switching**<br>Clean switching between Dolby Atmos and Xiaomi Sound with persistent state. |
 
 ---
 
@@ -55,10 +45,8 @@ DEVICE_MANIFEST_FILE += ...
 
 ## Reference Commits
 
-| Component | Commit |
-| :--- | :--- |
-| **Dolby Atmos with Spatial Audio** | [`4bfe289`](https://github.com/project-sm7435/device_xiaomi_garnet/commit/4bfe28946c562a4c350556d6226fed3ce5344871) |
-| **Xiaomi Sound (Mi Sound)** | [`e0aca91`](https://github.com/project-sm7435/device_xiaomi_garnet/commit/e0aca910850cba8b806234d335ffcd688073aa10) |
+- [**Dolby Atmos with Spatial Audio**](https://github.com/project-sm7435/device_xiaomi_garnet/commit/4bfe28946c562a4c350556d6226fed3ce5344871)
+- [**Xiaomi Sound (Mi Sound)**](https://github.com/project-sm7435/device_xiaomi_garnet/commit/e0aca910850cba8b806234d335ffcd688073aa10)
 
 ---
 
@@ -72,3 +60,4 @@ DEVICE_MANIFEST_FILE += ...
 - [**saku-bruh**](https://github.com/saku-bruh)
 - [**ahnet-69 · he/him**](https://github.com/ahnet-69)
 - [**ZetyaWyn [Flying Squirrel]**](https://github.com/ZetyaWyn)
+q
