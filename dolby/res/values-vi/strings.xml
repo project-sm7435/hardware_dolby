@@ -250,4 +250,51 @@
     <string name="dolby_viper_surround_summary">Mở rộng độ rộng âm trường stereo và chiều sâu không gian trên tai nghe và loa</string>
     <string name="dolby_viper_surround_widening">Mở rộng stereo</string>
     <string name="dolby_viper_surround_depth">Độ sâu âm thanh vòm</string>
+
+    <!-- Sound Engine Selector & Xiaomi Sound -->
+    <string name="sound_effects_title">Hiệu ứng âm thanh</string>
+    <string name="sound_engine_dolby">Dolby Atmos</string>
+    <string name="sound_engine_xiaomi">Xiaomi Sound</string>
+    <string name="xiaomi_sound_on">Tinh chỉnh âm thanh Xiaomi Sound đang bật</string>
+    <string name="xiaomi_sound_off">Tinh chỉnh âm thanh Xiaomi Sound đang tắt</string>
+    <string name="xiaomi_sound_settings_title">Xiaomi Sound</string>
+    <string name="xiaomi_sound_scenario">Kịch bản âm thanh</string>
+    <string name="xiaomi_sound_scenario_smart">Thông minh</string>
+    <string name="xiaomi_sound_scenario_music">Âm nhạc</string>
+    <string name="xiaomi_sound_scenario_movie">Phim</string>
+    <string name="xiaomi_sound_3d_surround">Âm thanh vòm 3D</string>
+    <string name="xiaomi_sound_3d_surround_summary">Mở rộng không gian âm trường bằng Xiaomi MiSound DSP</string>
+    <string name="xiaomi_sound_active_notice">Xiaomi Sound hiện đang hoạt động. Cấu hình kịch bản và âm thanh vòm 3D trên tab Trang chủ, hoặc mở tab Bộ cân bằng cho EQ 10 dải của Mi Sound. Chuyển lại Dolby Atmos trên tab Trang chủ để sử dụng các hiệu ứng Dolby &amp; ViPER DSP.</string>
+    <string name="xiaomi_sound_equalizer_title">Bộ cân bằng Mi Sound</string>
+    <string name="xiaomi_sound_equalizer_summary">Bộ cân bằng DSP Xiaomi Sound 10 dải theo từng kịch bản</string>
+    <string name="xiaomi_sound_equalizer_open">Bộ cân bằng (10 dải)</string>
+    <string name="xiaomi_sound_eq_drag_hint">Kéo các điểm để điều chỉnh độ khuếch đại (±12 dB)</string>
+    <string name="xiaomi_sound_reset_all_message">Thao tác này sẽ đặt lại tất cả kịch bản và đường cong bộ cân bằng của Xiaomi Sound về mặc định.</string>
+    <string name="xiaomi_sound_disabled_advanced_summary">Bật Xiaomi Sound trên tab Trang chủ hoặc chuyển sang Dolby Atmos để tùy chỉnh tinh chỉnh ViPER và Dolby DSP.</string>
+
+    <!-- Material 3 Expressive UI Additions -->
+    <string name="dolby_autoeq_no_results">Không tìm thấy cấu hình tai nghe phù hợp</string>
+    <string name="dolby_autoeq_results_count">%1$d cấu hình</string>
+    <string name="dolby_output_speaker">Loa</string>
+    <string name="dolby_output_headphones">Tai nghe</string>
+    <string name="dolby_disabled_title">Dolby Atmos đang tắt</string>
+    <string name="dolby_disabled_advanced_summary">Bật Dolby Atmos để tùy chỉnh tinh chỉnh âm thanh, cân bằng âm lượng và âm thanh không gian.</string>
+    <string name="dolby_enable_action">Bật Dolby Atmos</string>
+    <string name="dolby_surround_virtualizer">Âm thanh vòm ảo</string>
+    <string name="dolby_back">Quay lại</string>
+    <string name="dolby_refresh">Làm mới</string>
+    <string name="dolby_close">Đóng</string>
+    <string name="dolby_eq_view_curve">Đường cong</string>
+    <string name="dolby_eq_view_sliders">Thanh trượt</string>
+    <string name="dolby_eq_readonly_title">Đáp tuyến tần số (Chỉ đọc)</string>
+    <string name="dolby_eq_drag_hint">Kéo các điểm để điều chỉnh độ khuếch đại (±15 dB)</string>
+    <string name="dolby_eq_readonly_hint">Chuyển chế độ dải tần hoặc chọn cài đặt sẵn tương thích để chỉnh sửa</string>
+    <string name="dolby_eq_switch_to_mode">Chuyển sang %1$s</string>
+    <string name="dolby_eq_bands_count">%1$d dải</string>
+    <string name="app_profiles_filter_all">Tất cả (%1$d)</string>
+    <string name="app_profiles_filter_assigned">Đã gán (%1$d)</string>
+    <string name="app_profiles_subtitle">Tự động điều chỉnh cấu hình âm thanh cho từng ứng dụng</string>
+    <string name="import_export_subtitle">Sao lưu, chia sẻ hoặc khôi phục các cài đặt sẵn EQ tùy chỉnh</string>
+    <string name="import_export_empty_title">Chưa có cài đặt sẵn tùy chỉnh nào</string>
+    <string name="import_export_empty_desc">Lưu một đường cong trong Bộ cân bằng hoặc nhập tệp cài đặt sẵn để quản lý tại đây.</string>
 </resources>

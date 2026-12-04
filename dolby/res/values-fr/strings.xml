@@ -1,0 +1,300 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2023-25 Paranoid Android
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+
+    <!-- Expressive UI -->
+    <string name="dolby_credits">Crédits</string>
+    <string name="dolby_more_options">Plus d\'options</string>
+    <string name="dolby_save_preset">Enregistrer le préréglage</string>
+    <string name="dolby_equalizer_summary">Façonnez votre son, fréquence par fréquence</string>
+    <string name="dolby_advanced_summary">Affinez chaque détail de votre expérience d\'écoute</string>
+
+    <!-- Dolby Atmos -->
+    <string name="dolby_title">Dolby Atmos</string>
+    <string name="dolby_atmos_on">Son immersif activé</string>
+    <string name="dolby_atmos_off">Son immersif désactivé</string>
+    <string name="dolby_summary">Profitez d\'un son immersif</string>
+    <string name="dolby_enable">Dolby Atmos</string>
+    <string name="dolby_profile_title">Choisir un profil</string>
+    <string name="dolby_preset">Égaliseur</string>
+    <string name="dolby_off">Désactivé</string>
+    <string name="dolby_on">Activé</string>
+    <string name="dolby_low">Faible</string>
+    <string name="dolby_medium">Moyen</string>
+    <string name="dolby_high">Élevé</string>
+    <string name="dolby_max">Max</string>
+    <string name="dolby_unknown">Inconnu</string>
+    <string name="dolby_on_with_profile">Activé (%1$s)</string>
+    <string name="dolby_category_settings">Réglage audio</string>
+    <string name="dolby_category_adv_settings">Paramètres avancés</string>
+    <string name="dolby_adv_settings_footer">Choisissez un autre profil pour afficher les paramètres avancés.</string>
+    <string name="dolby_bass_enhancer">Amplificateur de basses</string>
+    <string name="dolby_bass_level">Niveau des basses</string>
+    <string name="dolby_bass_curve">Courbe des basses</string>
+    <string name="dolby_bass_curve_balanced">Basses naturelles</string>
+    <string name="dolby_bass_curve_sub_boost">Basses pures</string>
+    <string name="dolby_bass_curve_punch">Caisson de basses</string>
+    <string name="dolby_bass_curve_dynamic">Basses dynamiques</string>
+    <string name="dolby_bass_cutoff">Fréquence de coupure</string>
+    <string name="dolby_speaker_correction">Optimisation du haut-parleur</string>
+    <string name="dolby_speaker_correction_strength">Intensité</string>
+    <string name="dolby_speaker_correction_summary">Optimise la réponse en fréquence des petits haut-parleurs pour un son plus clair et plus riche</string>
+    <string name="dolby_viper_bass_summary">Amplifie les sous-basses profondes avec modes et fréquence de coupure au choix</string>
+    <string name="dolby_viper_bass_summary_natural">Basses naturelles : chaleur douce dans le grave sans écraser les médiums</string>
+    <string name="dolby_viper_bass_summary_pure">Pure Bass+ : extension des sous-basses alignée en phase avec un impact précis</string>
+    <string name="dolby_viper_bass_summary_subwoofer">Caisson de basses : grondement profond façon cinéma ajusté à votre fréquence de coupure</string>
+    <string name="dolby_dynamic_system_summary">Renforce l\'impact dynamique des basses et la richesse harmonique du grave</string>
+    <string name="dolby_viper_clarity_summary">Restaure les détails des hautes fréquences et la netteté des voix</string>
+    <string name="dolby_viper_clarity_summary_natural">Naturel : affinage harmonique subtil des aigus pour des détails nets</string>
+    <string name="dolby_viper_clarity_summary_ozone">OZone+ : aigus lumineux et aériens avec brillance harmonique étendue</string>
+    <string name="dolby_viper_clarity_summary_xhifi">XHiFi : restaure les transitoires compressées et la précision studio</string>
+    <string name="dolby_viper_bass">ViPER Bass</string>
+    <string name="dolby_viper_bass_mode">Mode des basses</string>
+    <string name="dolby_viper_bass_frequency">Fréquence des basses</string>
+    <string name="dolby_viper_bass_gain">Gain des basses</string>
+    <string name="dolby_bass_mode_natural">Basses naturelles</string>
+    <string name="dolby_bass_mode_pure">Pure Bass+</string>
+    <string name="dolby_bass_mode_subwoofer">Caisson de basses</string>
+    <string name="dolby_dynamic_system">Système dynamique</string>
+    <string name="dolby_dynamic_bass_strength">Intensité des basses dynamiques</string>
+    <string name="dolby_viper_clarity">ViPER Clarté</string>
+    <string name="dolby_viper_clarity_gain">Gain de clarté</string>
+    <string name="dolby_clarity_mode">Mode de clarté</string>
+    <string name="dolby_clarity_natural">Naturel</string>
+    <string name="dolby_clarity_ozone">OZone+</string>
+    <string name="dolby_clarity_xhifi">XHiFi</string>
+    <string name="dolby_treble_enhancer">Amplificateur d\'aigus</string>
+    <string name="dolby_treble_level">Niveau des aigus</string>
+    <string name="dolby_dialogue_enhancer">Amélioration des dialogues</string>
+    <string name="dolby_spk_virtualizer">Virtualiseur surround haut-parleur</string>
+    <string name="dolby_hp_virtualizer">Virtualiseur surround casque</string>
+    <string name="dolby_volume_leveler">Égaliseur de volume</string>
+    <string name="dolby_bass_enhancer_summary">Renforce les basses fréquences pour un grave plus profond</string>  
+    <string name="dolby_treble_enhancer_summary">Renforce les hautes fréquences pour des aigus plus clairs</string>
+    <string name="dolby_dialogue_enhancer_summary">Améliore la clarté des voix et des dialogues</string>  
+    <string name="dolby_spk_virtualizer_summary">Crée un son surround virtuel sur les haut-parleurs</string>  
+    <string name="dolby_hp_virtualizer_summary">Crée un son surround virtuel au casque</string>  
+    <string name="dolby_volume_leveler_summary">Équilibre le volume pour une écoute homogène</string>  
+    <string name="dolby_connect_headphones">Connecter un casque</string>
+    <string name="dolby_reset_all">Réinitialiser les profils</string>
+    <string name="dolby_reset_all_message">Tous les profils seront réinitialisés aux valeurs d\'usine.</string>
+    <string name="dolby_reset_all_toast">Tous les profils ont été réinitialisés</string>
+    <string name="dolby_hp_virtualizer_dolby_strength">Intensité du virtualiseur surround</string>
+    <string name="dolby_dialogue_enhancer_dolby_strength">Intensité de l\'amélioration des dialogues</string>
+    <string name="dolby_notification_listener_label">Service Dolby Atmos</string>
+    <string name="loading">Chargement...</string>
+
+    <!-- Dolby profiles -->
+    <string name="dolby_profile_dynamic">Dynamique</string>
+    <string name="dolby_profile_dynamic_summary">S\'adapte automatiquement à votre contenu audio</string>
+    <string name="dolby_profile_video">Film/Vidéo</string>
+    <string name="dolby_profile_music">Musique</string>
+    <string name="dolby_profile_game">Jeu</string>
+    <string name="dolby_profile_work">Travail</string>
+    <string name="dolby_profile_casual">Détente</string>
+    <string name="dolby_profile_mood">Ambiance</string>
+
+    <!-- Dolby equalizer presets -->
+    <string name="dolby_preset_default">Plat (désactivé)</string>
+    <string name="dolby_preset_rock">Rock</string>
+    <string name="dolby_preset_jazz">Jazz</string>
+    <string name="dolby_preset_pop">Pop</string>
+    <string name="dolby_preset_classical">Classique</string>
+    <string name="dolby_preset_hiphop">Hip-hop</string>
+    <string name="dolby_preset_blues">Blues</string>
+    <string name="dolby_preset_electronic">Électronique</string>
+    <string name="dolby_preset_country">Country</string>
+    <string name="dolby_preset_dance">Dance</string>
+    <string name="dolby_preset_metal">Métal</string>
+    <string name="dolby_preset_acoustic">Acoustique</string>
+    <string name="dolby_preset_bass">Basses renforcées</string>
+    <string name="dolby_preset_beats">Beats</string>
+    <string name="dolby_preset_clear">Cristallin</string>
+    <string name="dolby_preset_deep">Profond</string>
+    <string name="dolby_preset_dubstep">Dubstep</string>
+    <string name="dolby_preset_hardstyle">Hardstyle</string>
+    <string name="dolby_preset_movie">Film</string>
+    <string name="dolby_preset_rb">R&amp;B</string>
+    <string name="dolby_preset_vocal">Voix amplifiées</string>
+    <string name="dolby_preset_custom">Personnalisé</string>
+    <string name="equalizer">Égaliseur</string>
+    <string name="advanced">Avancé</string>
+    <string name="home">Accueil</string>
+
+    <!-- Dolby equalizer UI -->
+    <string name="dolby_geq_slider_label_gain">Gain</string>
+    <string name="dolby_geq_preset">Préréglage</string>
+    <string name="dolby_geq_preset_name">Nom du préréglage</string>
+    <string name="dolby_geq_new_preset">Nouveau préréglage</string>
+    <string name="dolby_geq_rename_preset">Renommer le préréglage</string>
+    <string name="dolby_geq_delete_preset">Supprimer le préréglage</string>
+    <string name="dolby_geq_delete_preset_prompt">Voulez-vous supprimer ce préréglage ?</string>
+    <string name="dolby_geq_reset_gains">Réinitialiser les gains</string>
+    <string name="dolby_geq_reset_gains_prompt">Voulez-vous réinitialiser ce préréglage par défaut ?</string>
+    <string name="dolby_geq_preset_name_exists">Ce nom de préréglage existe déjà !</string>
+    <string name="dolby_geq_preset_name_too_long">Le nom du préréglage est trop long !</string>
+    <string name="band_mode_mismatch">Mode de bandes incompatible</string>
+    <string name="frequency_response">Réponse en fréquence</string>
+    <string name="locked">Verrouillé</string>
+    <string name="band_configuration">Configuration des bandes</string>
+    <string name="choose_equalizer_precision">Choisissez la précision de l\'égaliseur : plus de bandes = contrôle plus fin</string>
+    <string name="band_tuner">Réglage par bande</string>
+    <string name="band_tuner_desc">Parcourez les bandes et ajustez le gain par paliers de 0,1 dB</string>
+    <string name="band_tuner_position">Bande %1$d sur %2$d</string>
+    <string name="band_tuner_label">Bande %1$d · %2$s</string>
+    <string name="band_tuner_previous">Bande précédente</string>
+    <string name="band_tuner_next">Bande suivante</string>
+    <string name="band_tuner_decrement">−0,1 dB</string>
+    <string name="band_tuner_reset">0 dB</string>
+    <string name="band_tuner_increment">+0,1 dB</string>
+
+    <!-- Dolby intelligent EQ -->
+    <string name="dolby_ieq">Égaliseur intelligent</string>
+    <string name="dolby_balanced">Équilibré</string>
+    <string name="dolby_warm">Chaleureux</string>
+    <string name="dolby_detailed">Détaillé</string>
+    <string name="dolby_ieq_off_summary">Utiliser le profil actuel sans égaliseur intelligent.</string>
+    <string name="dolby_ieq_detailed_summary">Met en valeur les détails subtils et la clarté.</string>
+    <string name="dolby_ieq_balanced_summary">Maintient l\'équilibre entre graves, médiums et aigus.</string>
+    <string name="dolby_ieq_warm_summary">Donne un caractère plus doux et chaleureux au son.</string>
+
+    <!-- Per-App Audio Profiles -->
+    <string name="app_profiles_title">Profils audio par application</string>
+    <string name="app_profiles_desc">Attribuez un profil audio différent à chaque application pour un son optimisé selon le contenu</string>
+    <string name="app_profiles_search_hint">Rechercher des applications...</string>
+    <string name="app_profiles_no_apps">Aucune application trouvée</string>
+    <string name="app_profiles_loading">Chargement des applications...</string>
+    <string name="app_profiles_clear_all">Effacer tous les profils d\'application</string>
+    <string name="app_profiles_clear_all_message">Toutes les attributions de profil par application seront supprimées. Les applications utiliseront le profil par défaut.</string>
+    <string name="app_profiles_manage">Gérer les profils d\'application</string>
+    <string name="app_profiles_default">Par défaut</string>
+    <string name="app_profiles_assigned">Attribué : %1$s</string>
+    <string name="app_profiles_headphone_only">Mode casque/BT uniquement</string>
+    <string name="app_profiles_headphone_only_description">Changer de profil uniquement lorsqu\'un casque ou un appareil Bluetooth est connecté</string>
+    <string name="app_profiles_permission_required">Autorisation requise</string>
+    <string name="app_profiles_permission_required_details">Pour changer automatiquement de profil selon l\'application active, veuillez accorder l\'accès aux données d\'utilisation sur l\'écran suivant.</string>
+    <string name="app_profiles_grant_permission">Accorder l\'autorisation</string>
+    <string name="app_profiles_search_placeholder">Rechercher des applications...</string>
+    <string name="app_profiles_no_apps_found">Aucune application trouvée</string>
+    <string name="app_profiles_retry">Réessayer</string>
+    <string name="app_profiles_change">Modifier</string>
+    <string name="app_profiles_auto_switch">Changement automatique de profil</string>
+    <string name="app_profiles_show_toasts">Afficher les notifications</string>
+
+    <!-- Preset Import/Export -->
+    <string name="preset_import_export">Importer/Exporter les préréglages</string>
+    <string name="preset_export_single">Exporter le préréglage</string>
+    <string name="preset_import_single">Importer un préréglage</string>
+    <string name="preset_export_batch">Exporter tous les préréglages</string>
+    <string name="preset_import_batch">Importer plusieurs préréglages</string>
+    <string name="preset_copy_clipboard">Copier dans le presse-papiers</string>
+    <string name="preset_paste_clipboard">Coller depuis le presse-papiers</string>
+    <string name="preset_share">Partager le préréglage</string>
+    <string name="preset_export_success">Préréglage exporté avec succès</string>
+    <string name="preset_import_success">Préréglage importé avec succès</string>
+    <string name="preset_export_failed">Échec de l\'exportation</string>
+    <string name="preset_import_failed">Échec de l\'importation</string>
+
+    <!-- Notification Access -->
+    <string name="notification_access_required">Accès aux notifications requis</string>
+    <string name="notification_access_required_desc">Activez l\'accès aux notifications pour maintenir Dolby Atmos actif en arrière-plan et permettre le changement automatique de profil.</string>
+    <string name="enable_notification_access">Activer l\'accès aux notifications</string>
+    <string name="enable_notification_access_desc">Activez l\'accès aux notifications pour maintenir Dolby Atmos actif en arrière-plan et permettre le changement automatique de profil.</string>
+    <string name="notification_access_permission_details">Cette autorisation permet à Dolby Atmos de :\n\n• Fonctionner en continu en arrière-plan\n• Changer automatiquement de profil audio\n• Détecter les applications au premier plan\n\nVos notifications ne seront ni lues ni modifiées.</string>
+    <string name="open_settings">Ouvrir les paramètres</string>
+    <string name="cancel">Annuler</string>
+
+    <!--import export -->
+    <string name="import_export_presets">Importer/Exporter les préréglages</string>
+    <string name="import_presets">Importer des préréglages</string>
+    <string name="import_presets_description">Importer des préréglages depuis des fichiers ou le presse-papiers</string>
+    <string name="import_single_file">Fichier unique</string>
+    <string name="import_batch">Lot</string>
+    <string name="import_from_clipboard">Presse-papiers</string>
+    <string name="your_custom_presets">Vos préréglages personnalisés</string>
+    <string name="processing">Traitement...</string>
+    <string name="batch_export">Exportation groupée</string>
+    <string name="batch_export_description">Exporter les %1$s préréglages personnalisés dans un seul fichier ?</string>
+    <string name="export_all">Tout exporter</string>
+
+    <!-- Dolby mid enhancer -->
+    <string name="dolby_mid_enhancer">Amplificateur de médiums</string>
+    <string name="dolby_mid_level">Niveau des médiums</string>
+    <string name="dolby_mid_enhancer_summary">Renforce les fréquences moyennes pour des voix et instruments plus clairs</string>
+
+    <!-- Per-device state memory -->
+    <string name="device_state_memory_title">Mémoire audio par appareil</string>
+    <string name="device_state_memory_summary">Mémoriser les réglages Dolby pour chaque appareil audio (casque, haut-parleur, Bluetooth)</string>
+    <string name="device_state_memory_conflict_toast">Profils par application désactivés — incompatibles avec la mémoire par appareil</string>
+    <string name="device_state_memory_conflict_summary">⚠ Désactivé lorsque la mémoire par appareil est active — conflit</string>
+    <string name="app_profile_conflict_toast">Mémoire par appareil désactivée — incompatible avec les profils par application</string>
+    <string name="app_profile_conflict_summary">⚠ Désactivé lorsque les profils par application sont actifs — conflit</string>
+    <string name="device_state_memory_section_title">Mémoire d\'appareil audio</string>
+
+    <!-- AutoEQ Profile -->
+    <string name="dolby_autoeq_title">Appliquer un profil AutoEQ</string>
+    <string name="dolby_autoeq_applied">AutoEQ appliqué pour %1$s</string>
+    <string name="dolby_autoeq_preset_name">AutoEQ : %1$s</string>
+    <string name="dolby_autoeq_search_hint">Rechercher parmi plus de 8 000 profils...</string>
+    <string name="dolby_autoeq_currently_applied">Actuellement appliqué</string>
+    <string name="dolby_autoeq_clear">Effacer la recherche</string>
+    <string name="dolby_autoeq_search">Rechercher</string>
+    <string name="dolby_autoeq_active">Profil actif</string>
+    <string name="dolby_autoeq_selected">Profil sélectionné</string>
+
+    <!-- ViPER 3D Stereo -->
+    <string name="dolby_viper_surround">Stéréo 3D</string>
+    <string name="dolby_viper_surround_summary">Élargit la scène stéréo et la profondeur spatiale au casque et sur haut-parleurs</string>
+    <string name="dolby_viper_surround_widening">Élargissement stéréo</string>
+    <string name="dolby_viper_surround_depth">Profondeur surround</string>
+
+    <!-- Sound Engine Selector & Xiaomi Sound -->
+    <string name="sound_effects_title">Effets sonores</string>
+    <string name="sound_engine_dolby">Dolby Atmos</string>
+    <string name="sound_engine_xiaomi">Xiaomi Sound</string>
+    <string name="xiaomi_sound_on">Réglage audio Xiaomi Sound activé</string>
+    <string name="xiaomi_sound_off">Réglage audio Xiaomi Sound désactivé</string>
+    <string name="xiaomi_sound_settings_title">Xiaomi Sound</string>
+    <string name="xiaomi_sound_scenario">Scénario audio</string>
+    <string name="xiaomi_sound_scenario_smart">Intelligent</string>
+    <string name="xiaomi_sound_scenario_music">Musique</string>
+    <string name="xiaomi_sound_scenario_movie">Film</string>
+    <string name="xiaomi_sound_3d_surround">Surround 3D</string>
+    <string name="xiaomi_sound_3d_surround_summary">Élargit la scène sonore spatiale grâce au DSP Xiaomi MiSound</string>
+    <string name="xiaomi_sound_active_notice">Xiaomi Sound est actuellement actif. Configurez le scénario et le surround 3D dans l\'onglet Accueil, ou ouvrez l\'onglet Égaliseur pour l\'égaliseur 10 bandes de Mi Sound. Revenez à Dolby Atmos dans l\'onglet Accueil pour utiliser les effets Dolby et ViPER DSP.</string>
+    <string name="xiaomi_sound_equalizer_title">Égaliseur Mi Sound</string>
+    <string name="xiaomi_sound_equalizer_summary">Égaliseur DSP Xiaomi Sound 10 bandes par scénario</string>
+    <string name="xiaomi_sound_equalizer_open">Égaliseur (10 bandes)</string>
+    <string name="xiaomi_sound_eq_drag_hint">Faites glisser les points pour ajuster le gain (±12 dB)</string>
+    <string name="xiaomi_sound_reset_all_message">Tous les scénarios et courbes d\'égaliseur Xiaomi Sound seront réinitialisés par défaut.</string>
+    <string name="xiaomi_sound_disabled_advanced_summary">Activez Xiaomi Sound dans l\'onglet Accueil ou passez à Dolby Atmos pour personnaliser les effets ViPER et Dolby DSP.</string>
+
+    <!-- Material 3 Expressive UI Additions -->
+    <string name="dolby_autoeq_no_results">Aucun profil de casque correspondant trouvé</string>
+    <string name="dolby_autoeq_results_count">%1$d profils</string>
+    <string name="dolby_output_speaker">Haut-parleur</string>
+    <string name="dolby_output_headphones">Casque</string>
+    <string name="dolby_disabled_title">Dolby Atmos est désactivé</string>
+    <string name="dolby_disabled_advanced_summary">Activez Dolby Atmos pour personnaliser le réglage audio, l\'égaliseur de volume et le son spatial.</string>
+    <string name="dolby_enable_action">Activer Dolby Atmos</string>
+    <string name="dolby_surround_virtualizer">Virtualiseur surround</string>
+    <string name="dolby_back">Retour</string>
+    <string name="dolby_refresh">Actualiser</string>
+    <string name="dolby_close">Fermer</string>
+    <string name="dolby_eq_view_curve">Courbe</string>
+    <string name="dolby_eq_view_sliders">Curseurs</string>
+    <string name="dolby_eq_readonly_title">Réponse en fréquence (Lecture seule)</string>
+    <string name="dolby_eq_drag_hint">Faites glisser les points pour ajuster le gain (±15 dB)</string>
+    <string name="dolby_eq_readonly_hint">Changez de mode de bandes ou choisissez un préréglage compatible pour modifier</string>
+    <string name="dolby_eq_switch_to_mode">Passer à %1$s</string>
+    <string name="dolby_eq_bands_count">%1$d bandes</string>
+    <string name="app_profiles_filter_all">Toutes (%1$d)</string>
+    <string name="app_profiles_filter_assigned">Attribuées (%1$d)</string>
+    <string name="app_profiles_subtitle">Adaptez automatiquement les profils audio à chaque application</string>
+    <string name="import_export_subtitle">Sauvegardez, partagez ou restaurez vos préréglages d\'égaliseur personnalisés</string>
+    <string name="import_export_empty_title">Aucun préréglage personnalisé</string>
+    <string name="import_export_empty_desc">Enregistrez une courbe dans l\'Égaliseur ou importez un fichier de préréglage pour le gérer ici.</string>
+</resources>

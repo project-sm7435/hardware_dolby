@@ -250,4 +250,51 @@
     <string name="dolby_viper_surround_summary">Memperluas lebar panggung suara stereo dan kedalaman spasial di headphone dan speaker</string>
     <string name="dolby_viper_surround_widening">Pelebaran stereo</string>
     <string name="dolby_viper_surround_depth">Kedalaman surround</string>
+
+    <!-- Sound Engine Selector & Xiaomi Sound -->
+    <string name="sound_effects_title">Efek suara</string>
+    <string name="sound_engine_dolby">Dolby Atmos</string>
+    <string name="sound_engine_xiaomi">Xiaomi Sound</string>
+    <string name="xiaomi_sound_on">Penyetelan audio Xiaomi Sound aktif</string>
+    <string name="xiaomi_sound_off">Penyetelan audio Xiaomi Sound nonaktif</string>
+    <string name="xiaomi_sound_settings_title">Xiaomi Sound</string>
+    <string name="xiaomi_sound_scenario">Skenario audio</string>
+    <string name="xiaomi_sound_scenario_smart">Cerdas</string>
+    <string name="xiaomi_sound_scenario_music">Musik</string>
+    <string name="xiaomi_sound_scenario_movie">Film</string>
+    <string name="xiaomi_sound_3d_surround">Surround 3D</string>
+    <string name="xiaomi_sound_3d_surround_summary">Memperluas panggung suara spasial menggunakan Xiaomi MiSound DSP</string>
+    <string name="xiaomi_sound_active_notice">Xiaomi Sound sedang aktif. Atur skenario dan surround 3D di tab Beranda, atau buka tab Equalizer untuk EQ 10-band Mi Sound. Beralih kembali ke Dolby Atmos di tab Beranda untuk menggunakan efek Dolby &amp; ViPER DSP.</string>
+    <string name="xiaomi_sound_equalizer_title">Equalizer Mi Sound</string>
+    <string name="xiaomi_sound_equalizer_summary">Equalizer DSP Xiaomi Sound 10-band per skenario</string>
+    <string name="xiaomi_sound_equalizer_open">Equalizer (10 Band)</string>
+    <string name="xiaomi_sound_eq_drag_hint">Seret titik untuk membentuk gain (±12 dB)</string>
+    <string name="xiaomi_sound_reset_all_message">Ini akan mengatur ulang semua skenario dan kurva equalizer Xiaomi Sound ke default.</string>
+    <string name="xiaomi_sound_disabled_advanced_summary">Aktifkan Xiaomi Sound di tab Beranda, atau beralih ke Dolby Atmos untuk menyesuaikan penyetelan ViPER dan Dolby DSP.</string>
+
+    <!-- Material 3 Expressive UI Additions -->
+    <string name="dolby_autoeq_no_results">Tidak ditemukan profil headphone yang cocok</string>
+    <string name="dolby_autoeq_results_count">%1$d profil</string>
+    <string name="dolby_output_speaker">Speaker</string>
+    <string name="dolby_output_headphones">Headphone</string>
+    <string name="dolby_disabled_title">Dolby Atmos nonaktif</string>
+    <string name="dolby_disabled_advanced_summary">Aktifkan Dolby Atmos untuk menyesuaikan penyetelan audio, penyeimbang volume, dan suara spasial.</string>
+    <string name="dolby_enable_action">Aktifkan Dolby Atmos</string>
+    <string name="dolby_surround_virtualizer">Virtualisasi surround</string>
+    <string name="dolby_back">Kembali</string>
+    <string name="dolby_refresh">Muat ulang</string>
+    <string name="dolby_close">Tutup</string>
+    <string name="dolby_eq_view_curve">Kurva</string>
+    <string name="dolby_eq_view_sliders">Slider</string>
+    <string name="dolby_eq_readonly_title">Respons frekuensi (Hanya baca)</string>
+    <string name="dolby_eq_drag_hint">Seret titik untuk membentuk gain (±15 dB)</string>
+    <string name="dolby_eq_readonly_hint">Ubah mode band atau pilih preset yang kompatibel untuk mengedit</string>
+    <string name="dolby_eq_switch_to_mode">Beralih ke %1$s</string>
+    <string name="dolby_eq_bands_count">%1$d band</string>
+    <string name="app_profiles_filter_all">Semua (%1$d)</string>
+    <string name="app_profiles_filter_assigned">Ditetapkan (%1$d)</string>
+    <string name="app_profiles_subtitle">Sesuaikan profil audio secara otomatis untuk setiap aplikasi</string>
+    <string name="import_export_subtitle">Cadangkan, bagikan, atau pulihkan preset EQ kustom</string>
+    <string name="import_export_empty_title">Belum ada preset kustom</string>
+    <string name="import_export_empty_desc">Simpan kurva EQ di Equalizer atau impor file preset untuk mengelolanya di sini.</string>
 </resources>

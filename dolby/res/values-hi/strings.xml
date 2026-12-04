@@ -1,0 +1,300 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2023-25 Paranoid Android
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+
+    <!-- Expressive UI -->
+    <string name="dolby_credits">श्रेय</string>
+    <string name="dolby_more_options">अधिक विकल्प</string>
+    <string name="dolby_save_preset">प्रीसेट सहेजें</string>
+    <string name="dolby_equalizer_summary">फ़्रीक्वेंसी दर फ़्रीक्वेंसी अपनी ध्वनि को आकार दें</string>
+    <string name="dolby_advanced_summary">अपने सुनने के अनुभव की बारीकियों को सटीक बनाएं</string>
+
+    <!-- Dolby Atmos -->
+    <string name="dolby_title">Dolby Atmos</string>
+    <string name="dolby_atmos_on">इमर्सिव साउंड चालू</string>
+    <string name="dolby_atmos_off">इमर्सिव साउंड बंद</string>
+    <string name="dolby_summary">इमर्सिव ऑडियो का अनुभव करें</string>
+    <string name="dolby_enable">Dolby Atmos</string>
+    <string name="dolby_profile_title">प्रोफ़ाइल चुनें</string>
+    <string name="dolby_preset">इक्वलाइज़र</string>
+    <string name="dolby_off">बंद</string>
+    <string name="dolby_on">चालू</string>
+    <string name="dolby_low">कम</string>
+    <string name="dolby_medium">मध्यम</string>
+    <string name="dolby_high">उच्च</string>
+    <string name="dolby_max">अधिकतम</string>
+    <string name="dolby_unknown">अज्ञात</string>
+    <string name="dolby_on_with_profile">चालू (%1$s)</string>
+    <string name="dolby_category_settings">ऑडियो ट्यूनिंग</string>
+    <string name="dolby_category_adv_settings">उन्नत सेटिंग्स</string>
+    <string name="dolby_adv_settings_footer">उन्नत सेटिंग्स देखने के लिए कोई अन्य प्रोफ़ाइल चुनें।</string>
+    <string name="dolby_bass_enhancer">बास एन्हांसर</string>
+    <string name="dolby_bass_level">बास स्तर</string>
+    <string name="dolby_bass_curve">बास कर्व</string>
+    <string name="dolby_bass_curve_balanced">नेचुरल बास</string>
+    <string name="dolby_bass_curve_sub_boost">प्योर बास</string>
+    <string name="dolby_bass_curve_punch">सबवूफर</string>
+    <string name="dolby_bass_curve_dynamic">डायनामिक बास</string>
+    <string name="dolby_bass_cutoff">बास कटऑफ़</string>
+    <string name="dolby_speaker_correction">स्पीकर ऑप्टिमाइज़ेशन</string>
+    <string name="dolby_speaker_correction_strength">तीव्रता</string>
+    <string name="dolby_speaker_correction_summary">अधिक स्पष्ट और समृद्ध ध्वनि के लिए छोटे स्पीकर की फ़्रीक्वेंसी प्रतिक्रिया को बेहतर बनाता है</string>
+    <string name="dolby_viper_bass_summary">चयन योग्य बास मोड और कटऑफ़ के साथ गहरे सब-बास को बढ़ाता है</string>
+    <string name="dolby_viper_bass_summary_natural">नेचुरल बास: मिड्स को दबाए बिना संतुलित और मधुर लो-एंड बास</string>
+    <string name="dolby_viper_bass_summary_pure">प्योर बास+: सटीक पंच के साथ फ़ेज़-अलाइन्ड गहरा सब-बास</string>
+    <string name="dolby_viper_bass_summary_subwoofer">सबवूफर: आपके कटऑफ़ फ़्रीक्वेंसी के अनुसार थिएटर जैसा भारी सब-बास</string>
+    <string name="dolby_dynamic_system_summary">डायनामिक बास पंच और लो-एंड हार्मोनिक पूर्णता को बढ़ाता है</string>
+    <string name="dolby_viper_clarity_summary">हाई-फ़्रीक्वेंसी विवरण और आवाज़ की स्पष्टता को पुनर्स्थापित करता है</string>
+    <string name="dolby_viper_clarity_summary_natural">नेचुरल: स्पष्ट विवरण के लिए हल्की हाई-फ़्रीक्वेंसी शार्पनिंग</string>
+    <string name="dolby_viper_clarity_summary_ozone">OZone+: विस्तारित हार्मोनिक चमक के साथ उज्ज्वल और खुला ट्रेबल</string>
+    <string name="dolby_viper_clarity_summary_xhifi">XHiFi: संपीड़ित हाई-एंड ट्रांज़िएंट्स और स्टूडियो-स्तरीय स्पष्टता को पुनर्स्थापित करता है</string>
+    <string name="dolby_viper_bass">ViPER बास</string>
+    <string name="dolby_viper_bass_mode">बास मोड</string>
+    <string name="dolby_viper_bass_frequency">बास फ़्रीक्वेंसी</string>
+    <string name="dolby_viper_bass_gain">बास गेन</string>
+    <string name="dolby_bass_mode_natural">नेचुरल बास</string>
+    <string name="dolby_bass_mode_pure">प्योर बास+</string>
+    <string name="dolby_bass_mode_subwoofer">सबवूफर</string>
+    <string name="dolby_dynamic_system">डायनामिक सिस्टम</string>
+    <string name="dolby_dynamic_bass_strength">डायनामिक बास तीव्रता</string>
+    <string name="dolby_viper_clarity">ViPER क्लैरिटी</string>
+    <string name="dolby_viper_clarity_gain">क्लैरिटी गेन</string>
+    <string name="dolby_clarity_mode">क्लैरिटी मोड</string>
+    <string name="dolby_clarity_natural">नेचुरल</string>
+    <string name="dolby_clarity_ozone">OZone+</string>
+    <string name="dolby_clarity_xhifi">XHiFi</string>
+    <string name="dolby_treble_enhancer">ट्रेबल एन्हांसर</string>
+    <string name="dolby_treble_level">ट्रेबल स्तर</string>
+    <string name="dolby_dialogue_enhancer">संवाद एन्हांसर</string>
+    <string name="dolby_spk_virtualizer">स्पीकर सराउंड वर्चुअलाइज़र</string>
+    <string name="dolby_hp_virtualizer">हेडफ़ोन सराउंड वर्चुअलाइज़र</string>
+    <string name="dolby_volume_leveler">वॉल्यूम लेवलर</string>
+    <string name="dolby_bass_enhancer_summary">गहरे बास के लिए लो-फ़्रीक्वेंसी ध्वनियों को बढ़ाता है</string>  
+    <string name="dolby_treble_enhancer_summary">अधिक स्पष्ट ट्रेबल के लिए हाई-फ़्रीक्वेंसी ध्वनियों को बढ़ाता है</string>
+    <string name="dolby_dialogue_enhancer_summary">आवाज़ और संवाद की स्पष्टता में सुधार करता है</string>  
+    <string name="dolby_spk_virtualizer_summary">स्पीकर पर वर्चुअल सराउंड साउंड बनाता है</string>  
+    <string name="dolby_hp_virtualizer_summary">हेडफ़ोन पर वर्चुअल सराउंड साउंड बनाता है</string>  
+    <string name="dolby_volume_leveler_summary">एकसमान सुनने के अनुभव के लिए वॉल्यूम को संतुलित करता है</string>  
+    <string name="dolby_connect_headphones">हेडफ़ोन कनेक्ट करें</string>
+    <string name="dolby_reset_all">प्रोफ़ाइल रीसेट करें</string>
+    <string name="dolby_reset_all_message">यह सभी प्रोफ़ाइलों को फ़ैक्टरी डिफ़ॉल्ट पर रीसेट कर देगा।</string>
+    <string name="dolby_reset_all_toast">सभी प्रोफ़ाइल सफलतापूर्वक रीसेट हो गए</string>
+    <string name="dolby_hp_virtualizer_dolby_strength">सराउंड वर्चुअलाइज़र तीव्रता</string>
+    <string name="dolby_dialogue_enhancer_dolby_strength">संवाद एन्हांसर तीव्रता</string>
+    <string name="dolby_notification_listener_label">Dolby Atmos सेवा</string>
+    <string name="loading">लोड हो रहा है...</string>
+
+    <!-- Dolby profiles -->
+    <string name="dolby_profile_dynamic">डायनामिक</string>
+    <string name="dolby_profile_dynamic_summary">आपके ऑडियो के अनुसार स्वतः अनुकूलित होता है</string>
+    <string name="dolby_profile_video">मूवी/वीडियो</string>
+    <string name="dolby_profile_music">संगीत</string>
+    <string name="dolby_profile_game">गेम</string>
+    <string name="dolby_profile_work">कार्य</string>
+    <string name="dolby_profile_casual">सामान्य</string>
+    <string name="dolby_profile_mood">मूड</string>
+
+    <!-- Dolby equalizer presets -->
+    <string name="dolby_preset_default">फ़्लैट (बंद)</string>
+    <string name="dolby_preset_rock">रॉक</string>
+    <string name="dolby_preset_jazz">जैज़</string>
+    <string name="dolby_preset_pop">पॉप</string>
+    <string name="dolby_preset_classical">शास्त्रीय</string>
+    <string name="dolby_preset_hiphop">हिप हॉप</string>
+    <string name="dolby_preset_blues">ब्लूज़</string>
+    <string name="dolby_preset_electronic">इलेक्ट्रॉनिक</string>
+    <string name="dolby_preset_country">कंट्री</string>
+    <string name="dolby_preset_dance">डांस</string>
+    <string name="dolby_preset_metal">मेटल</string>
+    <string name="dolby_preset_acoustic">अकॉस्टिक</string>
+    <string name="dolby_preset_bass">बास बूस्ट</string>
+    <string name="dolby_preset_beats">बीट्स</string>
+    <string name="dolby_preset_clear">क्रिस्टल क्लियर</string>
+    <string name="dolby_preset_deep">डीप</string>
+    <string name="dolby_preset_dubstep">डबस्टेप</string>
+    <string name="dolby_preset_hardstyle">हार्डस्टाइल</string>
+    <string name="dolby_preset_movie">मूवी</string>
+    <string name="dolby_preset_rb">R&amp;B</string>
+    <string name="dolby_preset_vocal">वोकल बूस्टर</string>
+    <string name="dolby_preset_custom">कस्टम</string>
+    <string name="equalizer">इक्वलाइज़र</string>
+    <string name="advanced">उन्नत</string>
+    <string name="home">होम</string>
+
+    <!-- Dolby equalizer UI -->
+    <string name="dolby_geq_slider_label_gain">गेन</string>
+    <string name="dolby_geq_preset">प्रीसेट</string>
+    <string name="dolby_geq_preset_name">प्रीसेट का नाम</string>
+    <string name="dolby_geq_new_preset">नया प्रीसेट</string>
+    <string name="dolby_geq_rename_preset">प्रीसेट का नाम बदलें</string>
+    <string name="dolby_geq_delete_preset">प्रीसेट हटाएं</string>
+    <string name="dolby_geq_delete_preset_prompt">क्या आप इस प्रीसेट को हटाना चाहते हैं?</string>
+    <string name="dolby_geq_reset_gains">गेन रीसेट करें</string>
+    <string name="dolby_geq_reset_gains_prompt">क्या आप इस प्रीसेट को डिफ़ॉल्ट पर रीसेट करना चाहते हैं?</string>
+    <string name="dolby_geq_preset_name_exists">प्रीसेट का नाम पहले से मौजूद है!</string>
+    <string name="dolby_geq_preset_name_too_long">प्रीसेट का नाम बहुत लंबा है!</string>
+    <string name="band_mode_mismatch">बैंड मोड मेल नहीं खाता</string>
+    <string name="frequency_response">फ़्रीक्वेंसी प्रतिक्रिया</string>
+    <string name="locked">लॉक किया गया</string>
+    <string name="band_configuration">बैंड कॉन्फ़िगरेशन</string>
+    <string name="choose_equalizer_precision">इक्वलाइज़र सटीकता चुनें: अधिक बैंड = बेहतर नियंत्रण</string>
+    <string name="band_tuner">बैंड ट्यूनर</string>
+    <string name="band_tuner_desc">बैंड्स के बीच जाएं और 0.1 dB चरणों में गेन को सूक्ष्म रूप से समायोजित करें</string>
+    <string name="band_tuner_position">बैंड %1$d / %2$d</string>
+    <string name="band_tuner_label">बैंड %1$d · %2$s</string>
+    <string name="band_tuner_previous">पिछला बैंड</string>
+    <string name="band_tuner_next">अगला बैंड</string>
+    <string name="band_tuner_decrement">−0.1 dB</string>
+    <string name="band_tuner_reset">0 dB</string>
+    <string name="band_tuner_increment">+0.1 dB</string>
+
+    <!-- Dolby intelligent EQ -->
+    <string name="dolby_ieq">इंटेलिजेंट इक्वलाइज़र</string>
+    <string name="dolby_balanced">संतुलित</string>
+    <string name="dolby_warm">वार्म</string>
+    <string name="dolby_detailed">विस्तृत</string>
+    <string name="dolby_ieq_off_summary">इंटेलिजेंट इक्वलाइज़र के बिना वर्तमान प्रोफ़ाइल का उपयोग करें।</string>
+    <string name="dolby_ieq_detailed_summary">सूक्ष्म विवरण और स्पष्टता को उभारता है।</string>
+    <string name="dolby_ieq_balanced_summary">लो, मिड और हाई को संतुलित रखता है।</string>
+    <string name="dolby_ieq_warm_summary">आपकी ध्वनि को नरम और मधुर रूप देता है।</string>
+
+    <!-- Per-App Audio Profiles -->
+    <string name="app_profiles_title">ऐप-आधारित ऑडियो प्रोफ़ाइल</string>
+    <string name="app_profiles_desc">सामग्री के प्रकार के आधार पर बेहतर ध्वनि के लिए अलग-अलग ऐप्स को भिन्न ऑडियो प्रोफ़ाइल सौंपें</string>
+    <string name="app_profiles_search_hint">ऐप्स खोजें...</string>
+    <string name="app_profiles_no_apps">कोई ऐप नहीं मिला</string>
+    <string name="app_profiles_loading">ऐप्स लोड हो रहे हैं...</string>
+    <string name="app_profiles_clear_all">सभी ऐप प्रोफ़ाइल हटाएं</string>
+    <string name="app_profiles_clear_all_message">यह सभी ऐप प्रोफ़ाइल असाइनमेंट हटा देगा। ऐप्स डिफ़ॉल्ट प्रोफ़ाइल का उपयोग करेंगे।</string>
+    <string name="app_profiles_manage">ऐप प्रोफ़ाइल प्रबंधित करें</string>
+    <string name="app_profiles_default">डिफ़ॉल्ट</string>
+    <string name="app_profiles_assigned">निर्धारित: %1$s</string>
+    <string name="app_profiles_headphone_only">केवल हेडफ़ोन/BT मोड</string>
+    <string name="app_profiles_headphone_only_description">केवल तब प्रोफ़ाइल बदलें जब ईयरफ़ोन या ब्लूटूथ ऑडियो डिवाइस कनेक्ट हों</string>
+    <string name="app_profiles_permission_required">अनुमति आवश्यक है</string>
+    <string name="app_profiles_permission_required_details">सक्रिय ऐप के आधार पर स्वतः प्रोफ़ाइल बदलने के लिए, कृपया अगली स्क्रीन में उपयोग एक्सेस अनुमति प्रदान करें।</string>
+    <string name="app_profiles_grant_permission">अनुमति दें</string>
+    <string name="app_profiles_search_placeholder">ऐप्स खोजें...</string>
+    <string name="app_profiles_no_apps_found">कोई ऐप नहीं मिला</string>
+    <string name="app_profiles_retry">पुनः प्रयास करें</string>
+    <string name="app_profiles_change">बदलें</string>
+    <string name="app_profiles_auto_switch">स्वतः प्रोफ़ाइल स्विच</string>
+    <string name="app_profiles_show_toasts">टोस्ट संदेश दिखाएं</string>
+
+    <!-- Preset Import/Export -->
+    <string name="preset_import_export">प्रीसेट आयात/निर्यात करें</string>
+    <string name="preset_export_single">प्रीसेट निर्यात करें</string>
+    <string name="preset_import_single">प्रीसेट आयात करें</string>
+    <string name="preset_export_batch">सभी प्रीसेट निर्यात करें</string>
+    <string name="preset_import_batch">एकाधिक प्रीसेट आयात करें</string>
+    <string name="preset_copy_clipboard">क्लिपबोर्ड पर कॉपी करें</string>
+    <string name="preset_paste_clipboard">क्लिपबोर्ड से पेस्ट करें</string>
+    <string name="preset_share">प्रीसेट साझा करें</string>
+    <string name="preset_export_success">प्रीसेट सफलतापूर्वक निर्यात हुआ</string>
+    <string name="preset_import_success">प्रीसेट सफलतापूर्वक आयात हुआ</string>
+    <string name="preset_export_failed">निर्यात विफल रहा</string>
+    <string name="preset_import_failed">आयात विफल रहा</string>
+
+    <!-- Notification Access -->
+    <string name="notification_access_required">सूचना एक्सेस आवश्यक है</string>
+    <string name="notification_access_required_desc">Dolby Atmos को बैकग्राउंड में चालू रखने और स्वतः प्रोफ़ाइल बदलने के लिए सूचना एक्सेस सक्षम करें।</string>
+    <string name="enable_notification_access">सूचना एक्सेस सक्षम करें</string>
+    <string name="enable_notification_access_desc">Dolby Atmos को बैकग्राउंड में चालू रखने और स्वतः प्रोफ़ाइल बदलने के लिए सूचना एक्सेस सक्षम करें।</string>
+    <string name="notification_access_permission_details">यह अनुमति Dolby Atmos को निम्नलिखित की सुविधा देती है:\n\n• बैकग्राउंड में लगातार चलना\n• ऑडियो प्रोफ़ाइल स्वतः बदलना\n• सक्रिय ऐप्स की निगरानी करना\n\nआपकी सूचनाएं पढ़ी या बदली नहीं जाएंगी।</string>
+    <string name="open_settings">सेटिंग्स खोलें</string>
+    <string name="cancel">रद्द करें</string>
+
+    <!--import export -->
+    <string name="import_export_presets">प्रीसेट आयात/निर्यात करें</string>
+    <string name="import_presets">प्रीसेट आयात करें</string>
+    <string name="import_presets_description">फ़ाइलों या क्लिपबोर्ड से प्रीसेट आयात करें</string>
+    <string name="import_single_file">एकल फ़ाइल</string>
+    <string name="import_batch">बैच</string>
+    <string name="import_from_clipboard">क्लिपबोर्ड से</string>
+    <string name="your_custom_presets">आपके कस्टम प्रीसेट</string>
+    <string name="processing">प्रोसेस हो रहा है...</string>
+    <string name="batch_export">बैच निर्यात</string>
+    <string name="batch_export_description">क्या सभी %1$s कस्टम प्रीसेट को एक ही फ़ाइल में निर्यात करें?</string>
+    <string name="export_all">सभी निर्यात करें</string>
+
+    <!-- Dolby mid enhancer -->
+    <string name="dolby_mid_enhancer">मिड एन्हांसर</string>
+    <string name="dolby_mid_level">मिड स्तर</string>
+    <string name="dolby_mid_enhancer_summary">अधिक स्पष्ट गायन और वाद्ययंत्रों के लिए मिड-फ़्रीक्वेंसी ध्वनियों को बढ़ाता है</string>
+
+    <!-- Per-device state memory -->
+    <string name="device_state_memory_title">प्रति-डिवाइस ऑडियो मेमोरी</string>
+    <string name="device_state_memory_summary">प्रत्येक ऑडियो डिवाइस (हेडफ़ोन, स्पीकर, ब्लूटूथ) के लिए Dolby सेटिंग्स याद रखें</string>
+    <string name="device_state_memory_conflict_toast">ऐप प्रोफ़ाइल अक्षम — प्रति-डिवाइस मेमोरी के साथ असंगत</string>
+    <string name="device_state_memory_conflict_summary">⚠ प्रति-डिवाइस मेमोरी सक्रिय होने पर अक्षम — परस्पर विरोध</string>
+    <string name="app_profile_conflict_toast">प्रति-डिवाइस मेमोरी अक्षम — ऐप प्रोफ़ाइल के साथ असंगत</string>
+    <string name="app_profile_conflict_summary">⚠ ऐप प्रोफ़ाइल सक्रिय होने पर अक्षम — परस्पर विरोध</string>
+    <string name="device_state_memory_section_title">ऑडियो डिवाइस मेमोरी</string>
+
+    <!-- AutoEQ Profile -->
+    <string name="dolby_autoeq_title">AutoEQ प्रोफ़ाइल लागू करें</string>
+    <string name="dolby_autoeq_applied">%1$s के लिए AutoEQ लागू किया गया</string>
+    <string name="dolby_autoeq_preset_name">AutoEQ: %1$s</string>
+    <string name="dolby_autoeq_search_hint">8,000+ प्रोफ़ाइल खोजें...</string>
+    <string name="dolby_autoeq_currently_applied">वर्तमान में लागू</string>
+    <string name="dolby_autoeq_clear">खोज साफ़ करें</string>
+    <string name="dolby_autoeq_search">खोजें</string>
+    <string name="dolby_autoeq_active">सक्रिय प्रोफ़ाइल</string>
+    <string name="dolby_autoeq_selected">चयनित प्रोफ़ाइल</string>
+
+    <!-- ViPER 3D Stereo -->
+    <string name="dolby_viper_surround">3D स्टीरियो</string>
+    <string name="dolby_viper_surround_summary">हेडफ़ोन और स्पीकर पर स्टीरियो साउंडस्टेज की चौड़ाई और गहराई को बढ़ाता है</string>
+    <string name="dolby_viper_surround_widening">स्टीरियो विस्तार</string>
+    <string name="dolby_viper_surround_depth">सराउंड गहराई</string>
+
+    <!-- Sound Engine Selector & Xiaomi Sound -->
+    <string name="sound_effects_title">ध्वनि प्रभाव</string>
+    <string name="sound_engine_dolby">Dolby Atmos</string>
+    <string name="sound_engine_xiaomi">Xiaomi Sound</string>
+    <string name="xiaomi_sound_on">Xiaomi Sound ऑडियो ट्यूनिंग चालू</string>
+    <string name="xiaomi_sound_off">Xiaomi Sound ऑडियो ट्यूनिंग बंद</string>
+    <string name="xiaomi_sound_settings_title">Xiaomi Sound</string>
+    <string name="xiaomi_sound_scenario">ऑडियो परिदृश्य</string>
+    <string name="xiaomi_sound_scenario_smart">स्मार्ट</string>
+    <string name="xiaomi_sound_scenario_music">संगीत</string>
+    <string name="xiaomi_sound_scenario_movie">मूवी</string>
+    <string name="xiaomi_sound_3d_surround">3D सराउंड</string>
+    <string name="xiaomi_sound_3d_surround_summary">Xiaomi MiSound DSP का उपयोग करके स्पैशियल साउंडस्टेज को बढ़ाता है</string>
+    <string name="xiaomi_sound_active_notice">Xiaomi Sound वर्तमान में सक्रिय है। होम टैब पर परिदृश्य और 3D सराउंड कॉन्फ़िगर करें, या Mi Sound के 10-बैंड EQ के लिए इक्वलाइज़र टैब खोलें। Dolby और ViPER DSP प्रभावों का उपयोग करने के लिए होम टैब पर Dolby Atmos पर वापस स्विच करें।</string>
+    <string name="xiaomi_sound_equalizer_title">Mi Sound इक्वलाइज़र</string>
+    <string name="xiaomi_sound_equalizer_summary">प्रत्येक परिदृश्य के लिए 10-बैंड Xiaomi Sound DSP इक्वलाइज़र</string>
+    <string name="xiaomi_sound_equalizer_open">इक्वलाइज़र (10 बैंड)</string>
+    <string name="xiaomi_sound_eq_drag_hint">गेन समायोजित करने के लिए नोड्स खींचें (±12 dB)</string>
+    <string name="xiaomi_sound_reset_all_message">यह सभी Xiaomi Sound परिदृश्यों और इक्वलाइज़र कर्व को डिफ़ॉल्ट पर रीसेट कर देगा।</string>
+    <string name="xiaomi_sound_disabled_advanced_summary">ViPER और Dolby DSP ट्यूनिंग को कस्टमाइज़ करने के लिए होम टैब पर Xiaomi Sound चालू करें, या Dolby Atmos पर स्विच करें।</string>
+
+    <!-- Material 3 Expressive UI Additions -->
+    <string name="dolby_autoeq_no_results">कोई मेल खाने वाली हेडफ़ोन प्रोफ़ाइल नहीं मिली</string>
+    <string name="dolby_autoeq_results_count">%1$d प्रोफ़ाइल</string>
+    <string name="dolby_output_speaker">स्पीकर</string>
+    <string name="dolby_output_headphones">हेडफ़ोन</string>
+    <string name="dolby_disabled_title">Dolby Atmos बंद है</string>
+    <string name="dolby_disabled_advanced_summary">ऑडियो ट्यूनिंग, वॉल्यूम लेवलर और स्पैशियल साउंड को कस्टमाइज़ करने के लिए Dolby Atmos चालू करें।</string>
+    <string name="dolby_enable_action">Dolby Atmos चालू करें</string>
+    <string name="dolby_surround_virtualizer">सराउंड वर्चुअलाइज़र</string>
+    <string name="dolby_back">वापस</string>
+    <string name="dolby_refresh">रीफ़्रेश करें</string>
+    <string name="dolby_close">बंद करें</string>
+    <string name="dolby_eq_view_curve">कर्व</string>
+    <string name="dolby_eq_view_sliders">स्लाइडर</string>
+    <string name="dolby_eq_readonly_title">फ़्रीक्वेंसी प्रतिक्रिया (केवल पढ़ने योग्य)</string>
+    <string name="dolby_eq_drag_hint">गेन समायोजित करने के लिए नोड्स खींचें (±15 dB)</string>
+    <string name="dolby_eq_readonly_hint">संपादित करने के लिए बैंड मोड बदलें या संगत प्रीसेट चुनें</string>
+    <string name="dolby_eq_switch_to_mode">%1$s पर स्विच करें</string>
+    <string name="dolby_eq_bands_count">%1$d बैंड</string>
+    <string name="app_profiles_filter_all">सभी (%1$d)</string>
+    <string name="app_profiles_filter_assigned">निर्धारित (%1$d)</string>
+    <string name="app_profiles_subtitle">प्रत्येक ऐप के लिए ऑडियो प्रोफ़ाइल स्वतः अनुकूलित करें</string>
+    <string name="import_export_subtitle">कस्टम EQ प्रीसेट का बैकअप लें, साझा करें या पुनर्स्थापित करें</string>
+    <string name="import_export_empty_title">अभी तक कोई कस्टम प्रीसेट नहीं है</string>
+    <string name="import_export_empty_desc">यहां प्रबंधित करने के लिए इक्वलाइज़र में एक EQ कर्व सहेजें या प्रीसेट फ़ाइल आयात करें।</string>
+</resources>

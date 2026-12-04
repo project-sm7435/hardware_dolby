@@ -250,4 +250,51 @@
     <string name="dolby_viper_surround_summary">Poszerza scenę stereo i głębię przestrzenną na słuchawkach oraz głośnikach</string>
     <string name="dolby_viper_surround_widening">Poszerzenie stereo</string>
     <string name="dolby_viper_surround_depth">Głębia przestrzenna</string>
+
+    <!-- Sound Engine Selector & Xiaomi Sound -->
+    <string name="sound_effects_title">Efekty dźwiękowe</string>
+    <string name="sound_engine_dolby">Dolby Atmos</string>
+    <string name="sound_engine_xiaomi">Xiaomi Sound</string>
+    <string name="xiaomi_sound_on">Strojenie dźwięku Xiaomi Sound włączone</string>
+    <string name="xiaomi_sound_off">Strojenie dźwięku Xiaomi Sound wyłączone</string>
+    <string name="xiaomi_sound_settings_title">Xiaomi Sound</string>
+    <string name="xiaomi_sound_scenario">Scenariusz dźwiękowy</string>
+    <string name="xiaomi_sound_scenario_smart">Inteligentny</string>
+    <string name="xiaomi_sound_scenario_music">Muzyka</string>
+    <string name="xiaomi_sound_scenario_movie">Film</string>
+    <string name="xiaomi_sound_3d_surround">Dźwięk przestrzenny 3D</string>
+    <string name="xiaomi_sound_3d_surround_summary">Poszerza przestrzenną scenę dźwiękową za pomocą Xiaomi MiSound DSP</string>
+    <string name="xiaomi_sound_active_notice">Xiaomi Sound jest obecnie aktywne. Skonfiguruj scenariusz i dźwięk przestrzenny 3D na karcie Strona główna lub otwórz kartę Korektor, aby użyć 10-pasmowego korektora Mi Sound. Przełącz z powrotem na Dolby Atmos na karcie Strona główna, aby korzystać z efektów Dolby i ViPER DSP.</string>
+    <string name="xiaomi_sound_equalizer_title">Korektor Mi Sound</string>
+    <string name="xiaomi_sound_equalizer_summary">10-pasmowy korektor DSP Xiaomi Sound dla każdego scenariusza</string>
+    <string name="xiaomi_sound_equalizer_open">Korektor (10 pasm)</string>
+    <string name="xiaomi_sound_eq_drag_hint">Przeciągnij punkty, aby dostosować wzmocnienie (±12 dB)</string>
+    <string name="xiaomi_sound_reset_all_message">Spowoduje to zresetowanie wszystkich scenariuszy i krzywych korektora Xiaomi Sound do wartości domyślnych.</string>
+    <string name="xiaomi_sound_disabled_advanced_summary">Włącz Xiaomi Sound na karcie Strona główna lub przełącz na Dolby Atmos, aby dostosować efekty ViPER i Dolby DSP.</string>
+
+    <!-- Material 3 Expressive UI Additions -->
+    <string name="dolby_autoeq_no_results">Nie znaleziono pasujących profili słuchawek</string>
+    <string name="dolby_autoeq_results_count">%1$d profili</string>
+    <string name="dolby_output_speaker">Głośnik</string>
+    <string name="dolby_output_headphones">Słuchawki</string>
+    <string name="dolby_disabled_title">Dolby Atmos jest wyłączone</string>
+    <string name="dolby_disabled_advanced_summary">Włącz Dolby Atmos, aby dostosować strojenie dźwięku, wyrównywanie głośności i dźwięk przestrzenny.</string>
+    <string name="dolby_enable_action">Włącz Dolby Atmos</string>
+    <string name="dolby_surround_virtualizer">Wirtualizacja dźwięku przestrzennego</string>
+    <string name="dolby_back">Wstecz</string>
+    <string name="dolby_refresh">Odśwież</string>
+    <string name="dolby_close">Zamknij</string>
+    <string name="dolby_eq_view_curve">Krzywa</string>
+    <string name="dolby_eq_view_sliders">Suwaki</string>
+    <string name="dolby_eq_readonly_title">Charakterystyka częstotliwościowa (Tylko do odczytu)</string>
+    <string name="dolby_eq_drag_hint">Przeciągnij punkty, aby dostosować wzmocnienie (±15 dB)</string>
+    <string name="dolby_eq_readonly_hint">Zmień tryb pasm lub wybierz zgodny preset, aby edytować</string>
+    <string name="dolby_eq_switch_to_mode">Przełącz na %1$s</string>
+    <string name="dolby_eq_bands_count">%1$d pasm</string>
+    <string name="app_profiles_filter_all">Wszystkie (%1$d)</string>
+    <string name="app_profiles_filter_assigned">Przypisane (%1$d)</string>
+    <string name="app_profiles_subtitle">Automatycznie dopasowuj profile dźwiękowe dla każdej aplikacji</string>
+    <string name="import_export_subtitle">Twórz kopie zapasowe, udostępniaj lub przywracaj własne presety korektora</string>
+    <string name="import_export_empty_title">Brak własnych presetów</string>
+    <string name="import_export_empty_desc">Zapisz krzywą korektora w zakładce Korektor lub zaimportuj plik presetu, aby zarządzać nim tutaj.</string>
 </resources>

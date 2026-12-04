@@ -1,0 +1,300 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2023-25 Paranoid Android
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+
+    <!-- Expressive UI -->
+    <string name="dolby_credits">شكر وتقدير</string>
+    <string name="dolby_more_options">المزيد من الخيارات</string>
+    <string name="dolby_save_preset">حفظ الإعداد المسبق</string>
+    <string name="dolby_equalizer_summary">شكّل صوتك ترددًا تلو الآخر</string>
+    <string name="dolby_advanced_summary">اضبط تفاصيل تجربة الاستماع بدقة</string>
+
+    <!-- Dolby Atmos -->
+    <string name="dolby_title">Dolby Atmos</string>
+    <string name="dolby_atmos_on">الصوت الغامر قيد التشغيل</string>
+    <string name="dolby_atmos_off">الصوت الغامر متوقف</string>
+    <string name="dolby_summary">استمتع بتجربة صوتية غامرة</string>
+    <string name="dolby_enable">Dolby Atmos</string>
+    <string name="dolby_profile_title">اختر ملفًا شخصيًا</string>
+    <string name="dolby_preset">معادل الصوت</string>
+    <string name="dolby_off">إيقاف</string>
+    <string name="dolby_on">تشغيل</string>
+    <string name="dolby_low">منخفض</string>
+    <string name="dolby_medium">متوسط</string>
+    <string name="dolby_high">مرتفع</string>
+    <string name="dolby_max">أقصى</string>
+    <string name="dolby_unknown">غير معروف</string>
+    <string name="dolby_on_with_profile">قيد التشغيل (%1$s)</string>
+    <string name="dolby_category_settings">ضبط الصوت</string>
+    <string name="dolby_category_adv_settings">الإعدادات المتقدمة</string>
+    <string name="dolby_adv_settings_footer">اختر ملفًا شخصيًا آخر لعرض الإعدادات المتقدمة.</string>
+    <string name="dolby_bass_enhancer">محسّن الجهير</string>
+    <string name="dolby_bass_level">مستوى الجهير</string>
+    <string name="dolby_bass_curve">منحنى الجهير</string>
+    <string name="dolby_bass_curve_balanced">جهير طبيعي</string>
+    <string name="dolby_bass_curve_sub_boost">جهير نقي</string>
+    <string name="dolby_bass_curve_punch">مضخم صوت</string>
+    <string name="dolby_bass_curve_dynamic">جهير ديناميكي</string>
+    <string name="dolby_bass_cutoff">تردد قطع الجهير</string>
+    <string name="dolby_speaker_correction">تحسين مكبر الصوت</string>
+    <string name="dolby_speaker_correction_strength">القوة</string>
+    <string name="dolby_speaker_correction_summary">يحسّن استجابة تردد مكبرات الصوت الصغيرة للحصول على صوت أوضح وأغنى</string>
+    <string name="dolby_viper_bass_summary">يعزز ترددات الجهير العميق مع أوضاع وتردد قطع قابلة للاختيار</string>
+    <string name="dolby_viper_bass_summary_natural">جهير طبيعي: دفء سلس للترددات المنخفضة دون طغيان على الترددات المتوسطة</string>
+    <string name="dolby_viper_bass_summary_pure">Pure Bass+: امتداد عميق للجهير متوافق الطور بضربة محكمة</string>
+    <string name="dolby_viper_bass_summary_subwoofer">مضخم صوت: هدير جهير عميق بأسلوب السينما مضبوط على تردد القطع</string>
+    <string name="dolby_dynamic_system_summary">يعزز قوة الجهير الديناميكي وامتلاء التوافقيات المنخفضة</string>
+    <string name="dolby_viper_clarity_summary">يستعيد تفاصيل الترددات العالية ونقاء الأصوات البشرية</string>
+    <string name="dolby_viper_clarity_summary_natural">طبيعي: تحديد توافقي لطيف للترددات العالية لتفاصيل نقية</string>
+    <string name="dolby_viper_clarity_summary_ozone">OZone+: رفع مشرق ومنعش للترددات العالية مع لمعان توافقي موسع</string>
+    <string name="dolby_viper_clarity_summary_xhifi">XHiFi: يستعيد التفاصيل المضغوطة في الترددات العالية بنقاء احترافي</string>
+    <string name="dolby_viper_bass">ViPER Bass</string>
+    <string name="dolby_viper_bass_mode">وضع الجهير</string>
+    <string name="dolby_viper_bass_frequency">تردد الجهير</string>
+    <string name="dolby_viper_bass_gain">كسب الجهير</string>
+    <string name="dolby_bass_mode_natural">جهير طبيعي</string>
+    <string name="dolby_bass_mode_pure">Pure Bass+</string>
+    <string name="dolby_bass_mode_subwoofer">مضخم صوت</string>
+    <string name="dolby_dynamic_system">النظام الديناميكي</string>
+    <string name="dolby_dynamic_bass_strength">قوة الجهير الديناميكي</string>
+    <string name="dolby_viper_clarity">ViPER Clarity</string>
+    <string name="dolby_viper_clarity_gain">كسب الوضوح</string>
+    <string name="dolby_clarity_mode">وضع الوضوح</string>
+    <string name="dolby_clarity_natural">طبيعي</string>
+    <string name="dolby_clarity_ozone">OZone+</string>
+    <string name="dolby_clarity_xhifi">XHiFi</string>
+    <string name="dolby_treble_enhancer">محسّن الترددات العالية</string>
+    <string name="dolby_treble_level">مستوى الترددات العالية</string>
+    <string name="dolby_dialogue_enhancer">محسّن الحوار</string>
+    <string name="dolby_spk_virtualizer">محاكي الصوت المحيطي لمكبر الصوت</string>
+    <string name="dolby_hp_virtualizer">محاكي الصوت المحيطي لسماعات الرأس</string>
+    <string name="dolby_volume_leveler">موازن مستوى الصوت</string>
+    <string name="dolby_bass_enhancer_summary">يعزز الأصوات منخفضة التردد لجهير أعمق</string>  
+    <string name="dolby_treble_enhancer_summary">يعزز الأصوات عالية التردد لوضوح أكبر</string>
+    <string name="dolby_dialogue_enhancer_summary">يحسّن وضوح الأصوات والكلام</string>  
+    <string name="dolby_spk_virtualizer_summary">ينشئ صوتًا محيطيًا افتراضيًا عبر مكبرات الصوت</string>  
+    <string name="dolby_hp_virtualizer_summary">ينشئ صوتًا محيطيًا افتراضيًا عبر سماعات الرأس</string>  
+    <string name="dolby_volume_leveler_summary">يوازن مستوى الصوت لتجربة استماع متسقة</string>  
+    <string name="dolby_connect_headphones">قم بتوصيل سماعات الرأس</string>
+    <string name="dolby_reset_all">إعادة تعيين الملفات الشخصية</string>
+    <string name="dolby_reset_all_message">سيؤدي هذا إلى إعادة تعيين جميع الملفات الشخصية إلى الإعدادات الافتراضية.</string>
+    <string name="dolby_reset_all_toast">تمت إعادة تعيين جميع الملفات الشخصية بنجاح</string>
+    <string name="dolby_hp_virtualizer_dolby_strength">قوة محاكي الصوت المحيطي</string>
+    <string name="dolby_dialogue_enhancer_dolby_strength">قوة محسّن الحوار</string>
+    <string name="dolby_notification_listener_label">خدمة Dolby Atmos</string>
+    <string name="loading">جارٍ التحميل...</string>
+
+    <!-- Dolby profiles -->
+    <string name="dolby_profile_dynamic">ديناميكي</string>
+    <string name="dolby_profile_dynamic_summary">يتكيف تلقائيًا مع الصوت الخاص بك</string>
+    <string name="dolby_profile_video">فيلم/فيديو</string>
+    <string name="dolby_profile_music">موسيقى</string>
+    <string name="dolby_profile_game">ألعاب</string>
+    <string name="dolby_profile_work">عمل</string>
+    <string name="dolby_profile_casual">عادي</string>
+    <string name="dolby_profile_mood">مزاجي</string>
+
+    <!-- Dolby equalizer presets -->
+    <string name="dolby_preset_default">مسطح (إيقاف)</string>
+    <string name="dolby_preset_rock">روك</string>
+    <string name="dolby_preset_jazz">جاز</string>
+    <string name="dolby_preset_pop">بوب</string>
+    <string name="dolby_preset_classical">كلاسيكي</string>
+    <string name="dolby_preset_hiphop">هيب هوب</string>
+    <string name="dolby_preset_blues">بلوز</string>
+    <string name="dolby_preset_electronic">إلكتروني</string>
+    <string name="dolby_preset_country">كانتري</string>
+    <string name="dolby_preset_dance">دانس</string>
+    <string name="dolby_preset_metal">ميتال</string>
+    <string name="dolby_preset_acoustic">أكوستيك</string>
+    <string name="dolby_preset_bass">تعزيز الجهير</string>
+    <string name="dolby_preset_beats">إيقاعات</string>
+    <string name="dolby_preset_clear">نقي للغاية</string>
+    <string name="dolby_preset_deep">عميق</string>
+    <string name="dolby_preset_dubstep">دبستيب</string>
+    <string name="dolby_preset_hardstyle">هاردستايل</string>
+    <string name="dolby_preset_movie">فيلم</string>
+    <string name="dolby_preset_rb">R&amp;B</string>
+    <string name="dolby_preset_vocal">تعزيز الصوت البشري</string>
+    <string name="dolby_preset_custom">مخصص</string>
+    <string name="equalizer">المعادل</string>
+    <string name="advanced">متقدم</string>
+    <string name="home">الرئيسية</string>
+
+    <!-- Dolby equalizer UI -->
+    <string name="dolby_geq_slider_label_gain">الكسب</string>
+    <string name="dolby_geq_preset">إعداد مسبق</string>
+    <string name="dolby_geq_preset_name">اسم الإعداد المسبق</string>
+    <string name="dolby_geq_new_preset">إعداد مسبق جديد</string>
+    <string name="dolby_geq_rename_preset">إعادة تسمية الإعداد المسبق</string>
+    <string name="dolby_geq_delete_preset">حذف الإعداد المسبق</string>
+    <string name="dolby_geq_delete_preset_prompt">هل تريد حذف هذا الإعداد المسبق؟</string>
+    <string name="dolby_geq_reset_gains">إعادة تعيين الكسب</string>
+    <string name="dolby_geq_reset_gains_prompt">هل تريد إعادة تعيين هذا الإعداد المسبق إلى الافتراضي؟</string>
+    <string name="dolby_geq_preset_name_exists">اسم الإعداد المسبق موجود بالفعل!</string>
+    <string name="dolby_geq_preset_name_too_long">اسم الإعداد المسبق طويل جدًا!</string>
+    <string name="band_mode_mismatch">عدم تطابق وضع النطاقات</string>
+    <string name="frequency_response">استجابة التردد</string>
+    <string name="locked">مقفل</string>
+    <string name="band_configuration">تكوين النطاقات</string>
+    <string name="choose_equalizer_precision">اختر دقة المعادل: المزيد من النطاقات = تحكم أدق</string>
+    <string name="band_tuner">موالف النطاقات</string>
+    <string name="band_tuner_desc">تنقّل بين النطاقات واضبط الكسب بدقة 0.1 ديسيبل</string>
+    <string name="band_tuner_position">النطاق %1$d من %2$d</string>
+    <string name="band_tuner_label">النطاق %1$d · %2$s</string>
+    <string name="band_tuner_previous">النطاق السابق</string>
+    <string name="band_tuner_next">النطاق التالي</string>
+    <string name="band_tuner_decrement">−0.1 dB</string>
+    <string name="band_tuner_reset">0 dB</string>
+    <string name="band_tuner_increment">+0.1 dB</string>
+
+    <!-- Dolby intelligent EQ -->
+    <string name="dolby_ieq">المعادل الذكي</string>
+    <string name="dolby_balanced">متوازن</string>
+    <string name="dolby_warm">دافئ</string>
+    <string name="dolby_detailed">مفصّل</string>
+    <string name="dolby_ieq_off_summary">استخدام الملف الحالي بدون المعادل الذكي.</string>
+    <string name="dolby_ieq_detailed_summary">إبراز التفاصيل الدقيقة والوضوح.</string>
+    <string name="dolby_ieq_balanced_summary">الحفاظ على توازن الترددات المنخفضة والمتوسطة والعالية.</string>
+    <string name="dolby_ieq_warm_summary">منح الصوت طابعًا أكثر نعومة ودفئًا.</string>
+
+    <!-- Per-App Audio Profiles -->
+    <string name="app_profiles_title">ملفات الصوت لكل تطبيق</string>
+    <string name="app_profiles_desc">تعيين ملفات صوتية مختلفة لكل تطبيق لتحسين الصوت حسب نوع المحتوى</string>
+    <string name="app_profiles_search_hint">البحث في التطبيقات...</string>
+    <string name="app_profiles_no_apps">لم يتم العثور على تطبيقات</string>
+    <string name="app_profiles_loading">جارٍ تحميل التطبيقات...</string>
+    <string name="app_profiles_clear_all">مسح جميع ملفات التطبيقات</string>
+    <string name="app_profiles_clear_all_message">سيؤدي هذا إلى إزالة جميع تعيينات الملفات الشخصية للتطبيقات، وستستخدم التطبيقات الملف الافتراضي.</string>
+    <string name="app_profiles_manage">إدارة ملفات التطبيقات</string>
+    <string name="app_profiles_default">افتراضي</string>
+    <string name="app_profiles_assigned">المعيّن: %1$s</string>
+    <string name="app_profiles_headphone_only">وضع السماعات/البلوتوث فقط</string>
+    <string name="app_profiles_headphone_only_description">تبديل الملفات فقط عند توصيل سماعات الأذن أو أجهزة صوت البلوتوث</string>
+    <string name="app_profiles_permission_required">الإذن مطلوب</string>
+    <string name="app_profiles_permission_required_details">لتبديل الملفات تلقائيًا حسب التطبيق النشط، يرجى منح إذن الوصول إلى الاستخدام في الشاشة التالية.</string>
+    <string name="app_profiles_grant_permission">منح الإذن</string>
+    <string name="app_profiles_search_placeholder">البحث في التطبيقات...</string>
+    <string name="app_profiles_no_apps_found">لم يتم العثور على تطبيقات</string>
+    <string name="app_profiles_retry">إعادة المحاولة</string>
+    <string name="app_profiles_change">تغيير</string>
+    <string name="app_profiles_auto_switch">تبديل الملفات تلقائيًا</string>
+    <string name="app_profiles_show_toasts">إظهار الإشعارات المنبثقة</string>
+
+    <!-- Preset Import/Export -->
+    <string name="preset_import_export">استيراد/تصدير الإعدادات المسبقة</string>
+    <string name="preset_export_single">تصدير الإعداد المسبق</string>
+    <string name="preset_import_single">استيراد إعداد مسبق</string>
+    <string name="preset_export_batch">تصدير جميع الإعدادات المسبقة</string>
+    <string name="preset_import_batch">استيراد عدة إعدادات مسبقة</string>
+    <string name="preset_copy_clipboard">نسخ إلى الحافظة</string>
+    <string name="preset_paste_clipboard">لصق من الحافظة</string>
+    <string name="preset_share">مشاركة الإعداد المسبق</string>
+    <string name="preset_export_success">تم تصدير الإعداد المسبق بنجاح</string>
+    <string name="preset_import_success">تم استيراد الإعداد المسبق بنجاح</string>
+    <string name="preset_export_failed">فشل التصدير</string>
+    <string name="preset_import_failed">فشل الاستيراد</string>
+
+    <!-- Notification Access -->
+    <string name="notification_access_required">مطلوب الوصول إلى الإشعارات</string>
+    <string name="notification_access_required_desc">فعّل الوصول إلى الإشعارات لإبقاء Dolby Atmos يعمل في الخلفية والسماح بالتبديل التلقائي للملفات.</string>
+    <string name="enable_notification_access">تفعيل الوصول إلى الإشعارات</string>
+    <string name="enable_notification_access_desc">فعّل الوصول إلى الإشعارات لإبقاء Dolby Atmos يعمل في الخلفية والسماح بالتبديل التلقائي للملفات.</string>
+    <string name="notification_access_permission_details">يسمح هذا الإذن لـ Dolby Atmos بما يلي:\n\n• العمل باستمرار في الخلفية\n• تبديل ملفات الصوت تلقائيًا\n• مراقبة التطبيقات النشطة في المقدمة\n\nلن تتم قراءة إشعاراتك أو تعديلها.</string>
+    <string name="open_settings">فتح الإعدادات</string>
+    <string name="cancel">إلغاء</string>
+
+    <!--import export -->
+    <string name="import_export_presets">استيراد/تصدير الإعدادات المسبقة</string>
+    <string name="import_presets">استيراد الإعدادات المسبقة</string>
+    <string name="import_presets_description">استيراد الإعدادات المسبقة من الملفات أو الحافظة</string>
+    <string name="import_single_file">ملف واحد</string>
+    <string name="import_batch">دفعة</string>
+    <string name="import_from_clipboard">من الحافظة</string>
+    <string name="your_custom_presets">إعداداتك المسبقة المخصصة</string>
+    <string name="processing">جارٍ المعالجة...</string>
+    <string name="batch_export">تصدير جماعي</string>
+    <string name="batch_export_description">تصدير جميع الإعدادات المسبقة المخصصة (%1$s) إلى ملف واحد؟</string>
+    <string name="export_all">تصدير الكل</string>
+
+    <!-- Dolby mid enhancer -->
+    <string name="dolby_mid_enhancer">محسّن الترددات المتوسطة</string>
+    <string name="dolby_mid_level">مستوى الترددات المتوسطة</string>
+    <string name="dolby_mid_enhancer_summary">يعزز الترددات المتوسطة لوضوح أكبر للأصوات والآلات الموسيقية</string>
+
+    <!-- Per-device state memory -->
+    <string name="device_state_memory_title">ذاكرة الصوت لكل جهاز</string>
+    <string name="device_state_memory_summary">تذكّر إعدادات Dolby لكل جهاز صوتي (سماعات الرأس، مكبرات الصوت، البلوتوث)</string>
+    <string name="device_state_memory_conflict_toast">تم تعطيل ملفات التطبيقات — غير متوافقة مع ذاكرة الأجهزة</string>
+    <string name="device_state_memory_conflict_summary">⚠ معطّل أثناء تنشيط ذاكرة الأجهزة — يوجد تعارض</string>
+    <string name="app_profile_conflict_toast">تم تعطيل ذاكرة الأجهزة — غير متوافقة مع ملفات التطبيقات</string>
+    <string name="app_profile_conflict_summary">⚠ معطّل أثناء تنشيط ملفات التطبيقات — يوجد تعارض</string>
+    <string name="device_state_memory_section_title">ذاكرة أجهزة الصوت</string>
+
+    <!-- AutoEQ Profile -->
+    <string name="dolby_autoeq_title">تطبيق ملف AutoEQ</string>
+    <string name="dolby_autoeq_applied">تم تطبيق AutoEQ لـ %1$s</string>
+    <string name="dolby_autoeq_preset_name">AutoEQ: %1$s</string>
+    <string name="dolby_autoeq_search_hint">ابحث في أكثر من 8,000 ملف...</string>
+    <string name="dolby_autoeq_currently_applied">مطبّق حاليًا</string>
+    <string name="dolby_autoeq_clear">مسح البحث</string>
+    <string name="dolby_autoeq_search">بحث</string>
+    <string name="dolby_autoeq_active">الملف النشط</string>
+    <string name="dolby_autoeq_selected">الملف المحدد</string>
+
+    <!-- ViPER 3D Stereo -->
+    <string name="dolby_viper_surround">ستيريو ثلاثي الأبعاد</string>
+    <string name="dolby_viper_surround_summary">يوسّع عرض المسرح الصوتي والعمق المكاني على السماعات ومكبرات الصوت</string>
+    <string name="dolby_viper_surround_widening">توسيع الستيريو</string>
+    <string name="dolby_viper_surround_depth">عمق الصوت المحيطي</string>
+
+    <!-- Sound Engine Selector & Xiaomi Sound -->
+    <string name="sound_effects_title">المؤثرات الصوتية</string>
+    <string name="sound_engine_dolby">Dolby Atmos</string>
+    <string name="sound_engine_xiaomi">Xiaomi Sound</string>
+    <string name="xiaomi_sound_on">ضبط صوت Xiaomi Sound قيد التشغيل</string>
+    <string name="xiaomi_sound_off">ضبط صوت Xiaomi Sound متوقف</string>
+    <string name="xiaomi_sound_settings_title">Xiaomi Sound</string>
+    <string name="xiaomi_sound_scenario">سيناريو الصوت</string>
+    <string name="xiaomi_sound_scenario_smart">ذكي</string>
+    <string name="xiaomi_sound_scenario_music">موسيقى</string>
+    <string name="xiaomi_sound_scenario_movie">فيلم</string>
+    <string name="xiaomi_sound_3d_surround">صوت محيطي ثلاثي الأبعاد</string>
+    <string name="xiaomi_sound_3d_surround_summary">يوسّع المسرح الصوتي المكاني باستخدام Xiaomi MiSound DSP</string>
+    <string name="xiaomi_sound_active_notice">Xiaomi Sound نشط حاليًا. اضبط السيناريو والصوت المحيطي ثلاثي الأبعاد في تبويب الرئيسية، أو افتح تبويب المعادل لاستخدام معادل Mi Sound ذي 10 نطاقات. ارجع إلى Dolby Atmos في تبويب الرئيسية لاستخدام مؤثرات Dolby وViPER DSP.</string>
+    <string name="xiaomi_sound_equalizer_title">معادل Mi Sound</string>
+    <string name="xiaomi_sound_equalizer_summary">معادل Xiaomi Sound DSP بـ 10 نطاقات لكل سيناريو</string>
+    <string name="xiaomi_sound_equalizer_open">المعادل (10 نطاقات)</string>
+    <string name="xiaomi_sound_eq_drag_hint">اسحب النقاط لتشكيل الكسب (±12 dB)</string>
+    <string name="xiaomi_sound_reset_all_message">سيؤدي هذا إلى إعادة تعيين جميع سيناريوهات ومنحنيات معادل Xiaomi Sound إلى الافتراضي.</string>
+    <string name="xiaomi_sound_disabled_advanced_summary">فعّل Xiaomi Sound في تبويب الرئيسية، أو انتقل إلى Dolby Atmos لتخصيص مؤثرات ViPER وDolby DSP.</string>
+
+    <!-- Material 3 Expressive UI Additions -->
+    <string name="dolby_autoeq_no_results">لم يتم العثور على ملفات سماعات مطابقة</string>
+    <string name="dolby_autoeq_results_count">%1$d ملف</string>
+    <string name="dolby_output_speaker">مكبر الصوت</string>
+    <string name="dolby_output_headphones">سماعات الرأس</string>
+    <string name="dolby_disabled_title">Dolby Atmos متوقف</string>
+    <string name="dolby_disabled_advanced_summary">شغّل Dolby Atmos لتخصيص ضبط الصوت وموازن مستوى الصوت والصوت المكاني.</string>
+    <string name="dolby_enable_action">تشغيل Dolby Atmos</string>
+    <string name="dolby_surround_virtualizer">محاكي الصوت المحيطي</string>
+    <string name="dolby_back">رجوع</string>
+    <string name="dolby_refresh">تحديث</string>
+    <string name="dolby_close">إغلاق</string>
+    <string name="dolby_eq_view_curve">منحنى</string>
+    <string name="dolby_eq_view_sliders">أشرطة تمرير</string>
+    <string name="dolby_eq_readonly_title">استجابة التردد (للقراءة فقط)</string>
+    <string name="dolby_eq_drag_hint">اسحب النقاط لتشكيل الكسب (±15 dB)</string>
+    <string name="dolby_eq_readonly_hint">بدّل وضع النطاقات أو اختر إعدادًا مسبقًا متوافقًا للتعديل</string>
+    <string name="dolby_eq_switch_to_mode">التبديل إلى %1$s</string>
+    <string name="dolby_eq_bands_count">%1$d نطاقات</string>
+    <string name="app_profiles_filter_all">الكل (%1$d)</string>
+    <string name="app_profiles_filter_assigned">المعيّنة (%1$d)</string>
+    <string name="app_profiles_subtitle">تخصيص ملفات الصوت تلقائيًا لكل تطبيق</string>
+    <string name="import_export_subtitle">نسخ احتياطي أو مشاركة أو استعادة إعدادات المعادل المخصصة</string>
+    <string name="import_export_empty_title">لا توجد إعدادات مسبقة مخصصة بعد</string>
+    <string name="import_export_empty_desc">احفظ منحنى في المعادل أو استورد ملف إعداد مسبق لإدارته هنا.</string>
+</resources>

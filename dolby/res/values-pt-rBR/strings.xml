@@ -250,4 +250,51 @@
     <string name="dolby_viper_surround_summary">Expande a largura do palco estéreo e a profundidade espacial em fones e alto-falantes</string>
     <string name="dolby_viper_surround_widening">Ampliação estéreo</string>
     <string name="dolby_viper_surround_depth">Profundidade surround</string>
+
+    <!-- Sound Engine Selector & Xiaomi Sound -->
+    <string name="sound_effects_title">Efeitos sonoros</string>
+    <string name="sound_engine_dolby">Dolby Atmos</string>
+    <string name="sound_engine_xiaomi">Xiaomi Sound</string>
+    <string name="xiaomi_sound_on">Ajuste de áudio Xiaomi Sound ligado</string>
+    <string name="xiaomi_sound_off">Ajuste de áudio Xiaomi Sound desligado</string>
+    <string name="xiaomi_sound_settings_title">Xiaomi Sound</string>
+    <string name="xiaomi_sound_scenario">Cenário de áudio</string>
+    <string name="xiaomi_sound_scenario_smart">Inteligente</string>
+    <string name="xiaomi_sound_scenario_music">Música</string>
+    <string name="xiaomi_sound_scenario_movie">Filme</string>
+    <string name="xiaomi_sound_3d_surround">Surround 3D</string>
+    <string name="xiaomi_sound_3d_surround_summary">Expande o palco sonoro espacial usando o Xiaomi MiSound DSP</string>
+    <string name="xiaomi_sound_active_notice">O Xiaomi Sound está ativo no momento. Configure o cenário e o surround 3D na aba Início, ou abra a aba Equalizador para o EQ de 10 bandas do Mi Sound. Volte para o Dolby Atmos na aba Início para usar os efeitos Dolby e ViPER DSP.</string>
+    <string name="xiaomi_sound_equalizer_title">Equalizador Mi Sound</string>
+    <string name="xiaomi_sound_equalizer_summary">Equalizador DSP Xiaomi Sound de 10 bandas por cenário</string>
+    <string name="xiaomi_sound_equalizer_open">Equalizador (10 bandas)</string>
+    <string name="xiaomi_sound_eq_drag_hint">Arraste os pontos para ajustar o ganho (±12 dB)</string>
+    <string name="xiaomi_sound_reset_all_message">Isso redefinirá todos os cenários e curvas do equalizador do Xiaomi Sound para os padrões.</string>
+    <string name="xiaomi_sound_disabled_advanced_summary">Ligue o Xiaomi Sound na aba Início ou mude para o Dolby Atmos para personalizar os ajustes de ViPER e Dolby DSP.</string>
+
+    <!-- Material 3 Expressive UI Additions -->
+    <string name="dolby_autoeq_no_results">Nenhum perfil de fone de ouvido correspondente encontrado</string>
+    <string name="dolby_autoeq_results_count">%1$d perfis</string>
+    <string name="dolby_output_speaker">Alto-falante</string>
+    <string name="dolby_output_headphones">Fones de ouvido</string>
+    <string name="dolby_disabled_title">O Dolby Atmos está desligado</string>
+    <string name="dolby_disabled_advanced_summary">Ligue o Dolby Atmos para personalizar o ajuste de áudio, o nivelador de volume e o som espacial.</string>
+    <string name="dolby_enable_action">Ligar Dolby Atmos</string>
+    <string name="dolby_surround_virtualizer">Virtualizador surround</string>
+    <string name="dolby_back">Voltar</string>
+    <string name="dolby_refresh">Atualizar</string>
+    <string name="dolby_close">Fechar</string>
+    <string name="dolby_eq_view_curve">Curva</string>
+    <string name="dolby_eq_view_sliders">Controles</string>
+    <string name="dolby_eq_readonly_title">Resposta de frequência (Somente leitura)</string>
+    <string name="dolby_eq_drag_hint">Arraste os pontos para ajustar o ganho (±15 dB)</string>
+    <string name="dolby_eq_readonly_hint">Altere o modo de bandas ou escolha uma predefinição compatível para editar</string>
+    <string name="dolby_eq_switch_to_mode">Mudar para %1$s</string>
+    <string name="dolby_eq_bands_count">%1$d bandas</string>
+    <string name="app_profiles_filter_all">Todos (%1$d)</string>
+    <string name="app_profiles_filter_assigned">Atribuídos (%1$d)</string>
+    <string name="app_profiles_subtitle">Adapte perfis de áudio automaticamente para cada aplicativo</string>
+    <string name="import_export_subtitle">Faça backup, compartilhe ou restaure predefinições personalizadas de EQ</string>
+    <string name="import_export_empty_title">Nenhuma predefinição personalizada ainda</string>
+    <string name="import_export_empty_desc">Salve uma curva no Equalizador ou importe um arquivo de predefinição para gerenciá-lo aqui.</string>
 </resources>

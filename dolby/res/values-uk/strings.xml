@@ -1,0 +1,300 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2023-25 Paranoid Android
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+
+    <!-- Expressive UI -->
+    <string name="dolby_credits">Подяки</string>
+    <string name="dolby_more_options">Більше опцій</string>
+    <string name="dolby_save_preset">Зберегти пресет</string>
+    <string name="dolby_equalizer_summary">Формуйте звук частота за частотою</string>
+    <string name="dolby_advanced_summary">Точно налаштуйте деталі свого прослуховування</string>
+
+    <!-- Dolby Atmos -->
+    <string name="dolby_title">Dolby Atmos</string>
+    <string name="dolby_atmos_on">Імерсивний звук увімкнено</string>
+    <string name="dolby_atmos_off">Імерсивний звук вимкнено</string>
+    <string name="dolby_summary">Відчуйте імерсивне звучання</string>
+    <string name="dolby_enable">Dolby Atmos</string>
+    <string name="dolby_profile_title">Виберіть профіль</string>
+    <string name="dolby_preset">Еквалайзер</string>
+    <string name="dolby_off">Вимк.</string>
+    <string name="dolby_on">Увімк.</string>
+    <string name="dolby_low">Низький</string>
+    <string name="dolby_medium">Середній</string>
+    <string name="dolby_high">Високий</string>
+    <string name="dolby_max">Макс.</string>
+    <string name="dolby_unknown">Невідомо</string>
+    <string name="dolby_on_with_profile">Увімкнено (%1$s)</string>
+    <string name="dolby_category_settings">Налаштування звуку</string>
+    <string name="dolby_category_adv_settings">Розширені налаштування</string>
+    <string name="dolby_adv_settings_footer">Виберіть інший профіль, щоб показати розширені налаштування.</string>
+    <string name="dolby_bass_enhancer">Підсилювач басів</string>
+    <string name="dolby_bass_level">Рівень басів</string>
+    <string name="dolby_bass_curve">Крива басів</string>
+    <string name="dolby_bass_curve_balanced">Природний бас</string>
+    <string name="dolby_bass_curve_sub_boost">Чистий бас</string>
+    <string name="dolby_bass_curve_punch">Сабвуфер</string>
+    <string name="dolby_bass_curve_dynamic">Динамічний бас</string>
+    <string name="dolby_bass_cutoff">Частота зрізу басів</string>
+    <string name="dolby_speaker_correction">Оптимізація динаміків</string>
+    <string name="dolby_speaker_correction_strength">Сила</string>
+    <string name="dolby_speaker_correction_summary">Оптимізує АЧХ невеликих динаміків для чистішого й насиченішого звуку</string>
+    <string name="dolby_viper_bass_summary">Підсилює глибокі суббаси з вибором режимів і частоти зрізу</string>
+    <string name="dolby_viper_bass_summary_natural">Природний бас: м\'яка теплота низьких частот без заглушення середніх</string>
+    <string name="dolby_viper_bass_summary_pure">Pure Bass+: фазово узгоджений глибокий суббас із чітким ударом</string>
+    <string name="dolby_viper_bass_summary_subwoofer">Сабвуфер: потужний кінотеатральний гул суббасів на обраній частоті зрізу</string>
+    <string name="dolby_dynamic_system_summary">Підсилює динамічний удар басів і гармонічну повноту низьких частот</string>
+    <string name="dolby_viper_clarity_summary">Відновлює деталізацію високих частот і чіткість вокалу</string>
+    <string name="dolby_viper_clarity_summary_natural">Природний: делікатне гармонічне підкреслення високих частот для чистої деталізації</string>
+    <string name="dolby_viper_clarity_summary_ozone">OZone+: яскраві, повітряні високі частоти з розширеним блиском обертонів</string>
+    <string name="dolby_viper_clarity_summary_xhifi">XHiFi: відновлює стиснуті високочастотні перехідні процеси та студійну чіткість</string>
+    <string name="dolby_viper_bass">ViPER Bass</string>
+    <string name="dolby_viper_bass_mode">Режим басів</string>
+    <string name="dolby_viper_bass_frequency">Частота басів</string>
+    <string name="dolby_viper_bass_gain">Підсилення басів</string>
+    <string name="dolby_bass_mode_natural">Природний бас</string>
+    <string name="dolby_bass_mode_pure">Pure Bass+</string>
+    <string name="dolby_bass_mode_subwoofer">Сабвуфер</string>
+    <string name="dolby_dynamic_system">Динамічна система</string>
+    <string name="dolby_dynamic_bass_strength">Сила динамічного басу</string>
+    <string name="dolby_viper_clarity">ViPER Clarity</string>
+    <string name="dolby_viper_clarity_gain">Підсилення чіткості</string>
+    <string name="dolby_clarity_mode">Режим чіткості</string>
+    <string name="dolby_clarity_natural">Природний</string>
+    <string name="dolby_clarity_ozone">OZone+</string>
+    <string name="dolby_clarity_xhifi">XHiFi</string>
+    <string name="dolby_treble_enhancer">Підсилювач високих частот</string>
+    <string name="dolby_treble_level">Рівень високих частот</string>
+    <string name="dolby_dialogue_enhancer">Підсилювач діалогів</string>
+    <string name="dolby_spk_virtualizer">Віртуалізатор об\'ємного звуку (динаміки)</string>
+    <string name="dolby_hp_virtualizer">Віртуалізатор об\'ємного звуку (навушники)</string>
+    <string name="dolby_volume_leveler">Вирівнювання гучності</string>
+    <string name="dolby_bass_enhancer_summary">Підсилює низькі частоти для глибшого басу</string>  
+    <string name="dolby_treble_enhancer_summary">Підсилює високі частоти для чистішого звучання</string>
+    <string name="dolby_dialogue_enhancer_summary">Покращує розбірливість голосів і мовлення</string>  
+    <string name="dolby_spk_virtualizer_summary">Створює віртуальний об\'ємний звук на динаміках</string>  
+    <string name="dolby_hp_virtualizer_summary">Створює віртуальний об\'ємний звук у навушниках</string>  
+    <string name="dolby_volume_leveler_summary">Балансує гучність для стабільного прослуховування</string>  
+    <string name="dolby_connect_headphones">Підключіть навушники</string>
+    <string name="dolby_reset_all">Скинути профілі</string>
+    <string name="dolby_reset_all_message">Усі профілі буде скинуто до заводських налаштувань.</string>
+    <string name="dolby_reset_all_toast">Усі профілі успішно скинуто</string>
+    <string name="dolby_hp_virtualizer_dolby_strength">Сила віртуалізатора об\'ємного звуку</string>
+    <string name="dolby_dialogue_enhancer_dolby_strength">Сила підсилювача діалогів</string>
+    <string name="dolby_notification_listener_label">Служба Dolby Atmos</string>
+    <string name="loading">Завантаження...</string>
+
+    <!-- Dolby profiles -->
+    <string name="dolby_profile_dynamic">Динамічний</string>
+    <string name="dolby_profile_dynamic_summary">Автоматично адаптується до вашого аудіо</string>
+    <string name="dolby_profile_video">Фільм/Відео</string>
+    <string name="dolby_profile_music">Музика</string>
+    <string name="dolby_profile_game">Ігри</string>
+    <string name="dolby_profile_work">Робота</string>
+    <string name="dolby_profile_casual">Повсякденний</string>
+    <string name="dolby_profile_mood">Настрій</string>
+
+    <!-- Dolby equalizer presets -->
+    <string name="dolby_preset_default">Рівний (вимк.)</string>
+    <string name="dolby_preset_rock">Рок</string>
+    <string name="dolby_preset_jazz">Джаз</string>
+    <string name="dolby_preset_pop">Поп</string>
+    <string name="dolby_preset_classical">Класика</string>
+    <string name="dolby_preset_hiphop">Хіп-хоп</string>
+    <string name="dolby_preset_blues">Блюз</string>
+    <string name="dolby_preset_electronic">Електроніка</string>
+    <string name="dolby_preset_country">Кантрі</string>
+    <string name="dolby_preset_dance">Танцювальна</string>
+    <string name="dolby_preset_metal">Метал</string>
+    <string name="dolby_preset_acoustic">Акустика</string>
+    <string name="dolby_preset_bass">Підсилення басів</string>
+    <string name="dolby_preset_beats">Біти</string>
+    <string name="dolby_preset_clear">Кришталево чистий</string>
+    <string name="dolby_preset_deep">Глибокий</string>
+    <string name="dolby_preset_dubstep">Дабстеп</string>
+    <string name="dolby_preset_hardstyle">Хардстайл</string>
+    <string name="dolby_preset_movie">Кіно</string>
+    <string name="dolby_preset_rb">R&amp;B</string>
+    <string name="dolby_preset_vocal">Підсилення вокалу</string>
+    <string name="dolby_preset_custom">Власний</string>
+    <string name="equalizer">Еквалайзер</string>
+    <string name="advanced">Розширені</string>
+    <string name="home">Головна</string>
+
+    <!-- Dolby equalizer UI -->
+    <string name="dolby_geq_slider_label_gain">Підсилення</string>
+    <string name="dolby_geq_preset">Пресет</string>
+    <string name="dolby_geq_preset_name">Назва пресету</string>
+    <string name="dolby_geq_new_preset">Новий пресет</string>
+    <string name="dolby_geq_rename_preset">Перейменувати пресет</string>
+    <string name="dolby_geq_delete_preset">Видалити пресет</string>
+    <string name="dolby_geq_delete_preset_prompt">Ви дійсно хочете видалити цей пресет?</string>
+    <string name="dolby_geq_reset_gains">Скинути підсилення</string>
+    <string name="dolby_geq_reset_gains_prompt">Скинути цей пресет до стандартних значень?</string>
+    <string name="dolby_geq_preset_name_exists">Така назва пресету вже існує!</string>
+    <string name="dolby_geq_preset_name_too_long">Назва пресету занадто довга!</string>
+    <string name="band_mode_mismatch">Невідповідність режиму смуг</string>
+    <string name="frequency_response">Частотна характеристика</string>
+    <string name="locked">Заблоковано</string>
+    <string name="band_configuration">Конфігурація смуг</string>
+    <string name="choose_equalizer_precision">Виберіть точність еквалайзера: більше смуг = тонше керування</string>
+    <string name="band_tuner">Тюнер смуг</string>
+    <string name="band_tuner_desc">Перемикайтеся між смугами та налаштовуйте підсилення з кроком 0,1 дБ</string>
+    <string name="band_tuner_position">Смуга %1$d з %2$d</string>
+    <string name="band_tuner_label">Смуга %1$d · %2$s</string>
+    <string name="band_tuner_previous">Попередня смуга</string>
+    <string name="band_tuner_next">Наступна смуга</string>
+    <string name="band_tuner_decrement">−0,1 дБ</string>
+    <string name="band_tuner_reset">0 дБ</string>
+    <string name="band_tuner_increment">+0,1 дБ</string>
+
+    <!-- Dolby intelligent EQ -->
+    <string name="dolby_ieq">Інтелектуальний еквалайзер</string>
+    <string name="dolby_balanced">Збалансований</string>
+    <string name="dolby_warm">Теплий</string>
+    <string name="dolby_detailed">Деталізований</string>
+    <string name="dolby_ieq_off_summary">Використовувати поточний профіль без інтелектуального еквалайзера.</string>
+    <string name="dolby_ieq_detailed_summary">Підкреслює тонкі деталі та чіткість.</string>
+    <string name="dolby_ieq_balanced_summary">Зберігає баланс низьких, середніх і високих частот.</string>
+    <string name="dolby_ieq_warm_summary">Надає звучанню м\'якшого й теплішого характеру.</string>
+
+    <!-- Per-App Audio Profiles -->
+    <string name="app_profiles_title">Аудіопрофілі для додатків</string>
+    <string name="app_profiles_desc">Призначайте різні аудіопрофілі окремим додаткам для оптимального звучання залежно від контенту</string>
+    <string name="app_profiles_search_hint">Пошук додатків...</string>
+    <string name="app_profiles_no_apps">Додатків не знайдено</string>
+    <string name="app_profiles_loading">Завантаження додатків...</string>
+    <string name="app_profiles_clear_all">Очистити всі профілі додатків</string>
+    <string name="app_profiles_clear_all_message">Усі призначення профілів для додатків буде видалено. Додатки використовуватимуть профіль за замовчуванням.</string>
+    <string name="app_profiles_manage">Керування профілями додатків</string>
+    <string name="app_profiles_default">За замовчуванням</string>
+    <string name="app_profiles_assigned">Призначено: %1$s</string>
+    <string name="app_profiles_headphone_only">Лише для навушників/BT</string>
+    <string name="app_profiles_headphone_only_description">Перемикати профілі лише коли підключено навушники або Bluetooth-аудіопристрої</string>
+    <string name="app_profiles_permission_required">Потрібен дозвіл</string>
+    <string name="app_profiles_permission_required_details">Щоб автоматично перемикати профілі залежно від активного додатка, надайте доступ до даних використання на наступному екрані.</string>
+    <string name="app_profiles_grant_permission">Надати дозвіл</string>
+    <string name="app_profiles_search_placeholder">Пошук додатків...</string>
+    <string name="app_profiles_no_apps_found">Додатків не знайдено</string>
+    <string name="app_profiles_retry">Повторити</string>
+    <string name="app_profiles_change">Змінити</string>
+    <string name="app_profiles_auto_switch">Автоперемикання профілів</string>
+    <string name="app_profiles_show_toasts">Показувати спливаючі сповіщення</string>
+
+    <!-- Preset Import/Export -->
+    <string name="preset_import_export">Імпорт/Експорт пресетів</string>
+    <string name="preset_export_single">Експортувати пресет</string>
+    <string name="preset_import_single">Імпортувати пресет</string>
+    <string name="preset_export_batch">Експортувати всі пресети</string>
+    <string name="preset_import_batch">Імпортувати кілька пресетів</string>
+    <string name="preset_copy_clipboard">Копіювати в буфер обміну</string>
+    <string name="preset_paste_clipboard">Вставити з буфера обміну</string>
+    <string name="preset_share">Поділитися пресетом</string>
+    <string name="preset_export_success">Пресет успішно експортовано</string>
+    <string name="preset_import_success">Пресет успішно імпортовано</string>
+    <string name="preset_export_failed">Помилка експорту</string>
+    <string name="preset_import_failed">Помилка імпорту</string>
+
+    <!-- Notification Access -->
+    <string name="notification_access_required">Потрібен доступ до сповіщень</string>
+    <string name="notification_access_required_desc">Увімкніть доступ до сповіщень, щоб Dolby Atmos працював у фоновому режимі та автоматично перемикав профілі.</string>
+    <string name="enable_notification_access">Увімкнути доступ до сповіщень</string>
+    <string name="enable_notification_access_desc">Увімкніть доступ до сповіщень, щоб Dolby Atmos працював у фоновому режимі та автоматично перемикав профілі.</string>
+    <string name="notification_access_permission_details">Цей дозвіл дозволяє Dolby Atmos:\n\n• Постійно працювати у фоновому режимі\n• Автоматично перемикати аудіопрофілі\n• Відстежувати активні додатки\n\nВаші сповіщення не читатимуться та не змінюватимуться.</string>
+    <string name="open_settings">Відкрити налаштування</string>
+    <string name="cancel">Скасувати</string>
+
+    <!--import export -->
+    <string name="import_export_presets">Імпорт/Експорт пресетів</string>
+    <string name="import_presets">Імпортувати пресети</string>
+    <string name="import_presets_description">Імпортуйте пресети з файлів або буфера обміну</string>
+    <string name="import_single_file">Один файл</string>
+    <string name="import_batch">Пакетно</string>
+    <string name="import_from_clipboard">З буфера обміну</string>
+    <string name="your_custom_presets">Ваші власні пресети</string>
+    <string name="processing">Обробка...</string>
+    <string name="batch_export">Пакетний експорт</string>
+    <string name="batch_export_description">Експортувати всі %1$s власних пресетів в один файл?</string>
+    <string name="export_all">Експортувати все</string>
+
+    <!-- Dolby mid enhancer -->
+    <string name="dolby_mid_enhancer">Підсилювач середніх частот</string>
+    <string name="dolby_mid_level">Рівень середніх частот</string>
+    <string name="dolby_mid_enhancer_summary">Підсилює середні частоти для чіткішого вокалу та інструментів</string>
+
+    <!-- Per-device state memory -->
+    <string name="device_state_memory_title">Пам\'ять аудіо для кожного пристрою</string>
+    <string name="device_state_memory_summary">Запам\'ятовувати налаштування Dolby для кожного аудіопристрою (навушники, динаміки, Bluetooth)</string>
+    <string name="device_state_memory_conflict_toast">Профілі додатків вимкнено — несумісні з пам\'яттю пристроїв</string>
+    <string name="device_state_memory_conflict_summary">⚠ Вимкнено, поки активна пам\'ять пристроїв — конфлікт</string>
+    <string name="app_profile_conflict_toast">Пам\'ять пристроїв вимкнено — несумісна з профілями додатків</string>
+    <string name="app_profile_conflict_summary">⚠ Вимкнено, поки активні профілі додатків — конфлікт</string>
+    <string name="device_state_memory_section_title">Пам\'ять аудіопристроїв</string>
+
+    <!-- AutoEQ Profile -->
+    <string name="dolby_autoeq_title">Застосувати профіль AutoEQ</string>
+    <string name="dolby_autoeq_applied">Застосовано AutoEQ для %1$s</string>
+    <string name="dolby_autoeq_preset_name">AutoEQ: %1$s</string>
+    <string name="dolby_autoeq_search_hint">Пошук серед 8 000+ профілів...</string>
+    <string name="dolby_autoeq_currently_applied">Зараз застосовано</string>
+    <string name="dolby_autoeq_clear">Очистити пошук</string>
+    <string name="dolby_autoeq_search">Пошук</string>
+    <string name="dolby_autoeq_active">Активний профіль</string>
+    <string name="dolby_autoeq_selected">Вибраний профіль</string>
+
+    <!-- ViPER 3D Stereo -->
+    <string name="dolby_viper_surround">3D-стерео</string>
+    <string name="dolby_viper_surround_summary">Розширює ширину стереосцени та просторову глибину в навушниках і на динаміках</string>
+    <string name="dolby_viper_surround_widening">Розширення стерео</string>
+    <string name="dolby_viper_surround_depth">Глибина об\'єму</string>
+
+    <!-- Sound Engine Selector & Xiaomi Sound -->
+    <string name="sound_effects_title">Звукові ефекти</string>
+    <string name="sound_engine_dolby">Dolby Atmos</string>
+    <string name="sound_engine_xiaomi">Xiaomi Sound</string>
+    <string name="xiaomi_sound_on">Налаштування Xiaomi Sound увімкнено</string>
+    <string name="xiaomi_sound_off">Налаштування Xiaomi Sound вимкнено</string>
+    <string name="xiaomi_sound_settings_title">Xiaomi Sound</string>
+    <string name="xiaomi_sound_scenario">Аудіосценарій</string>
+    <string name="xiaomi_sound_scenario_smart">Розумний</string>
+    <string name="xiaomi_sound_scenario_music">Музика</string>
+    <string name="xiaomi_sound_scenario_movie">Фільм</string>
+    <string name="xiaomi_sound_3d_surround">3D-об\'ємний звук</string>
+    <string name="xiaomi_sound_3d_surround_summary">Розширює просторову звукову сцену за допомогою Xiaomi MiSound DSP</string>
+    <string name="xiaomi_sound_active_notice">Зараз активний Xiaomi Sound. Налаштуйте сценарій і 3D-об\'ємний звук на вкладці «Головна» або відкрийте вкладку «Еквалайзер» для 10-смугового еквалайзера Mi Sound. Поверніться до Dolby Atmos на вкладці «Головна», щоб використовувати ефекти Dolby та ViPER DSP.</string>
+    <string name="xiaomi_sound_equalizer_title">Еквалайзер Mi Sound</string>
+    <string name="xiaomi_sound_equalizer_summary">10-смуговий DSP-еквалайзер Xiaomi Sound для кожного сценарію</string>
+    <string name="xiaomi_sound_equalizer_open">Еквалайзер (10 смуг)</string>
+    <string name="xiaomi_sound_eq_drag_hint">Перетягуйте вузли для налаштування підсилення (±12 дБ)</string>
+    <string name="xiaomi_sound_reset_all_message">Усі сценарії та криві еквалайзера Xiaomi Sound буде скинуто до стандартних значень.</string>
+    <string name="xiaomi_sound_disabled_advanced_summary">Увімкніть Xiaomi Sound на вкладці «Головна» або перемкніться на Dolby Atmos, щоб налаштувати ефекти ViPER і Dolby DSP.</string>
+
+    <!-- Material 3 Expressive UI Additions -->
+    <string name="dolby_autoeq_no_results">Відповідних профілів навушників не знайдено</string>
+    <string name="dolby_autoeq_results_count">Профілів: %1$d</string>
+    <string name="dolby_output_speaker">Динамік</string>
+    <string name="dolby_output_headphones">Навушники</string>
+    <string name="dolby_disabled_title">Dolby Atmos вимкнено</string>
+    <string name="dolby_disabled_advanced_summary">Увімкніть Dolby Atmos, щоб налаштувати звук, вирівнювання гучності та просторове звучання.</string>
+    <string name="dolby_enable_action">Увімкнути Dolby Atmos</string>
+    <string name="dolby_surround_virtualizer">Віртуалізатор об\'ємного звуку</string>
+    <string name="dolby_back">Назад</string>
+    <string name="dolby_refresh">Оновити</string>
+    <string name="dolby_close">Закрити</string>
+    <string name="dolby_eq_view_curve">Крива</string>
+    <string name="dolby_eq_view_sliders">Повзунки</string>
+    <string name="dolby_eq_readonly_title">Частотна характеристика (Лише читання)</string>
+    <string name="dolby_eq_drag_hint">Перетягуйте вузли для налаштування підсилення (±15 дБ)</string>
+    <string name="dolby_eq_readonly_hint">Змініть режим смуг або виберіть сумісний пресет для редагування</string>
+    <string name="dolby_eq_switch_to_mode">Перемкнути на %1$s</string>
+    <string name="dolby_eq_bands_count">%1$d смуг</string>
+    <string name="app_profiles_filter_all">Усі (%1$d)</string>
+    <string name="app_profiles_filter_assigned">Призначені (%1$d)</string>
+    <string name="app_profiles_subtitle">Автоматично підбирайте аудіопрофілі для кожного додатка</string>
+    <string name="import_export_subtitle">Резервне копіювання, обмін і відновлення власних пресетів еквалайзера</string>
+    <string name="import_export_empty_title">Власних пресетів ще немає</string>
+    <string name="import_export_empty_desc">Збережіть криву в Еквалайзері або імпортуйте файл пресету, щоб керувати ним тут.</string>
+</resources>

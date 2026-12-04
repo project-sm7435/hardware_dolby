@@ -250,4 +250,51 @@
     <string name="dolby_viper_surround_summary">擴展耳機與揚聲器的立體聲場寬度與空間深度</string>
     <string name="dolby_viper_surround_widening">立體聲加寬</string>
     <string name="dolby_viper_surround_depth">環繞深度</string>
+
+    <!-- Sound Engine Selector & Xiaomi Sound -->
+    <string name="sound_effects_title">音效</string>
+    <string name="sound_engine_dolby">Dolby Atmos</string>
+    <string name="sound_engine_xiaomi">小米音效</string>
+    <string name="xiaomi_sound_on">小米音效調音已開啟</string>
+    <string name="xiaomi_sound_off">小米音效調音已關閉</string>
+    <string name="xiaomi_sound_settings_title">小米音效</string>
+    <string name="xiaomi_sound_scenario">音效情境</string>
+    <string name="xiaomi_sound_scenario_smart">智慧</string>
+    <string name="xiaomi_sound_scenario_music">音樂</string>
+    <string name="xiaomi_sound_scenario_movie">電影</string>
+    <string name="xiaomi_sound_3d_surround">3D 環繞音效</string>
+    <string name="xiaomi_sound_3d_surround_summary">使用小米 MiSound DSP 擴展空間音場</string>
+    <string name="xiaomi_sound_active_notice">目前正在使用小米音效。請在「首頁」分頁設定情境與 3D 環繞音效，或開啟「等化器」分頁使用 Mi Sound 10 頻段等化器。在「首頁」分頁切換回 Dolby Atmos 即可使用 Dolby 與 ViPER DSP 效果。</string>
+    <string name="xiaomi_sound_equalizer_title">Mi Sound 等化器</string>
+    <string name="xiaomi_sound_equalizer_summary">依情境套用的 10 頻段小米音效 DSP 等化器</string>
+    <string name="xiaomi_sound_equalizer_open">等化器（10 頻段）</string>
+    <string name="xiaomi_sound_eq_drag_hint">拖曳節點以調整增益（±12 dB）</string>
+    <string name="xiaomi_sound_reset_all_message">這會將所有小米音效情境與等化器曲線重設為預設值。</string>
+    <string name="xiaomi_sound_disabled_advanced_summary">請在「首頁」分頁開啟小米音效，或切換至 Dolby Atmos 以自訂 ViPER 與 Dolby DSP 調音。</string>
+
+    <!-- Material 3 Expressive UI Additions -->
+    <string name="dolby_autoeq_no_results">找不到相符的耳機設定檔</string>
+    <string name="dolby_autoeq_results_count">%1$d 個設定檔</string>
+    <string name="dolby_output_speaker">揚聲器</string>
+    <string name="dolby_output_headphones">耳機</string>
+    <string name="dolby_disabled_title">Dolby Atmos 已關閉</string>
+    <string name="dolby_disabled_advanced_summary">開啟 Dolby Atmos 以自訂音訊調校、音量等化器與空間音訊。</string>
+    <string name="dolby_enable_action">開啟 Dolby Atmos</string>
+    <string name="dolby_surround_virtualizer">環繞虛擬化</string>
+    <string name="dolby_back">返回</string>
+    <string name="dolby_refresh">重新整理</string>
+    <string name="dolby_close">關閉</string>
+    <string name="dolby_eq_view_curve">曲線</string>
+    <string name="dolby_eq_view_sliders">滑桿</string>
+    <string name="dolby_eq_readonly_title">頻率響應（唯讀）</string>
+    <string name="dolby_eq_drag_hint">拖曳節點以調整增益（±15 dB）</string>
+    <string name="dolby_eq_readonly_hint">切換頻段模式或選擇相容的預設值以進行編輯</string>
+    <string name="dolby_eq_switch_to_mode">切換至 %1$s</string>
+    <string name="dolby_eq_bands_count">%1$d 頻段</string>
+    <string name="app_profiles_filter_all">全部 (%1$d)</string>
+    <string name="app_profiles_filter_assigned">已指定 (%1$d)</string>
+    <string name="app_profiles_subtitle">為每個應用程式自動調整音效設定檔</string>
+    <string name="import_export_subtitle">備份、分享或還原自訂等化器預設值</string>
+    <string name="import_export_empty_title">尚無自訂預設值</string>
+    <string name="import_export_empty_desc">請在等化器中儲存曲線，或匯入預設值檔案以在此管理。</string>
 </resources>
