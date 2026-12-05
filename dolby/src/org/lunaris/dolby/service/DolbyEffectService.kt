@@ -127,6 +127,12 @@ class DolbyEffectService : Service() {
         handler.postDelayed(deviceSettleVerifyRunnable, DEVICE_SETTLE_VERIFY_DELAY_MS)
     }
 
+    private val audioModeListener = AudioManager.OnModeChangedListener { mode ->
+        if (mode == AudioManager.MODE_NORMAL) {
+            schedulePlaybackRefresh(forceRestore = true, trackChanged = false)
+        }
+    }
+
     private val audioServerStateCallback = object : AudioManager.AudioServerStateCallback() {
         override fun onAudioServerDown() {
             handler.removeCallbacks(retryRunnable)
@@ -181,6 +187,9 @@ class DolbyEffectService : Service() {
 
     private val playbackRefreshRunnable: Runnable = Runnable {
         try {
+            if (audioManager.mode != AudioManager.MODE_NORMAL) {
+                return@Runnable
+            }
             val configs = audioManager.activePlaybackConfigurations
             val restricted = hasRestrictedPlayback(configs)
             val forceRestore = pendingForceRestore
@@ -203,6 +212,17 @@ class DolbyEffectService : Service() {
     }
 
     private val playbackRetryRunnable: Runnable = Runnable { playbackRefreshRunnable.run() }
+
+    private val idleHandleDrainRunnable: Runnable = Runnable {
+        try {
+            if (wasPlaybackActive || audioManager.isMusicActive) return@Runnable
+            val configs = audioManager.activePlaybackConfigurations
+            if (configs.any { isMediaPlaybackActive(it) }) return@Runnable
+            repositoryOrNull?.drainRetiredHandlesIfIdle()
+        } catch (e: Exception) {
+            Log.w(TAG, "drainRetiredHandlesIfIdle failed", e)
+        }
+    }
 
     private fun schedulePlaybackRefresh(forceRestore: Boolean = false, trackChanged: Boolean = false) {
         if (forceRestore) {
@@ -227,6 +247,10 @@ class DolbyEffectService : Service() {
 
             val deviceChangeInFlight = (now - lastDeviceChangeAtMs) < DEVICE_PLAYBACK_COOLDOWN_MS
 
+            if (isActive) {
+                handler.removeCallbacks(idleHandleDrainRunnable)
+            }
+
             if (restricted != wasRestricted) {
                 schedulePlaybackRefresh(forceRestore = restricted, trackChanged = false)
             } else if (isActive && !wasPlaybackActive) {
@@ -241,6 +265,8 @@ class DolbyEffectService : Service() {
                 schedulePlaybackRefresh(forceRestore = false, trackChanged = true)
             } else if (!isActive && wasPlaybackActive) {
                 lastPlaybackStoppedAtMs = now
+                handler.removeCallbacks(idleHandleDrainRunnable)
+                handler.postDelayed(idleHandleDrainRunnable, IDLE_HANDLE_DRAIN_DELAY_MS)
             }
 
             wasPlaybackActive = isActive
@@ -303,6 +329,9 @@ class DolbyEffectService : Service() {
         }
         audioManager.registerAudioDeviceCallback(audioDeviceCallback, handler)
         audioManager.registerAudioPlaybackCallback(playbackCallback, handler)
+        runCatching {
+            audioManager.addOnModeChangedListener(Executor { handler.post(it) }, audioModeListener)
+        }
         DolbyConstants.dlog(TAG, "Dolby effect service created")
     }
 
@@ -424,6 +453,7 @@ class DolbyEffectService : Service() {
         super.onDestroy()
         dolbyPrefs.unregisterOnSharedPreferenceChangeListener(prefChangeListener)
         runCatching { audioManager.clearAudioServerStateCallback() }
+        runCatching { audioManager.removeOnModeChangedListener(audioModeListener) }
         audioManager.unregisterAudioDeviceCallback(audioDeviceCallback)
         audioManager.unregisterAudioPlaybackCallback(playbackCallback)
         handler.removeCallbacksAndMessages(null)
@@ -453,6 +483,7 @@ class DolbyEffectService : Service() {
         private const val TAG = "DolbyEffectService"
         private const val PLAYBACK_REFRESH_DELAY_MS = 150L
         private const val REFRESH_RETRY_DELAY_MS = 400L
+        private const val IDLE_HANDLE_DRAIN_DELAY_MS = 10_000L
         private const val MAX_REFRESH_RETRIES = 4
         private const val STANDBY_IDLE_THRESHOLD_MS = 2_500L
         private const val DEVICE_CHANGE_DEBOUNCE_MS = 600L

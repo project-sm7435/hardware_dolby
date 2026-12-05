@@ -96,6 +96,16 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
     }
 
     @Synchronized
+    fun drainRetiredHandlesIfIdle() {
+        if (audioServerDown) return
+        val dolbyDrained = SharedDolbyEffect.drainRetiredHandles()
+        val miSoundDrained = miSoundEffect.drainRetiredHandles()
+        if (dolbyDrained > 0 || miSoundDrained > 0) {
+            DolbyConstants.dlog(TAG, "Drained retired handles while idle: dolby=$dolbyDrained misound=$miSoundDrained")
+        }
+    }
+
+    @Synchronized
     fun onAudioServerDown() {
         audioServerDown = true
         recoveryHandler.removeCallbacks(miSoundRecoveryRunnable)
@@ -2269,6 +2279,17 @@ private object SharedDolbyEffect {
         } else {
             "handle=true ${fx.describeState()} desired=$desiredEnabled prio=$currentPriority"
         }
+    }
+
+    @Synchronized
+    fun drainRetiredHandles(): Int {
+        if (retiredHandles.isEmpty()) return 0
+        val count = retiredHandles.size
+        for (h in retiredHandles) {
+            runCatching { h.release() }
+        }
+        retiredHandles.clear()
+        return count
     }
 
     @Synchronized

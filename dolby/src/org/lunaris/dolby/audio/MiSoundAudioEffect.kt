@@ -455,6 +455,14 @@ class MiSoundAudioEffect(
         }
     }
 
+    @Synchronized
+    fun drainRetiredHandles(): Int {
+        if (retiredHandles.isEmpty()) return 0
+        val count = retiredHandles.size
+        releaseRetiredHandles()
+        return count
+    }
+
     private fun releaseRetiredHandles() {
         for (h in retiredHandles) {
             runCatching { h.release() }
