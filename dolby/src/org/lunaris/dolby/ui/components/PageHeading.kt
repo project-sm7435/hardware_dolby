@@ -34,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -105,9 +106,9 @@ fun DolbyTopAppBar(
 ) {
     val containerColor by animateColorAsState(
         targetValue = if (scrolled) {
-            MaterialTheme.colorScheme.surfaceContainer
+            MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)
         } else {
-            MaterialTheme.colorScheme.surface
+            Color.Transparent
         },
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "topbar_container"
@@ -136,7 +137,7 @@ fun DolbyTopAppBar(
         actions = actions,
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = containerColor,
-            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            scrolledContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
             titleContentColor = MaterialTheme.colorScheme.onSurface,
             actionIconContentColor = MaterialTheme.colorScheme.onSurface,
             navigationIconContentColor = MaterialTheme.colorScheme.onSurface,

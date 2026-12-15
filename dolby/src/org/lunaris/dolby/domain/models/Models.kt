@@ -11,7 +11,7 @@ enum class BandMode(val value: String, val displayName: String, val bandCount: I
     TEN_BAND("10", "10 Bands", 10),
     FIFTEEN_BAND("15", "15 Bands", 15),
     TWENTY_BAND("20", "20 Bands", 20);
-    
+
     companion object {
         fun fromValue(value: String): BandMode {
             return values().find { it.value == value } ?: TEN_BAND
@@ -74,6 +74,18 @@ data class BandGain(
     val gain: Int = 0
 )
 
+enum class AudioOutputType {
+    SPEAKER,
+    WIRED_HEADPHONES,
+    BLUETOOTH,
+    USB
+}
+
+data class AudioOutputDevice(
+    val type: AudioOutputType = AudioOutputType.SPEAKER,
+    val name: String = ""
+)
+
 sealed class DolbyUiState {
     object Loading : DolbyUiState()
     data class Success(
@@ -81,7 +93,8 @@ sealed class DolbyUiState {
         val profileSettings: ProfileSettings,
         val miSoundSettings: MiSoundSettings = MiSoundSettings(),
         val currentPresetName: String,
-        val isOnSpeaker: Boolean
+        val isOnSpeaker: Boolean,
+        val outputDevice: AudioOutputDevice = AudioOutputDevice()
     ) : DolbyUiState()
     data class Error(val message: String) : DolbyUiState()
 }

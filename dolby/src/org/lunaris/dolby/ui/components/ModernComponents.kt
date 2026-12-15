@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -573,8 +574,10 @@ fun DolbyMainCard(
                                         )
                                         Text(
                                             text = outputDeviceText,
+                                            modifier = Modifier.widthIn(max = 156.dp),
                                             style = MaterialTheme.typography.labelSmallEmphasized,
-                                            maxLines = 1
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     }
                                 }
@@ -1309,23 +1312,6 @@ fun SoundEngineSelectorCard(
     ModernSettingsCard(
         title = stringResource(R.string.sound_effects_title),
         icon = Icons.Rounded.GraphicEq,
-        trailing = {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-            ) {
-                Text(
-                    text = if (selectedMode == org.lunaris.dolby.SoundEngineMode.DOLBY_ATMOS) {
-                        stringResource(R.string.sound_engine_dolby)
-                    } else {
-                        stringResource(R.string.sound_engine_xiaomi)
-                    },
-                    style = MaterialTheme.typography.labelMediumEmphasized,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                )
-            }
-        },
         modifier = modifier
     ) {
         Row(
@@ -1431,7 +1417,7 @@ fun XiaomiSoundSettingsCard(
     modifier: Modifier = Modifier
 ) {
     ModernSettingsCard(
-        title = stringResource(R.string.xiaomi_sound_settings_title),
+        title = stringResource(R.string.dolby_category_settings),
         icon = Icons.Rounded.SurroundSound,
         modifier = modifier
     ) {

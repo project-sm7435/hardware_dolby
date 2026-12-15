@@ -8,6 +8,10 @@
 package org.lunaris.dolby.ui.screens
 
 import androidx.compose.animation.*
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -51,7 +55,10 @@ fun ModernAdvancedSettingsScreen(
                 scrolled = isScrolled,
             )
         },
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentWindowInsets = WindowInsets.safeDrawing.only(
+            WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+        )
     ) { paddingValues ->
         Box(modifier = Modifier.fillMaxSize()) {
         when (val state = uiState) {
@@ -104,7 +111,7 @@ private fun ModernAdvancedSettingsContent(
 ) {
     val latestProfileSettings by rememberUpdatedState(state.profileSettings)
     val latestSettings by rememberUpdatedState(state.settings)
-    // Which ViperFX rows are open. Kept when rotating the screen; independent of the on/off switches.
+
     var bassExpanded by rememberSaveable { mutableStateOf(false) }
     var dynamicExpanded by rememberSaveable { mutableStateOf(false) }
     var clarityExpanded by rememberSaveable { mutableStateOf(false) }
@@ -131,20 +138,16 @@ private fun ModernAdvancedSettingsContent(
             val scenarioEntries = androidx.compose.ui.res.stringArrayResource(R.array.xiaomi_sound_scenario_entries)
             val activeScenarioName = scenarioEntries.getOrElse(state.miSoundSettings.scenario.coerceIn(0, 2)) { "" }
             val activeModeLabel = if (isDolbyMode) activeProfileName else activeScenarioName
-            val outputName = stringResource(
-                if (state.isOnSpeaker) R.string.dolby_output_speaker else R.string.dolby_output_headphones
-            )
-            val outputIcon = if (state.isOnSpeaker) Icons.Default.Speaker else Icons.Default.Headphones
             val contextBadge = if (state.settings.enabled && activeModeLabel.isNotEmpty()) {
-                "$activeModeLabel · $outputName"
+                activeModeLabel
             } else {
-                outputName
+                null
             }
             DolbyPageHeading(
                 title = stringResource(R.string.dolby_category_adv_settings),
                 subtitle = stringResource(R.string.dolby_advanced_summary),
                 badgeText = contextBadge,
-                badgeIcon = outputIcon,
+                badgeIcon = if (contextBadge != null) Icons.Default.Tune else null,
             )
         }
         if (state.settings.enabled && state.settings.soundEngineMode == org.lunaris.dolby.SoundEngineMode.DOLBY_ATMOS) {
@@ -153,9 +156,7 @@ private fun ModernAdvancedSettingsContent(
                     title = stringResource(R.string.dolby_category_settings),
                     icon = Icons.Default.Tune
                 ) {
-                    // ViperFX style rows: tapping a title opens or closes that effect's settings (on or off),
-                    // and the switch on the row turns the effect on or off. ViPER bass and Dynamic system
-                    // are separate effects, so both can be on at the same time.
+
                     val bassOn = state.profileSettings.bassLevel > 0 && state.profileSettings.bassCurve != 3
                     val dynamicOn = state.profileSettings.dynamicLevel > 0
                     val bassMode = state.profileSettings.bassCurve.coerceIn(0, 2)
@@ -180,7 +181,7 @@ private fun ModernAdvancedSettingsContent(
                             icon = Icons.Default.Speaker
                         )
 
-                        AnimatedVisibility(visible = bassExpanded) {
+                        AnimatedVisibility(visible = bassExpanded, enter = expandVertically(animationSpec = spring<IntSize>(dampingRatio = 0.86f, stiffness = 340f)) + fadeIn(tween(200, easing = FastOutSlowInEasing)), exit = shrinkVertically(animationSpec = spring<IntSize>(dampingRatio = 0.90f, stiffness = 380f)) + fadeOut(tween(150, easing = FastOutSlowInEasing))) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 val bassModeSummaryRes = when (bassMode) {
                                     0 -> R.string.dolby_viper_bass_summary_natural
@@ -232,7 +233,7 @@ private fun ModernAdvancedSettingsContent(
                             icon = Icons.Default.Tune
                         )
 
-                        AnimatedVisibility(visible = dynamicExpanded) {
+                        AnimatedVisibility(visible = dynamicExpanded, enter = expandVertically(animationSpec = spring<IntSize>(dampingRatio = 0.86f, stiffness = 340f)) + fadeIn(tween(200, easing = FastOutSlowInEasing)), exit = shrinkVertically(animationSpec = spring<IntSize>(dampingRatio = 0.90f, stiffness = 380f)) + fadeOut(tween(150, easing = FastOutSlowInEasing))) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ViperInfoRow(text = stringResource(R.string.dolby_dynamic_system_summary))
                                 ViperSliderRow(
@@ -266,7 +267,7 @@ private fun ModernAdvancedSettingsContent(
                             icon = Icons.Default.VolumeUp
                         )
 
-                        AnimatedVisibility(visible = midExpanded) {
+                        AnimatedVisibility(visible = midExpanded, enter = expandVertically(animationSpec = spring<IntSize>(dampingRatio = 0.86f, stiffness = 340f)) + fadeIn(tween(200, easing = FastOutSlowInEasing)), exit = shrinkVertically(animationSpec = spring<IntSize>(dampingRatio = 0.90f, stiffness = 380f)) + fadeOut(tween(150, easing = FastOutSlowInEasing))) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ViperInfoRow(text = stringResource(R.string.dolby_mid_enhancer_summary))
                                 ViperSliderRow(
@@ -300,7 +301,7 @@ private fun ModernAdvancedSettingsContent(
                             icon = Icons.Default.Hearing
                         )
 
-                        AnimatedVisibility(visible = clarityExpanded) {
+                        AnimatedVisibility(visible = clarityExpanded, enter = expandVertically(animationSpec = spring<IntSize>(dampingRatio = 0.86f, stiffness = 340f)) + fadeIn(tween(200, easing = FastOutSlowInEasing)), exit = shrinkVertically(animationSpec = spring<IntSize>(dampingRatio = 0.90f, stiffness = 380f)) + fadeOut(tween(150, easing = FastOutSlowInEasing))) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 val clarityModeSummaryRes = when (state.profileSettings.clarityMode) {
                                     0 -> R.string.dolby_viper_clarity_summary_natural
@@ -347,7 +348,7 @@ private fun ModernAdvancedSettingsContent(
                             icon = Icons.Default.Speaker
                         )
 
-                        AnimatedVisibility(visible = speakerExpanded) {
+                        AnimatedVisibility(visible = speakerExpanded, enter = expandVertically(animationSpec = spring<IntSize>(dampingRatio = 0.86f, stiffness = 340f)) + fadeIn(tween(200, easing = FastOutSlowInEasing)), exit = shrinkVertically(animationSpec = spring<IntSize>(dampingRatio = 0.90f, stiffness = 380f)) + fadeOut(tween(150, easing = FastOutSlowInEasing))) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ViperInfoRow(text = stringResource(R.string.dolby_speaker_correction_summary))
                                 ViperSliderRow(
@@ -379,13 +380,13 @@ private fun ModernAdvancedSettingsContent(
                             icon = Icons.Default.BarChart
                         )
 
-                        AnimatedVisibility(visible = levelerExpanded) {
+                        AnimatedVisibility(visible = levelerExpanded, enter = expandVertically(animationSpec = spring<IntSize>(dampingRatio = 0.86f, stiffness = 340f)) + fadeIn(tween(200, easing = FastOutSlowInEasing)), exit = shrinkVertically(animationSpec = spring<IntSize>(dampingRatio = 0.90f, stiffness = 380f)) + fadeOut(tween(150, easing = FastOutSlowInEasing))) {
                             ViperInfoRow(text = stringResource(R.string.dolby_volume_leveler_summary))
                         }
                     }
                 }
             }
-            
+
             item {
                 ModernSettingsCard(
                     title = "3D sound",
@@ -402,7 +403,7 @@ private fun ModernAdvancedSettingsContent(
                             icon = Icons.Default.Headphones
                         )
 
-                        AnimatedVisibility(visible = virtualizerExpanded) {
+                        AnimatedVisibility(visible = virtualizerExpanded, enter = expandVertically(animationSpec = spring<IntSize>(dampingRatio = 0.86f, stiffness = 340f)) + fadeIn(tween(200, easing = FastOutSlowInEasing)), exit = shrinkVertically(animationSpec = spring<IntSize>(dampingRatio = 0.90f, stiffness = 380f)) + fadeOut(tween(150, easing = FastOutSlowInEasing))) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ViperInfoRow(text = stringResource(R.string.dolby_viper_surround_summary))
                                 ViperSliderRow(
@@ -444,7 +445,7 @@ private fun ModernAdvancedSettingsContent(
                                 icon = Icons.Default.RecordVoiceOver
                             )
 
-                            AnimatedVisibility(visible = dialogueExpanded) {
+                            AnimatedVisibility(visible = dialogueExpanded, enter = expandVertically(animationSpec = spring<IntSize>(dampingRatio = 0.86f, stiffness = 340f)) + fadeIn(tween(200, easing = FastOutSlowInEasing)), exit = shrinkVertically(animationSpec = spring<IntSize>(dampingRatio = 0.90f, stiffness = 380f)) + fadeOut(tween(150, easing = FastOutSlowInEasing))) {
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     ViperInfoRow(text = stringResource(R.string.dolby_dialogue_enhancer_summary))
                                     ViperSliderRow(
@@ -497,6 +498,6 @@ private fun ModernAdvancedSettingsContent(
                 }
             }
         }
-        
+
     }
 }

@@ -45,6 +45,9 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
     private val _isOnSpeaker = MutableStateFlow(checkIsOnSpeaker())
     val isOnSpeaker: StateFlow<Boolean> = _isOnSpeaker.asStateFlow()
 
+    private val _outputDevice = MutableStateFlow(detectOutputDevice())
+    val outputDevice: StateFlow<AudioOutputDevice> = _outputDevice.asStateFlow()
+
     private val _currentProfile = MutableStateFlow(defaultPrefs.getString(DolbyConstants.PREF_PROFILE, null)?.toIntOrNull() ?: 0)
     val currentProfile: StateFlow<Int> = _currentProfile.asStateFlow()
 
@@ -871,9 +874,45 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         }
     }
 
+    private fun detectOutputDevice(): AudioOutputDevice {
+        return try {
+            val device = audioManager.getDevicesForAttributes(ATTRIBUTES_MEDIA).firstOrNull()
+                ?: return AudioOutputDevice(AudioOutputType.SPEAKER)
+            val matchedInfo = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+                .firstOrNull { info ->
+                    info.type == device.type && (device.address.isBlank() || info.address == device.address)
+                }
+            val rawName = matchedInfo?.productName?.toString()?.trim().orEmpty()
+            val cleanName = if (rawName.equals(android.os.Build.MODEL, ignoreCase = true) ||
+                rawName.equals(android.os.Build.DEVICE, ignoreCase = true)
+            ) "" else rawName
+            when (device.type) {
+                AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+                AudioDeviceInfo.TYPE_BLE_HEADSET,
+                AudioDeviceInfo.TYPE_BLE_SPEAKER,
+                AudioDeviceInfo.TYPE_BLE_BROADCAST,
+                AudioDeviceInfo.TYPE_HEARING_AID -> AudioOutputDevice(AudioOutputType.BLUETOOTH, cleanName)
+                AudioDeviceInfo.TYPE_USB_HEADSET,
+                AudioDeviceInfo.TYPE_USB_DEVICE,
+                AudioDeviceInfo.TYPE_USB_ACCESSORY -> AudioOutputDevice(AudioOutputType.USB, cleanName)
+                AudioDeviceInfo.TYPE_WIRED_HEADSET,
+                AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+                AudioDeviceInfo.TYPE_LINE_ANALOG,
+                AudioDeviceInfo.TYPE_LINE_DIGITAL,
+                AudioDeviceInfo.TYPE_AUX_LINE -> AudioOutputDevice(AudioOutputType.WIRED_HEADPHONES)
+                else -> AudioOutputDevice(AudioOutputType.SPEAKER)
+            }
+        } catch (e: Throwable) {
+            DolbyConstants.dlog(TAG, "Error detecting output device: ${e.message}")
+            AudioOutputDevice(AudioOutputType.SPEAKER)
+        }
+    }
+
     fun updateSpeakerState() {
         if (!isReleased) {
-            _isOnSpeaker.value = checkIsOnSpeaker()
+            val detected = detectOutputDevice()
+            _outputDevice.value = detected
+            _isOnSpeaker.value = detected.type == AudioOutputType.SPEAKER
         }
     }
 
@@ -1014,9 +1053,22 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
                 invalidateDapCache()
             }
             lastAppliedRestricted = effectiveRestricted
-            runCatching {
-                if (dolbyEffect.profile != savedProfile) {
+            if (forceRestore || !liveDsOn) {
+                runCatching {
+                    dolbyEffect.dsOn = true
                     dolbyEffect.profile = savedProfile
+                }.onFailure {
+                    runCatching {
+                        recreateDolbyEffect()
+                        dolbyEffect.dsOn = true
+                        dolbyEffect.profile = savedProfile
+                    }
+                }
+            } else {
+                runCatching {
+                    if (dolbyEffect.profile != savedProfile) {
+                        dolbyEffect.profile = savedProfile
+                    }
                 }
             }
             if (forceRestore || !liveDsOn || liveProfile != savedProfile) {

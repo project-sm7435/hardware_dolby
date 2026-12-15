@@ -7,6 +7,9 @@
 
 package org.lunaris.dolby.ui.screens
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -17,6 +20,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
@@ -25,11 +29,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -76,13 +82,26 @@ fun MainPagerScreen(
     val coroutineScope = rememberCoroutineScope()
     val density = LocalDensity.current
     var toolbarHeightPx by remember { mutableIntStateOf(0) }
-    val toolbarBottomPadding = with(density) { toolbarHeightPx.toDp() } + 36.dp
+    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val toolbarBottomPadding = with(density) { toolbarHeightPx.toDp() } + navBarBottom + 20.dp
 
-    val currentRoute = when (pagerState.targetPage) {
-        0 -> "settings"
-        1 -> "equalizer"
-        2 -> "advanced"
-        else -> "settings"
+    val tabScrollSpec = remember {
+        spring<Float>(dampingRatio = 0.90f, stiffness = 300f)
+    }
+    val pagerFlingBehavior = PagerDefaults.flingBehavior(
+        state = pagerState,
+        snapAnimationSpec = spring(dampingRatio = 0.92f, stiffness = 340f)
+    )
+
+    val currentRoute by remember {
+        derivedStateOf {
+            when (pagerState.targetPage) {
+                0 -> "settings"
+                1 -> "equalizer"
+                2 -> "advanced"
+                else -> "settings"
+            }
+        }
     }
 
     LaunchedEffect(pagerState.settledPage) {
@@ -95,6 +114,8 @@ fun MainPagerScreen(
         Box(Modifier.fillMaxSize()) {
             HorizontalPager(
                 state = pagerState,
+                beyondViewportPageCount = 2,
+                flingBehavior = pagerFlingBehavior,
                 modifier = Modifier.fillMaxSize(),
             ) { page ->
                 when (page) {
@@ -103,7 +124,7 @@ fun MainPagerScreen(
                         navController = navController,
                         onNavigateToEqualizer = {
                             coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
-                                pagerState.animateScrollToPage(1)
+                                pagerState.animateScrollToPage(1, animationSpec = tabScrollSpec)
                             }
                         },
                         bottomPadding = toolbarBottomPadding,
@@ -122,13 +143,17 @@ fun MainPagerScreen(
             }
             FloatingNavToolbar(
                 currentRoute = currentRoute,
+                pagerPositionProvider = {
+                    pagerState.currentPage + pagerState.currentPageOffsetFraction
+                },
                 onNavigate = { route ->
+                    val target = when (route) {
+                        "equalizer" -> 1
+                        "advanced" -> 2
+                        else -> 0
+                    }
                     coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
-                        when (route) {
-                            "settings" -> pagerState.animateScrollToPage(0)
-                            "equalizer" -> pagerState.animateScrollToPage(1)
-                            "advanced" -> pagerState.animateScrollToPage(2)
-                        }
+                        pagerState.animateScrollToPage(target, animationSpec = tabScrollSpec)
                     }
                 },
                 modifier = Modifier
@@ -150,28 +175,29 @@ fun DolbyNavHost(
     equalizerViewModel: EqualizerViewModel
 ) {
     val navController = rememberNavController()
-    val spatialOffsetSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
-    val spatialFloatSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
-    val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    val slideSpec = remember { spring<IntOffset>(dampingRatio = 0.90f, stiffness = 360f) }
+    val scaleSpec = remember { spring<Float>(dampingRatio = 0.90f, stiffness = 360f) }
+    val fadeInSpec = remember { tween<Float>(durationMillis = 220, easing = FastOutSlowInEasing) }
+    val fadeOutSpec = remember { tween<Float>(durationMillis = 180, easing = FastOutSlowInEasing) }
 
     NavHost(
         navController = navController,
         startDestination = "main_pager",
         enterTransition = {
-            slideInHorizontally(animationSpec = spatialOffsetSpec) { it / 5 } +
-                fadeIn(animationSpec = effectsSpec)
+            slideInHorizontally(animationSpec = slideSpec) { it / 6 } +
+                fadeIn(animationSpec = fadeInSpec)
         },
         exitTransition = {
-            scaleOut(targetScale = 0.96f, animationSpec = spatialFloatSpec) +
-                fadeOut(animationSpec = effectsSpec)
+            scaleOut(targetScale = 0.96f, animationSpec = scaleSpec) +
+                fadeOut(animationSpec = fadeOutSpec)
         },
         popEnterTransition = {
-            scaleIn(initialScale = 0.96f, animationSpec = spatialFloatSpec) +
-                fadeIn(animationSpec = effectsSpec)
+            scaleIn(initialScale = 0.96f, animationSpec = scaleSpec) +
+                fadeIn(animationSpec = fadeInSpec)
         },
         popExitTransition = {
-            slideOutHorizontally(animationSpec = spatialOffsetSpec) { it / 5 } +
-                fadeOut(animationSpec = effectsSpec)
+            slideOutHorizontally(animationSpec = slideSpec) { it / 6 } +
+                fadeOut(animationSpec = fadeOutSpec)
         }
     ) {
         composable("main_pager") {

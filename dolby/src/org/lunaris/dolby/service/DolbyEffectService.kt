@@ -16,6 +16,7 @@ import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioPlaybackConfiguration
+import android.media.AudioRecordingConfiguration
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
@@ -140,6 +141,7 @@ class DolbyEffectService : Service() {
             handler.removeCallbacks(deviceSettleVerifyRunnable)
             handler.removeCallbacks(playbackRefreshRunnable)
             handler.removeCallbacks(playbackRetryRunnable)
+            handler.removeCallbacks(recordingSettleRefreshRunnable)
             repositoryOrNull?.onAudioServerDown()
         }
 
@@ -160,6 +162,9 @@ class DolbyEffectService : Service() {
 
     private val audioDeviceCallback = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(addedDevices: Array<AudioDeviceInfo>) {
+            if (addedDevices.any { it.type == AudioDeviceInfo.TYPE_REMOTE_SUBMIX }) {
+                scheduleRecordingRestore()
+            }
             val mediaSinks = addedDevices.filter { isMediaOutputSink(it) }
             if (mediaSinks.isEmpty()) return
             DolbyConstants.dlog(TAG, "Media output devices added: ${mediaSinks.size}")
@@ -167,6 +172,9 @@ class DolbyEffectService : Service() {
         }
 
         override fun onAudioDevicesRemoved(removedDevices: Array<AudioDeviceInfo>) {
+            if (removedDevices.any { it.type == AudioDeviceInfo.TYPE_REMOTE_SUBMIX }) {
+                scheduleRecordingRestore()
+            }
             val mediaSinks = removedDevices.filter { isMediaOutputSink(it) }
             if (mediaSinks.isEmpty()) return
             val prevId = previousActiveDevice?.id
@@ -212,6 +220,36 @@ class DolbyEffectService : Service() {
     }
 
     private val playbackRetryRunnable: Runnable = Runnable { playbackRefreshRunnable.run() }
+
+    private var lastRecordingCount = 0
+
+    private val recordingSettleRefreshRunnable: Runnable = Runnable {
+        if (audioManager.mode != AudioManager.MODE_NORMAL) return@Runnable
+        pendingForceRestore = true
+        handler.removeCallbacks(playbackRefreshRunnable)
+        playbackRefreshRunnable.run()
+    }
+
+    private fun scheduleRecordingRestore() {
+        if (audioManager.mode != AudioManager.MODE_NORMAL) return
+        pendingForceRestore = true
+        handler.removeCallbacks(playbackRefreshRunnable)
+        handler.post(playbackRefreshRunnable)
+        handler.removeCallbacks(recordingSettleRefreshRunnable)
+        handler.postDelayed(recordingSettleRefreshRunnable, RECORDING_SETTLE_REFRESH_DELAY_MS)
+    }
+
+    private val audioRecordingCallback = object : AudioManager.AudioRecordingCallback() {
+        override fun onRecordingConfigChanged(configs: MutableList<AudioRecordingConfiguration>?) {
+            val activeCount = configs?.size ?: 0
+            val changed = activeCount < lastRecordingCount || (activeCount > 0 && lastRecordingCount == 0)
+            lastRecordingCount = activeCount
+            if (changed) {
+                DolbyConstants.dlog(TAG, "Audio recording config changed: activeCount=$activeCount")
+                scheduleRecordingRestore()
+            }
+        }
+    }
 
     private val idleHandleDrainRunnable: Runnable = Runnable {
         try {
@@ -329,6 +367,9 @@ class DolbyEffectService : Service() {
         }
         audioManager.registerAudioDeviceCallback(audioDeviceCallback, handler)
         audioManager.registerAudioPlaybackCallback(playbackCallback, handler)
+        runCatching {
+            audioManager.registerAudioRecordingCallback(audioRecordingCallback, handler)
+        }
         runCatching {
             audioManager.addOnModeChangedListener(Executor { handler.post(it) }, audioModeListener)
         }
@@ -456,6 +497,9 @@ class DolbyEffectService : Service() {
         runCatching { audioManager.removeOnModeChangedListener(audioModeListener) }
         audioManager.unregisterAudioDeviceCallback(audioDeviceCallback)
         audioManager.unregisterAudioPlaybackCallback(playbackCallback)
+        runCatching {
+            audioManager.unregisterAudioRecordingCallback(audioRecordingCallback)
+        }
         handler.removeCallbacksAndMessages(null)
         val repo = repositoryOrNull
         if (repo != null && isDeviceStateMemoryEnabled && !isRestoringDeviceSnapshot) {
@@ -489,6 +533,7 @@ class DolbyEffectService : Service() {
         private const val DEVICE_CHANGE_DEBOUNCE_MS = 600L
         private const val DEVICE_SETTLE_VERIFY_DELAY_MS = 1_500L
         private const val DEVICE_PLAYBACK_COOLDOWN_MS = 800L
+        private const val RECORDING_SETTLE_REFRESH_DELAY_MS = 250L
         private val RETRY_DELAYS_MS = longArrayOf(1_000, 2_000, 4_000, 8_000, 15_000, 30_000, 60_000, 120_000)
 
         private val ATTRIBUTES_MEDIA = AudioAttributes.Builder()

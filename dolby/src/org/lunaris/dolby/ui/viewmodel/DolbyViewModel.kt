@@ -97,9 +97,9 @@ class DolbyViewModel(application: Application) : AndroidViewModel(application) {
     private fun observeSpeakerState() {
         speakerStateJob?.cancel()
         speakerStateJob = viewModelScope.launch {
-            repository.isOnSpeaker.drop(1).collect {
+            repository.outputDevice.drop(1).collect {
                 if (!isCleared) {
-                    DolbyConstants.dlog(TAG, "Speaker state changed: $it")
+                    DolbyConstants.dlog(TAG, "Output device changed: $it")
                     loadSettings()
                 }
             }
@@ -196,7 +196,8 @@ class DolbyViewModel(application: Application) : AndroidViewModel(application) {
                         profileSettings = profileSettings,
                         miSoundSettings = miSoundSettings,
                         currentPresetName = repository.getPresetName(profile),
-                        isOnSpeaker = repository.isOnSpeaker.value
+                        isOnSpeaker = repository.isOnSpeaker.value,
+                        outputDevice = repository.outputDevice.value
                     )
                 }
             } catch (e: Exception) {

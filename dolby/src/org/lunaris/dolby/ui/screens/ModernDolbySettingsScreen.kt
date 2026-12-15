@@ -12,13 +12,19 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BluetoothAudio
 import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Speaker
@@ -47,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import org.lunaris.dolby.R
 import org.lunaris.dolby.SoundEngineMode
+import org.lunaris.dolby.domain.models.AudioOutputType
 import org.lunaris.dolby.domain.models.DolbyUiState
 import org.lunaris.dolby.ui.components.AppProfileSettingsCard
 import org.lunaris.dolby.ui.components.CreditsDialog
@@ -121,7 +128,10 @@ fun ModernDolbySettingsScreen(
             )
         },
         containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        contentWindowInsets = WindowInsets.safeDrawing.only(
+            WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+        )
     ) { paddingValues ->
         Box(modifier = Modifier.fillMaxSize()) {
             when (val state = uiState) {
@@ -142,8 +152,8 @@ fun ModernDolbySettingsScreen(
                         viewModel = viewModel,
                         navController = navController,
                         onNavigateToEqualizer = onNavigateToEqualizer,
-                        bottomPadding = bottomPadding,
-                        modifier = Modifier.padding(paddingValues)
+                        topPadding = paddingValues.calculateTopPadding(),
+                        bottomPadding = bottomPadding
                     )
                 }
                 is DolbyUiState.Error -> {
@@ -194,6 +204,7 @@ private fun ModernDolbySettingsContent(
     viewModel: DolbyViewModel,
     navController: NavController,
     onNavigateToEqualizer: () -> Unit,
+    topPadding: Dp,
     bottomPadding: Dp,
     modifier: Modifier = Modifier
 ) {
@@ -202,28 +213,31 @@ private fun ModernDolbySettingsContent(
     val profileValues = stringArrayResource(R.array.dolby_profile_values)
     val activeProfileIndex = profileValues.indexOfFirst { it.toIntOrNull() == state.settings.currentProfile }
     val activeProfileName = profileEntries.getOrElse(activeProfileIndex.coerceAtLeast(0)) { "" }
-
     val scenarioEntries = stringArrayResource(R.array.xiaomi_sound_scenario_entries)
     val activeScenarioName = scenarioEntries.getOrElse(state.miSoundSettings.scenario.coerceIn(0, 2)) { "" }
-
-    val statusText = if (isDolbyMode) {
-        if (state.settings.enabled && activeProfileName.isNotEmpty()) {
-            stringResource(R.string.dolby_on_with_profile, activeProfileName)
-        } else {
-            stringResource(if (state.settings.enabled) R.string.dolby_on else R.string.dolby_off)
-        }
+    val activeModeLabel = if (isDolbyMode) activeProfileName else activeScenarioName
+    val statusText = if (state.settings.enabled && activeModeLabel.isNotEmpty()) {
+        stringResource(R.string.dolby_on_with_profile, activeModeLabel)
     } else {
-        if (state.settings.enabled && activeScenarioName.isNotEmpty()) {
-            stringResource(R.string.dolby_on_with_profile, activeScenarioName)
-        } else {
-            stringResource(if (state.settings.enabled) R.string.xiaomi_sound_on else R.string.xiaomi_sound_off)
-        }
+        stringResource(if (state.settings.enabled) R.string.dolby_on else R.string.dolby_off)
     }
 
-    val outputDeviceText = stringResource(
-        if (state.isOnSpeaker) R.string.dolby_output_speaker else R.string.dolby_output_headphones
-    )
-    val outputDeviceIcon = if (state.isOnSpeaker) Icons.Rounded.Speaker else Icons.Rounded.Headphones
+    val outputDeviceText = when (state.outputDevice.type) {
+        AudioOutputType.BLUETOOTH -> state.outputDevice.name.ifBlank {
+            stringResource(R.string.dolby_output_bluetooth)
+        }
+        AudioOutputType.USB -> state.outputDevice.name.ifBlank {
+            stringResource(R.string.dolby_output_usb)
+        }
+        AudioOutputType.WIRED_HEADPHONES -> stringResource(R.string.dolby_output_headphones)
+        AudioOutputType.SPEAKER -> stringResource(R.string.dolby_output_speaker)
+    }
+    val outputDeviceIcon = when (state.outputDevice.type) {
+        AudioOutputType.BLUETOOTH -> Icons.Rounded.BluetoothAudio
+        AudioOutputType.USB -> Icons.Rounded.Usb
+        AudioOutputType.WIRED_HEADPHONES -> Icons.Rounded.Headphones
+        AudioOutputType.SPEAKER -> Icons.Rounded.Speaker
+    }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val isMiSound = !isDolbyMode
@@ -267,7 +281,7 @@ private fun ModernDolbySettingsContent(
         state = listState,
         contentPadding = PaddingValues(
             start = 20.dp,
-            top = 8.dp,
+            top = topPadding + 8.dp,
             end = 20.dp,
             bottom = 16.dp + bottomPadding,
         ),

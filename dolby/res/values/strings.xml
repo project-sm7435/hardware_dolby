@@ -277,6 +277,8 @@
     <string name="dolby_autoeq_results_count">%1$d profiles</string>
     <string name="dolby_output_speaker">Speaker</string>
     <string name="dolby_output_headphones">Headphones</string>
+    <string name="dolby_output_bluetooth">Bluetooth</string>
+    <string name="dolby_output_usb">USB Audio</string>
     <string name="dolby_disabled_title">Dolby Atmos is off</string>
     <string name="dolby_disabled_advanced_summary">Turn on Dolby Atmos to customize audio tuning, volume leveler, and spatial sound.</string>
     <string name="dolby_enable_action">Turn on Dolby Atmos</string>
