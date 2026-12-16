@@ -1432,6 +1432,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
             )
             val clampedGeq = IntArray(20) { idx -> effectiveGeq.getOrElse(idx) { 0 }.coerceIn(-150, 150) }
             if (force || lastAppliedGeq == null || !lastAppliedGeq!!.contentEquals(clampedGeq)) {
+                writeDap(DsParam.GEQ_ENABLE, intArrayOf(1), profile)
                 if (writeDap(DsParam.GEQ_BAND_GAINS, clampedGeq, profile)) {
                     lastAppliedGeq = clampedGeq.copyOf()
                 } else {
