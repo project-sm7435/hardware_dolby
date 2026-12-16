@@ -160,6 +160,12 @@ fun CreditsDialog(
             githubUsername = "pabloescobar-reborn",
             contribution = "AutoEQ headphone correction profiles",
             isHighlighted = true
+        ),
+        Contributor(
+            name = "ZetyaWyn [Flying Squirrel]",
+            githubUsername = "ZetyaWyn",
+            contribution = "Xiaomi Sound (MiSound) engine integration & UI enhancements",
+            isHighlighted = true
         )
     )
 
