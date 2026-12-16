@@ -8,10 +8,6 @@
 package org.lunaris.dolby.ui.screens
 
 import androidx.compose.animation.*
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -181,7 +177,13 @@ private fun ModernAdvancedSettingsContent(
                             icon = Icons.Default.Speaker
                         )
 
-                        AnimatedVisibility(visible = bassExpanded, enter = expandVertically(animationSpec = spring<IntSize>(dampingRatio = 0.86f, stiffness = 340f)) + fadeIn(tween(200, easing = FastOutSlowInEasing)), exit = shrinkVertically(animationSpec = spring<IntSize>(dampingRatio = 0.90f, stiffness = 380f)) + fadeOut(tween(150, easing = FastOutSlowInEasing))) {
+                        AnimatedVisibility(
+                    visible = bassExpanded,
+                    enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                        expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                    exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                        shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec())
+                ) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 val bassModeSummaryRes = when (bassMode) {
                                     0 -> R.string.dolby_viper_bass_summary_natural
@@ -233,7 +235,13 @@ private fun ModernAdvancedSettingsContent(
                             icon = Icons.Default.Tune
                         )
 
-                        AnimatedVisibility(visible = dynamicExpanded, enter = expandVertically(animationSpec = spring<IntSize>(dampingRatio = 0.86f, stiffness = 340f)) + fadeIn(tween(200, easing = FastOutSlowInEasing)), exit = shrinkVertically(animationSpec = spring<IntSize>(dampingRatio = 0.90f, stiffness = 380f)) + fadeOut(tween(150, easing = FastOutSlowInEasing))) {
+                        AnimatedVisibility(
+                    visible = dynamicExpanded,
+                    enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                        expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                    exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                        shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec())
+                ) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ViperInfoRow(text = stringResource(R.string.dolby_dynamic_system_summary))
                                 ViperSliderRow(
@@ -267,7 +275,13 @@ private fun ModernAdvancedSettingsContent(
                             icon = Icons.Default.VolumeUp
                         )
 
-                        AnimatedVisibility(visible = midExpanded, enter = expandVertically(animationSpec = spring<IntSize>(dampingRatio = 0.86f, stiffness = 340f)) + fadeIn(tween(200, easing = FastOutSlowInEasing)), exit = shrinkVertically(animationSpec = spring<IntSize>(dampingRatio = 0.90f, stiffness = 380f)) + fadeOut(tween(150, easing = FastOutSlowInEasing))) {
+                        AnimatedVisibility(
+                    visible = midExpanded,
+                    enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                        expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                    exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                        shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec())
+                ) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ViperInfoRow(text = stringResource(R.string.dolby_mid_enhancer_summary))
                                 ViperSliderRow(
@@ -301,7 +315,13 @@ private fun ModernAdvancedSettingsContent(
                             icon = Icons.Default.Hearing
                         )
 
-                        AnimatedVisibility(visible = clarityExpanded, enter = expandVertically(animationSpec = spring<IntSize>(dampingRatio = 0.86f, stiffness = 340f)) + fadeIn(tween(200, easing = FastOutSlowInEasing)), exit = shrinkVertically(animationSpec = spring<IntSize>(dampingRatio = 0.90f, stiffness = 380f)) + fadeOut(tween(150, easing = FastOutSlowInEasing))) {
+                        AnimatedVisibility(
+                    visible = clarityExpanded,
+                    enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                        expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                    exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                        shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec())
+                ) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 val clarityModeSummaryRes = when (state.profileSettings.clarityMode) {
                                     0 -> R.string.dolby_viper_clarity_summary_natural
@@ -348,7 +368,13 @@ private fun ModernAdvancedSettingsContent(
                             icon = Icons.Default.Speaker
                         )
 
-                        AnimatedVisibility(visible = speakerExpanded, enter = expandVertically(animationSpec = spring<IntSize>(dampingRatio = 0.86f, stiffness = 340f)) + fadeIn(tween(200, easing = FastOutSlowInEasing)), exit = shrinkVertically(animationSpec = spring<IntSize>(dampingRatio = 0.90f, stiffness = 380f)) + fadeOut(tween(150, easing = FastOutSlowInEasing))) {
+                        AnimatedVisibility(
+                    visible = speakerExpanded,
+                    enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                        expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                    exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                        shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec())
+                ) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ViperInfoRow(text = stringResource(R.string.dolby_speaker_correction_summary))
                                 ViperSliderRow(
@@ -380,7 +406,13 @@ private fun ModernAdvancedSettingsContent(
                             icon = Icons.Default.BarChart
                         )
 
-                        AnimatedVisibility(visible = levelerExpanded, enter = expandVertically(animationSpec = spring<IntSize>(dampingRatio = 0.86f, stiffness = 340f)) + fadeIn(tween(200, easing = FastOutSlowInEasing)), exit = shrinkVertically(animationSpec = spring<IntSize>(dampingRatio = 0.90f, stiffness = 380f)) + fadeOut(tween(150, easing = FastOutSlowInEasing))) {
+                        AnimatedVisibility(
+                    visible = levelerExpanded,
+                    enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                        expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                    exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                        shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec())
+                ) {
                             ViperInfoRow(text = stringResource(R.string.dolby_volume_leveler_summary))
                         }
                     }
@@ -403,7 +435,13 @@ private fun ModernAdvancedSettingsContent(
                             icon = Icons.Default.Headphones
                         )
 
-                        AnimatedVisibility(visible = virtualizerExpanded, enter = expandVertically(animationSpec = spring<IntSize>(dampingRatio = 0.86f, stiffness = 340f)) + fadeIn(tween(200, easing = FastOutSlowInEasing)), exit = shrinkVertically(animationSpec = spring<IntSize>(dampingRatio = 0.90f, stiffness = 380f)) + fadeOut(tween(150, easing = FastOutSlowInEasing))) {
+                        AnimatedVisibility(
+                    visible = virtualizerExpanded,
+                    enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                        expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                    exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                        shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec())
+                ) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ViperInfoRow(text = stringResource(R.string.dolby_viper_surround_summary))
                                 ViperSliderRow(
@@ -445,7 +483,13 @@ private fun ModernAdvancedSettingsContent(
                                 icon = Icons.Default.RecordVoiceOver
                             )
 
-                            AnimatedVisibility(visible = dialogueExpanded, enter = expandVertically(animationSpec = spring<IntSize>(dampingRatio = 0.86f, stiffness = 340f)) + fadeIn(tween(200, easing = FastOutSlowInEasing)), exit = shrinkVertically(animationSpec = spring<IntSize>(dampingRatio = 0.90f, stiffness = 380f)) + fadeOut(tween(150, easing = FastOutSlowInEasing))) {
+                            AnimatedVisibility(
+                    visible = dialogueExpanded,
+                    enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                        expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                    exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                        shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec())
+                ) {
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     ViperInfoRow(text = stringResource(R.string.dolby_dialogue_enhancer_summary))
                                     ViperSliderRow(

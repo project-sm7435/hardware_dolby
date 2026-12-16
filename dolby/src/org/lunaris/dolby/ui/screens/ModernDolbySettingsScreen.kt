@@ -7,10 +7,17 @@
 
 package org.lunaris.dolby.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -317,40 +324,52 @@ private fun ModernDolbySettingsContent(
             )
         }
 
-        if (state.settings.enabled && isDolbyMode) {
-            item(key = "notification_permission") {
-                NotificationListenerPermissionCard()
-            }
-
-            item(key = "profile_selector") {
-                ModernProfileSelector(
-                    currentProfile = state.settings.currentProfile,
-                    onProfileChange = { viewModel.setProfile(it) }
-                )
-            }
-
-            if (state.settings.currentProfile != 0) {
-                item(key = "ieq_selector") {
-                    ModernIeqSelector(
-                        currentPreset = state.profileSettings.ieqPreset,
-                        onPresetChange = { viewModel.setIeqPreset(it) }
+        item(key = "engine_content") {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                AnimatedVisibility(
+                    visible = state.settings.enabled && isDolbyMode,
+                    enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                        expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                    exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                        shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec())
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        NotificationListenerPermissionCard()
+                        ModernProfileSelector(
+                            currentProfile = state.settings.currentProfile,
+                            onProfileChange = { viewModel.setProfile(it) }
+                        )
+                        AnimatedVisibility(
+                            visible = state.settings.currentProfile != 0,
+                            enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                                expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                            exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                                shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec())
+                        ) {
+                            ModernIeqSelector(
+                                currentPreset = state.profileSettings.ieqPreset,
+                                onPresetChange = { viewModel.setIeqPreset(it) }
+                            )
+                        }
+                        AppProfileSettingsCard(
+                            onManageClick = { navController.navigate(Screen.AppProfiles.route) }
+                        )
+                    }
+                }
+                AnimatedVisibility(
+                    visible = state.settings.enabled && !isDolbyMode,
+                    enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                        expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                    exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                        shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec())
+                ) {
+                    XiaomiSoundSettingsCard(
+                        settings = state.miSoundSettings,
+                        onScenarioChange = { viewModel.setMiSoundScenario(it) },
+                        onSurround3dChange = { viewModel.setMiSound3dSurround(it) },
+                        onOpenEqualizerClick = onNavigateToEqualizer
                     )
                 }
-            }
-
-            item(key = "app_profiles") {
-                AppProfileSettingsCard(
-                    onManageClick = { navController.navigate(Screen.AppProfiles.route) }
-                )
-            }
-        } else if (state.settings.enabled) {
-            item(key = "xiaomi_sound_settings") {
-                XiaomiSoundSettingsCard(
-                    settings = state.miSoundSettings,
-                    onScenarioChange = { viewModel.setMiSoundScenario(it) },
-                    onSurround3dChange = { viewModel.setMiSound3dSurround(it) },
-                    onOpenEqualizerClick = onNavigateToEqualizer
-                )
             }
         }
     }

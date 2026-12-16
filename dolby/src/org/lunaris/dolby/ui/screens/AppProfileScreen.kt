@@ -8,6 +8,7 @@
 package org.lunaris.dolby.ui.screens
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -266,6 +267,16 @@ fun AppProfileScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
+                                val allChipCorner by animateDpAsState(
+                                    targetValue = if (!assignedOnly) 20.dp else 10.dp,
+                                    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                                    label = "all_chip_corner"
+                                )
+                                val assignedChipCorner by animateDpAsState(
+                                    targetValue = if (assignedOnly) 20.dp else 10.dp,
+                                    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                                    label = "assigned_chip_corner"
+                                )
                                 FilterChip(
                                     selected = !assignedOnly,
                                     onClick = { assignedOnly = false },
@@ -284,7 +295,7 @@ fun AppProfileScreen(
                                             )
                                         }
                                     } else null,
-                                    shape = CircleShape
+                                    shape = RoundedCornerShape(allChipCorner)
                                 )
                                 FilterChip(
                                     selected = assignedOnly,
@@ -304,7 +315,7 @@ fun AppProfileScreen(
                                             )
                                         }
                                     } else null,
-                                    shape = CircleShape
+                                    shape = RoundedCornerShape(assignedChipCorner)
                                 )
                             }
                         }

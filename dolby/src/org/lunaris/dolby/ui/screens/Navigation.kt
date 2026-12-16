@@ -7,9 +7,6 @@
 
 package org.lunaris.dolby.ui.screens
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -85,12 +82,10 @@ fun MainPagerScreen(
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val toolbarBottomPadding = with(density) { toolbarHeightPx.toDp() } + navBarBottom + 20.dp
 
-    val tabScrollSpec = remember {
-        spring<Float>(dampingRatio = 0.90f, stiffness = 300f)
-    }
+    val tabScrollSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     val pagerFlingBehavior = PagerDefaults.flingBehavior(
         state = pagerState,
-        snapAnimationSpec = spring(dampingRatio = 0.92f, stiffness = 340f)
+        snapAnimationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
     )
 
     val currentRoute by remember {
@@ -143,9 +138,6 @@ fun MainPagerScreen(
             }
             FloatingNavToolbar(
                 currentRoute = currentRoute,
-                pagerPositionProvider = {
-                    pagerState.currentPage + pagerState.currentPageOffsetFraction
-                },
                 onNavigate = { route ->
                     val target = when (route) {
                         "equalizer" -> 1
@@ -163,7 +155,11 @@ fun MainPagerScreen(
                             .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
                     )
                     .padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
-                    .onSizeChanged { toolbarHeightPx = it.height },
+                    .onSizeChanged {
+                        if (it.height != toolbarHeightPx) {
+                            toolbarHeightPx = it.height
+                        }
+                    },
             )
         }
     }
@@ -175,29 +171,28 @@ fun DolbyNavHost(
     equalizerViewModel: EqualizerViewModel
 ) {
     val navController = rememberNavController()
-    val slideSpec = remember { spring<IntOffset>(dampingRatio = 0.90f, stiffness = 360f) }
-    val scaleSpec = remember { spring<Float>(dampingRatio = 0.90f, stiffness = 360f) }
-    val fadeInSpec = remember { tween<Float>(durationMillis = 220, easing = FastOutSlowInEasing) }
-    val fadeOutSpec = remember { tween<Float>(durationMillis = 180, easing = FastOutSlowInEasing) }
+    val spatialOffsetSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
+    val spatialFloatSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
 
     NavHost(
         navController = navController,
         startDestination = "main_pager",
         enterTransition = {
-            slideInHorizontally(animationSpec = slideSpec) { it / 6 } +
-                fadeIn(animationSpec = fadeInSpec)
+            slideInHorizontally(animationSpec = spatialOffsetSpec) { it / 5 } +
+                fadeIn(animationSpec = effectsSpec)
         },
         exitTransition = {
-            scaleOut(targetScale = 0.96f, animationSpec = scaleSpec) +
-                fadeOut(animationSpec = fadeOutSpec)
+            scaleOut(targetScale = 0.96f, animationSpec = spatialFloatSpec) +
+                fadeOut(animationSpec = effectsSpec)
         },
         popEnterTransition = {
-            scaleIn(initialScale = 0.96f, animationSpec = scaleSpec) +
-                fadeIn(animationSpec = fadeInSpec)
+            scaleIn(initialScale = 0.96f, animationSpec = spatialFloatSpec) +
+                fadeIn(animationSpec = effectsSpec)
         },
         popExitTransition = {
-            slideOutHorizontally(animationSpec = slideSpec) { it / 6 } +
-                fadeOut(animationSpec = fadeOutSpec)
+            slideOutHorizontally(animationSpec = spatialOffsetSpec) { it / 5 } +
+                fadeOut(animationSpec = effectsSpec)
         }
     ) {
         composable("main_pager") {

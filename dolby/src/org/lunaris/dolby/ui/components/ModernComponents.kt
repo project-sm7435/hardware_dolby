@@ -129,18 +129,20 @@ fun groupedCardShape(
 fun groupedItemShape(index: Int, count: Int): RoundedCornerShape =
     groupedCardShape(first = index == 0, last = index == count - 1)
 
+@Composable
 fun Modifier.expressivePress(
     interactionSource: MutableInteractionSource,
     enabled: Boolean = true,
     scaleDown: Float = 0.96f
-): Modifier = composed {
+): Modifier {
     val pressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
+    val scaleState = animateFloatAsState(
         targetValue = if (pressed && enabled) scaleDown else 1f,
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "expressive_press_scale"
     )
-    graphicsLayer {
+    return graphicsLayer {
+        val scale = scaleState.value
         scaleX = scale
         scaleY = scale
     }
@@ -153,17 +155,15 @@ fun Modifier.squishable(
 ): Modifier {
     var isPressed by remember { mutableStateOf(false) }
 
-    val scale by animateFloatAsState(
+    val scaleState = animateFloatAsState(
         targetValue = if (isPressed && enabled) scaleDown else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium
-        ),
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "squish_scale"
     )
 
     return this
         .graphicsLayer {
+            val scale = scaleState.value
             scaleX = scale
             scaleY = scale
         }
@@ -783,12 +783,9 @@ fun ModernSettingSwitch(
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "switch_icon_tint"
     )
-    val iconScale by animateFloatAsState(
+    val iconScaleState = animateFloatAsState(
         targetValue = if (checked && enabled) 1.04f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium
-        ),
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "switch_icon_scale"
     )
 
@@ -829,8 +826,9 @@ fun ModernSettingSwitch(
                         modifier = Modifier
                             .size(40.dp)
                             .graphicsLayer {
-                                scaleX = iconScale
-                                scaleY = iconScale
+                                val scale = iconScaleState.value
+                                scaleX = scale
+                                scaleY = scale
                             },
                         shape = RoundedCornerShape(13.dp),
                         color = iconContainerColor

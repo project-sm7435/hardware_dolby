@@ -688,6 +688,16 @@ private fun ViewModePill(
     modifier: Modifier = Modifier
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val corner by animateDpAsState(
+        targetValue = when {
+            pressed -> 12.dp
+            isSelected -> 24.dp
+            else -> 16.dp
+        },
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "view_pill_corner"
+    )
     val bgColor by animateColorAsState(
         targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
@@ -707,7 +717,7 @@ private fun ViewModePill(
             .height(48.dp)
             .expressivePress(interactionSource, scaleDown = 0.96f)
             .semantics { role = Role.Tab },
-        shape = CircleShape,
+        shape = RoundedCornerShape(corner),
         color = bgColor,
         contentColor = fgColor
     ) {
@@ -1574,6 +1584,16 @@ fun ModernPresetSelector(
                 items(presets, key = { "${it.name}_${it.isUserDefined}_${it.bandMode.value}" }) { preset ->
                     val selected = preset.name == currentPreset.name
                     val chipInteraction = remember { MutableInteractionSource() }
+                    val chipPressed by chipInteraction.collectIsPressedAsState()
+                    val chipCorner by animateDpAsState(
+                        targetValue = when {
+                            chipPressed -> 10.dp
+                            selected -> 20.dp
+                            else -> 12.dp
+                        },
+                        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                        label = "preset_chip_corner"
+                    )
                     val chipBg by animateColorAsState(
                         targetValue = if (selected) {
                             MaterialTheme.colorScheme.primary
@@ -1605,7 +1625,7 @@ fun ModernPresetSelector(
                         },
                         interactionSource = chipInteraction,
                         modifier = Modifier.expressivePress(chipInteraction, scaleDown = 0.94f),
-                        shape = CircleShape,
+                        shape = RoundedCornerShape(chipCorner),
                         color = chipBg,
                         contentColor = chipFg
                     ) {
