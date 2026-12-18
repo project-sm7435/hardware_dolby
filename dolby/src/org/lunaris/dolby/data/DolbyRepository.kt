@@ -684,6 +684,8 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
     private var lastAppliedProfile: Int = -1
     private var lastAppliedOnBluetooth: Boolean? = null
     private var lastAppliedGeq: IntArray? = null
+    private var lastQcomBassStrength: Int = 0
+    private var lastQcomVirtActive: Boolean = false
     private var lastAppliedBassEnhancer: Boolean? = null
     private var lastAppliedHpVirt: Boolean? = null
     private var lastAppliedSpkVirt: Boolean? = null
@@ -1143,19 +1145,23 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
     }
 
     fun getCurrentProfile(): Int {
+        val saved = readSavedProfile()
         if (!getSavedDolbyEnabled() || getSoundEngineMode() != SoundEngineMode.DOLBY_ATMOS) {
-            return readSavedProfile() ?: 0
+            return saved ?: 0
         }
         return try {
             checkEffect()
-            val saved = readSavedProfile()
-            if (saved != null && dolbyEffect.profile != saved) {
-                runCatching { dolbyEffect.profile = saved }
+            if (saved != null) {
+                if (dolbyEffect.profile != saved) {
+                    runCatching { dolbyEffect.profile = saved }
+                }
+                saved
+            } else {
+                dolbyEffect.profile
             }
-            dolbyEffect.profile
         } catch (e: Exception) {
             DolbyConstants.dlog(TAG, "Error getting current profile: ${e.message}")
-            readSavedProfile() ?: 0
+            saved ?: 0
         }
     }
 
@@ -1313,18 +1319,22 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
     }
 
     private fun syncVirtualizer(profile: Int, virtOn: Boolean, wideningAmt: Int, force: Boolean): Boolean {
+        var wrote = false
         fun writeAll(f: Boolean): Boolean {
             var ok = true
             val flag = intArrayOf(if (virtOn) 1 else 0)
             if (f || lastAppliedHpVirt != virtOn) {
+                wrote = true
                 if (writeDap(DsParam.HEADPHONE_VIRTUALIZER, flag, profile)) lastAppliedHpVirt = virtOn
                 else { lastAppliedHpVirt = null; ok = false }
             }
             if (f || lastAppliedSpkVirt != virtOn) {
+                wrote = true
                 if (writeDap(DsParam.SPEAKER_VIRTUALIZER, flag, profile)) lastAppliedSpkVirt = virtOn
                 else { lastAppliedSpkVirt = null; ok = false }
             }
             if (stereoWideningSupported && (f || lastAppliedWidening != wideningAmt)) {
+                wrote = true
                 if (writeDap(DsParam.STEREO_WIDENING_AMOUNT, intArrayOf(wideningAmt), profile)) lastAppliedWidening = wideningAmt
                 else { lastAppliedWidening = null; ok = false }
             }
@@ -1340,7 +1350,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         }
 
         val ok = writeAll(force)
-        if (ok && verified() == false) {
+        if (ok && wrote && verified() == false) {
             android.util.Log.w(TAG, "DAP virtualizer readback mismatch (want $virtOn), rewriting once")
             lastAppliedHpVirt = null; lastAppliedSpkVirt = null; lastAppliedWidening = null
             return writeAll(true)
@@ -1412,6 +1422,8 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
                 allOk = false
             }
 
+            lastQcomBassStrength = qcomResult.appliedBassStrength
+            lastQcomVirtActive = qcomResult.virtActive
             val baseGeq = readUserBaseGeq(profile)
             val effectiveGeq = ViperEffectModel.computeEffectiveGeq(
                 baseGeq = baseGeq,
@@ -1432,7 +1444,9 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
             )
             val clampedGeq = IntArray(20) { idx -> effectiveGeq.getOrElse(idx) { 0 }.coerceIn(-150, 150) }
             if (force || lastAppliedGeq == null || !lastAppliedGeq!!.contentEquals(clampedGeq)) {
-                writeDap(DsParam.GEQ_ENABLE, intArrayOf(1), profile)
+                if (force || lastAppliedGeq == null) {
+                    writeDap(DsParam.GEQ_ENABLE, intArrayOf(1), profile)
+                }
                 if (writeDap(DsParam.GEQ_BAND_GAINS, clampedGeq, profile)) {
                     lastAppliedGeq = clampedGeq.copyOf()
                 } else {
@@ -1477,6 +1491,51 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
             }
         } catch (e: Exception) {
             DolbyConstants.dlog(TAG, "Error applying ViPER model to Dolby DAP: ${e.message}")
+            false
+        }
+    }
+
+    @Synchronized
+    fun applyEqualizerGains(profile: Int): Boolean {
+        if (isReleased) return true
+        if (!getSavedDolbyEnabled() || getSoundEngineMode() != SoundEngineMode.DOLBY_ATMOS) return true
+        return try {
+            checkEffect()
+            val prefs = getProfilePrefs(profile)
+            val curve = prefs.getInt(DolbyConstants.PREF_BASS_CURVE, 0)
+            if (lastAppliedProfile != profile || lastAppliedGeq == null || curve == ViperEffectModel.BASS_DYNAMIC) {
+                return applyViper(profile, forceRebind = false)
+            }
+            val surroundWidening = prefs.getInt(DolbyConstants.PREF_VIPER_SURROUND_WIDENING, 50).coerceIn(1, 100)
+            val surroundDepth = prefs.getInt(DolbyConstants.PREF_VIPER_SURROUND_DEPTH, 35).coerceIn(0, 100)
+            val effectiveGeq = ViperEffectModel.computeEffectiveGeq(
+                baseGeq = readUserBaseGeq(profile),
+                freqs = DAX_GEQ_FREQUENCIES,
+                bassLevel = prefs.getInt(DolbyConstants.PREF_BASS_LEVEL, 0),
+                bassCurve = curve.coerceIn(0, 2),
+                bassCutoffHz = prefs.getInt(DolbyConstants.PREF_BASS_CUTOFF, 60),
+                dynamicLevel = getDynamicLevel(profile),
+                clarityLevel = prefs.getInt(DolbyConstants.PREF_TREBLE_LEVEL, 0),
+                clarityMode = prefs.getInt(DolbyConstants.PREF_CLARITY_MODE, 0),
+                speakerLevel = prefs.getInt(DolbyConstants.PREF_SPEAKER_CORRECTION, 0),
+                surroundEnabled = prefs.getBoolean(DolbyConstants.PREF_VIPER_SURROUND, false),
+                surroundWidening = surroundWidening,
+                surroundDepth = surroundDepth,
+                midLevel = prefs.getInt(DolbyConstants.PREF_MID_LEVEL, 0),
+                qcomBassStrength = lastQcomBassStrength,
+                qcomVirtActive = lastQcomVirtActive,
+            )
+            val clampedGeq = IntArray(20) { idx -> effectiveGeq.getOrElse(idx) { 0 }.coerceIn(-150, 150) }
+            if (lastAppliedGeq!!.contentEquals(clampedGeq)) return true
+            if (writeDap(DsParam.GEQ_BAND_GAINS, clampedGeq, profile)) {
+                lastAppliedGeq = clampedGeq.copyOf()
+                true
+            } else {
+                lastAppliedGeq = null
+                applyViper(profile, forceRebind = false)
+            }
+        } catch (e: Exception) {
+            DolbyConstants.dlog(TAG, "Error applying equalizer gains: ${e.message}")
             false
         }
     }
@@ -1899,10 +1958,10 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
                 val gainsString = gains.joinToString(",")
                 getProfilePrefs(profile).edit().putString(DolbyConstants.PREF_PRESET, gainsString).apply()
                 if (getSavedDolbyEnabled()) {
-                    if (!runCatching { dolbyEffect.dsOn }.getOrDefault(false)) {
+                    if (!runCatching { dolbyEffect.safeEnabled() }.getOrDefault(false)) {
                         runCatching { dolbyEffect.dsOn = true }
                     }
-                    applyViper(profile, forceRebind = false)
+                    applyEqualizerGains(profile)
                 }
             }
         } catch (e: Exception) {

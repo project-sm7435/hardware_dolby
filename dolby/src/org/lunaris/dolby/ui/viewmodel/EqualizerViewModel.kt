@@ -22,6 +22,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
+import java.util.concurrent.atomic.AtomicInteger
 
 class EqualizerViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -83,14 +86,41 @@ class EqualizerViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    private data class GainWrite(val profile: Int, val bandMode: BandMode, val gains: List<BandGain>)
+    private val gainWrites = Channel<GainWrite>(Channel.CONFLATED)
+    private var reloadJob: Job? = null
+    private val loadGen = AtomicInteger(0)
+
     init {
         DolbyConstants.dlog(TAG, "ViewModel initialized")
         repository.registerEnabledListener(statePrefsListener)
         loadEqualizer()
         observeProfileChanges()
+        startGainWriter()
     }
     
     private var engineModeJob: Job? = null
+
+    private fun startGainWriter() {
+        viewModelScope.launch(Dispatchers.IO) {
+            for (write in gainWrites) {
+                try {
+                    repository.setEqualizerGains(write.profile, write.gains, write.bandMode)
+                } catch (e: Exception) {
+                    DolbyConstants.dlog(TAG, "Error writing band gains: ${e.message}")
+                }
+                scheduleReload()
+            }
+        }
+    }
+
+    private fun scheduleReload() {
+        reloadJob?.cancel()
+        reloadJob = viewModelScope.launch {
+            delay(300L)
+            loadEqualizer()
+        }
+    }
 
     private fun observeProfileChanges() {
         profileChangeJob?.cancel()
@@ -125,16 +155,13 @@ class EqualizerViewModel(application: Application) : AndroidViewModel(applicatio
     fun loadEqualizer() {
         if (isCleared) return
         
+        val gen = loadGen.incrementAndGet()
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val engineMode = repository.getSoundEngineMode()
                 val engineEnabled = repository.getSavedDolbyEnabled()
                 val scenario = repository.getMiSoundScenario()
-                currentProfile = if (engineMode == SoundEngineMode.DOLBY_ATMOS) {
-                    repository.getCurrentProfile()
-                } else {
-                    repository.getSavedProfile()
-                }
+                currentProfile = repository.getSavedProfile()
                 currentBandMode = if (engineMode == SoundEngineMode.XIAOMI_SOUND) {
                     BandMode.TEN_BAND
                 } else {
@@ -166,7 +193,7 @@ class EqualizerViewModel(application: Application) : AndroidViewModel(applicatio
                         bandMode = currentBandMode
                     )
                 
-                if (!isCleared) {
+                if (!isCleared && gen == loadGen.get()) {
                     _uiState.value = EqualizerUiState.Success(
                         presets = allPresets,
                         currentPreset = currentPreset,
@@ -477,35 +504,30 @@ class EqualizerViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun setBandGain(index: Int, gain: Int) {
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                val state = _uiState.value
-                if (state is EqualizerUiState.Success) {
-                    val isFlatPreset = state.currentPreset.name == context.getString(R.string.dolby_preset_default)
-                    if (!isFlatPreset && state.currentPreset.bandMode != currentBandMode) {
-                        ToastHelper.showToast(
-                            context,
-                            "Cannot edit ${state.currentPreset.bandMode.displayName} preset in ${currentBandMode.displayName} mode. " +
-                            "Switch to ${state.currentPreset.bandMode.displayName} or select a different preset."
-                        )
-                        return@launch
-                    }
-                    val isXiaomi = state.soundEngineMode == SoundEngineMode.XIAOMI_SOUND
-                    val clampedGain = if (isXiaomi) {
-                        gain.coerceIn(DolbyConstants.MISOUND_EQ_MIN_TENTHS, DolbyConstants.MISOUND_EQ_MAX_TENTHS)
-                    } else {
-                        gain.coerceIn(-150, 150)
-                    }
-                    val newBandGains = state.bandGains.toMutableList()
-                    newBandGains[index] = newBandGains[index].copy(gain = clampedGain)
-                    _uiState.value = state.copy(bandGains = newBandGains)
-                    repository.setEqualizerGains(currentProfile, newBandGains, currentBandMode)
-                    loadEqualizer()
-                }
-            } catch (e: Exception) {
-                DolbyConstants.dlog(TAG, "Error setting band gain: ${e.message}")
-            }
+        val state = _uiState.value
+        if (state !is EqualizerUiState.Success || index !in state.bandGains.indices) return
+
+        val isFlatPreset = state.currentPreset.name == context.getString(R.string.dolby_preset_default)
+        if (!isFlatPreset && state.currentPreset.bandMode != currentBandMode) {
+            ToastHelper.showToast(
+                context,
+                "Cannot edit ${state.currentPreset.bandMode.displayName} preset in ${currentBandMode.displayName} mode. " +
+                "Switch to ${state.currentPreset.bandMode.displayName} or select a different preset."
+            )
+            return
         }
+        val isXiaomi = state.soundEngineMode == SoundEngineMode.XIAOMI_SOUND
+        val clampedGain = if (isXiaomi) {
+            gain.coerceIn(DolbyConstants.MISOUND_EQ_MIN_TENTHS, DolbyConstants.MISOUND_EQ_MAX_TENTHS)
+        } else {
+            gain.coerceIn(-150, 150)
+        }
+        val newBandGains = state.bandGains.toMutableList()
+        newBandGains[index] = newBandGains[index].copy(gain = clampedGain)
+
+        loadGen.incrementAndGet()
+        _uiState.value = state.copy(bandGains = newBandGains)
+        gainWrites.trySend(GainWrite(currentProfile, currentBandMode, newBandGains))
     }
 
     fun savePreset(name: String): String? {
@@ -591,6 +613,8 @@ class EqualizerViewModel(application: Application) : AndroidViewModel(applicatio
 
     override fun onCleared() {
         isCleared = true
+        gainWrites.close()
+        reloadJob?.cancel()
         repository.unregisterEnabledListener(statePrefsListener)
         viewModelScope.coroutineContext.cancelChildren()
         profileChangeJob?.cancel()
