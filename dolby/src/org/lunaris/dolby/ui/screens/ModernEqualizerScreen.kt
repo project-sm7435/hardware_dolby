@@ -7,6 +7,7 @@
 
 package org.lunaris.dolby.ui.screens
 
+import android.content.Context
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -103,6 +104,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -115,14 +117,21 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -130,6 +139,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -152,15 +162,18 @@ import org.lunaris.dolby.ui.components.InteractiveFrequencyResponseCurve
 import org.lunaris.dolby.ui.components.ModernConfirmDialog
 import org.lunaris.dolby.ui.components.ModernSettingsCard
 import org.lunaris.dolby.ui.components.expressivePress
+import org.lunaris.dolby.ui.components.compactFrequency
 import org.lunaris.dolby.ui.components.groupedItemShape
 import org.lunaris.dolby.ui.viewmodel.EqualizerViewModel
 import org.lunaris.dolby.utils.HapticFeedbackHelper
 import org.lunaris.dolby.utils.rememberHapticFeedback
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 enum class EqualizerViewMode {
     CURVE,
-    SLIDERS
+    SLIDERS,
+    CAPSULES
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -179,7 +192,13 @@ fun ModernEqualizerScreen(
     var showSaveDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showResetDialog by remember { mutableStateOf(false) }
-    var viewMode by remember { mutableStateOf(EqualizerViewMode.CURVE) }
+    val context = LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences("equalizer_ui", Context.MODE_PRIVATE) }
+    var viewMode by remember {
+        val saved = prefs.getString("view_mode", null)
+        mutableStateOf(EqualizerViewMode.entries.firstOrNull { it.name == saved } ?: EqualizerViewMode.CURVE)
+    }
+    var showValues by remember { mutableStateOf(prefs.getBoolean("show_values", true)) }
     val isXiaomiMode = (uiState as? EqualizerUiState.Success)?.soundEngineMode == SoundEngineMode.XIAOMI_SOUND
 
     Scaffold(
@@ -233,6 +252,21 @@ fun ModernEqualizerScreen(
                             onDismissRequest = { showActions = false },
                             shape = MaterialTheme.shapes.large
                         ) {
+                            if (viewMode != EqualizerViewMode.CURVE) {
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(stringResource(
+                                            if (showValues) R.string.eq_hide_values else R.string.eq_show_values
+                                        ))
+                                    },
+                                    leadingIcon = { Icon(Icons.Rounded.GraphicEq, null) },
+                                    onClick = {
+                                        showValues = !showValues
+                                        prefs.edit().putBoolean("show_values", showValues).apply()
+                                        showActions = false
+                                    }
+                                )
+                            }
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.preset_import_export)) },
                                 leadingIcon = { Icon(Icons.Rounded.ImportExport, null) },
@@ -298,7 +332,11 @@ fun ModernEqualizerScreen(
                         scrollState = scrollState,
                         viewModel = viewModel,
                         viewMode = viewMode,
-                        onViewModeChange = { viewMode = it },
+                        showValues = showValues,
+                        onViewModeChange = {
+                            viewMode = it
+                            prefs.edit().putString("view_mode", it.name).apply()
+                        },
                         bottomPadding = bottomPadding,
                         modifier = Modifier.padding(paddingValues)
                     )
@@ -377,6 +415,7 @@ private fun ModernEqualizerContent(
     scrollState: ScrollState,
     viewModel: EqualizerViewModel,
     viewMode: EqualizerViewMode,
+    showValues: Boolean,
     onViewModeChange: (EqualizerViewMode) -> Unit,
     bottomPadding: Dp,
     modifier: Modifier = Modifier
@@ -550,8 +589,10 @@ private fun ModernEqualizerContent(
                         maxGainTenths = maxGainTenths
                     )
                 }
-                EqualizerViewMode.SLIDERS -> {
+                EqualizerViewMode.SLIDERS, EqualizerViewMode.CAPSULES -> {
                     SlidersViewContent(
+                        capsules = mode == EqualizerViewMode.CAPSULES,
+                        showValues = showValues,
                         state = state,
                         viewModel = viewModel,
                         canEdit = canEdit,
@@ -651,30 +692,25 @@ private fun EqualizerViewModeSwitcher(
                 .selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            ViewModePill(
-                title = stringResource(R.string.dolby_eq_view_curve),
-                icon = Icons.Rounded.ShowChart,
-                isSelected = viewMode == EqualizerViewMode.CURVE,
-                onClick = {
-                    if (viewMode != EqualizerViewMode.CURVE) {
-                        scope.launch { haptic.performHaptic(HapticFeedbackHelper.HapticIntensity.CLICK) }
-                        onViewModeChange(EqualizerViewMode.CURVE)
-                    }
-                },
-                modifier = Modifier.weight(1f)
-            )
-            ViewModePill(
-                title = stringResource(R.string.dolby_eq_view_sliders),
-                icon = Icons.Rounded.Tune,
-                isSelected = viewMode == EqualizerViewMode.SLIDERS,
-                onClick = {
-                    if (viewMode != EqualizerViewMode.SLIDERS) {
-                        scope.launch { haptic.performHaptic(HapticFeedbackHelper.HapticIntensity.CLICK) }
-                        onViewModeChange(EqualizerViewMode.SLIDERS)
-                    }
-                },
-                modifier = Modifier.weight(1f)
-            )
+            for (mode in EqualizerViewMode.entries) {
+                val (title, icon) = when (mode) {
+                    EqualizerViewMode.CURVE -> R.string.dolby_eq_view_curve to Icons.Rounded.ShowChart
+                    EqualizerViewMode.SLIDERS -> R.string.dolby_eq_view_sliders to Icons.Rounded.Tune
+                    EqualizerViewMode.CAPSULES -> R.string.dolby_eq_view_bars to Icons.Rounded.GraphicEq
+                }
+                ViewModePill(
+                    title = stringResource(title),
+                    icon = icon,
+                    isSelected = viewMode == mode,
+                    onClick = {
+                        if (viewMode != mode) {
+                            scope.launch { haptic.performHaptic(HapticFeedbackHelper.HapticIntensity.CLICK) }
+                            onViewModeChange(mode)
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
     }
 }
@@ -734,6 +770,8 @@ private fun ViewModePill(
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = title,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 style = if (isSelected) MaterialTheme.typography.titleSmallEmphasized
                 else MaterialTheme.typography.titleSmall
             )
@@ -841,6 +879,8 @@ private fun CurveViewContent(
 
 @Composable
 private fun SlidersViewContent(
+    capsules: Boolean,
+    showValues: Boolean,
     state: EqualizerUiState.Success,
     viewModel: EqualizerViewModel,
     canEdit: Boolean,
@@ -947,22 +987,26 @@ private fun SlidersViewContent(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    itemsIndexed(state.bandGains) { index, bandGain ->
-                        ModernEqualizerBand(
-                            frequency = bandGain.frequency,
-                            gain = bandGain.gain,
-                            onGainChange = { newGain ->
-                                if (canEdit) {
-                                    viewModel.setBandGain(index, newGain)
-                                }
-                            },
-                            enabled = canEdit,
-                            maxGainTenths = maxGainTenths
-                        )
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        itemsIndexed(state.bandGains) { index, bandGain ->
+                            ModernEqualizerBand(
+                                capsules = capsules,
+                                showValues = showValues,
+                                frequency = bandGain.frequency,
+                                gain = bandGain.gain,
+                                onGainChange = { newGain ->
+                                    if (canEdit) {
+                                        viewModel.setBandGain(index, newGain)
+                                    }
+                                },
+                                enabled = canEdit,
+                                maxGainTenths = maxGainTenths
+                            )
+                        }
                     }
                 }
             }
@@ -1111,7 +1155,7 @@ private fun BandTunerCard(
                 Slider(
                     value = sliderValue,
                     onValueChange = { newValue ->
-                        val step = (newValue * 10).toInt()
+                        val step = (newValue * 10).roundToInt()
                         if (step != lastHapticStep) {
                             scope.launch {
                                 haptic.performHaptic(HapticFeedbackHelper.HapticIntensity.TEXTURE_TICK)
@@ -1121,7 +1165,7 @@ private fun BandTunerCard(
                         sliderValue = newValue
                     },
                     onValueChangeFinished = {
-                        onGainChange(index, (sliderValue * 10).toInt())
+                        onGainChange(index, (sliderValue * 10).roundToInt())
                     },
                     enabled = enabled,
                     valueRange = -maxDbFloat..maxDbFloat,
@@ -1659,7 +1703,9 @@ fun ModernPresetSelector(
 }
 
 @Composable
-fun ModernEqualizerBand(
+private fun ModernEqualizerBand(
+    capsules: Boolean,
+    showValues: Boolean,
     frequency: Int,
     gain: Int,
     onGainChange: (Int) -> Unit,
@@ -1683,48 +1729,57 @@ fun ModernEqualizerBand(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Surface(
-            shape = CircleShape,
-            color = when {
-                !enabled -> MaterialTheme.colorScheme.surfaceContainerHighest
-                isNonZero -> MaterialTheme.colorScheme.primaryContainer
-                else -> MaterialTheme.colorScheme.surfaceContainerHigh
-            }
-        ) {
-            val sign = if (sliderValue > 0.05f) "+" else ""
-            Text(
-                text = "$sign%.1f".format(sliderValue + 0f),
-                style = MaterialTheme.typography.labelSmallEmphasized,
+        if (showValues) {
+            Surface(
+                shape = CircleShape,
                 color = when {
-                    !enabled -> MaterialTheme.colorScheme.onSurfaceVariant
-                    isNonZero -> MaterialTheme.colorScheme.onPrimaryContainer
-                    else -> MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-            )
+                    !enabled -> MaterialTheme.colorScheme.surfaceContainerHighest
+                    isNonZero -> MaterialTheme.colorScheme.primaryContainer
+                    else -> MaterialTheme.colorScheme.surfaceContainerHigh
+                }
+            ) {
+                val sign = if (sliderValue > 0.05f) "+" else ""
+                Text(
+                    text = "$sign%.1f".format(sliderValue + 0f),
+                    style = MaterialTheme.typography.labelSmallEmphasized,
+                    color = when {
+                        !enabled -> MaterialTheme.colorScheme.onSurfaceVariant
+                        isNonZero -> MaterialTheme.colorScheme.onPrimaryContainer
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
         }
+        val colors = MaterialTheme.colorScheme
         Slider(
             value = sliderValue,
             onValueChange = { newValue ->
                 if (enabled) {
-                    val intValue = (newValue * 10).toInt() / 10
+                    val intValue = (newValue * 10).roundToInt() / 10
                     if (intValue != lastHapticValue) {
                         scope.launch {
                             haptic.performHaptic(HapticFeedbackHelper.HapticIntensity.TEXTURE_TICK)
                         }
                         lastHapticValue = intValue
                     }
-                    sliderValue = newValue
+                    sliderValue = (newValue * 10).roundToInt() / 10f
                 }
             },
             onValueChangeFinished = {
                 if (enabled) {
-                    onGainChange((sliderValue * 10).toInt())
+                    onGainChange((sliderValue * 10).roundToInt())
                 }
             },
             enabled = enabled,
             valueRange = -maxDbFloat..maxDbFloat,
             modifier = Modifier
+                .weight(1f)
+                .width(48.dp)
+                .semantics {
+                    contentDescription = formatFrequency(frequency)
+                    stateDescription = formatGain(sliderValue)
+                }
                 .graphicsLayer {
                     rotationZ = 270f
                     transformOrigin = TransformOrigin(0f, 0f)
@@ -1742,8 +1797,25 @@ fun ModernEqualizerBand(
                         placeable.place(-placeable.width, 0)
                     }
                 }
-                .weight(1f)
-                .width(48.dp),
+                .drawWithContent {
+                    if (!capsules) {
+                        drawContent()
+                        return@drawWithContent
+                    }
+                    val diameter = 28.dp.toPx().coerceAtMost(size.height)
+                    val radius = diameter / 2
+                    val origin = Offset(0f, center.y - radius)
+                    val fraction = (sliderValue / maxDbFloat + 1f) / 2f
+                    val length = diameter + (size.width - diameter) * fraction
+                    drawRoundRect(
+                        colors.surfaceContainerHighest, origin, Size(size.width, diameter), CornerRadius(radius)
+                    )
+                    drawRoundRect(
+                        if (enabled) colors.primary else colors.outline,
+                        origin, Size(length, diameter), CornerRadius(radius)
+                    )
+                    drawCircle(colors.onPrimary, 3.dp.toPx(), Offset(length - radius, center.y))
+                },
             colors = SliderDefaults.colors(
                 thumbColor = if (enabled) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.outline,
@@ -1757,7 +1829,7 @@ fun ModernEqualizerBand(
             )
         )
         Text(
-            text = if (frequency >= 1000) "${frequency / 1000}k" else "$frequency",
+            text = compactFrequency(frequency),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Medium,
             color = if (enabled) MaterialTheme.colorScheme.onSurface

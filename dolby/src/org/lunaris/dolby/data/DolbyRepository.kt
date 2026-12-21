@@ -18,7 +18,6 @@ import org.lunaris.dolby.SoundEngineMode
 import org.lunaris.dolby.audio.DolbyAudioEffect
 import org.lunaris.dolby.audio.MiSoundAudioEffect
 import org.lunaris.dolby.audio.MiSoundXmlParser
-import org.lunaris.dolby.audio.QcomEffectsController
 import org.lunaris.dolby.domain.models.*
 import org.lunaris.dolby.service.DolbyEffectService
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -70,7 +69,6 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
     val stereoWideningSupported = context.resources.getBoolean(R.bool.dolby_stereo_widening_supported)
     val volumeLevelerSupported = context.resources.getBoolean(R.bool.dolby_volume_leveler_supported)
 
-    private val qcomEffects = QcomEffectsController()
     private val miSoundEffect = MiSoundAudioEffect(MISOUND_EFFECT_PRIORITY, audioSession = 0)
 
     private val recoveryHandler: android.os.Handler by lazy {
@@ -534,7 +532,6 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
 
     private fun stopDolby(): Boolean {
         SharedDolbyEffect.setDesiredEnabled(false)
-        runCatching { qcomEffects.disableAll(releaseHandles = false) }
         invalidateDapCache()
         val fx = SharedDolbyEffect.peek() ?: return true
         if (dolbyIsOff(fx)) return true
@@ -684,8 +681,6 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
     private var lastAppliedProfile: Int = -1
     private var lastAppliedOnBluetooth: Boolean? = null
     private var lastAppliedGeq: IntArray? = null
-    private var lastQcomBassStrength: Int = 0
-    private var lastQcomVirtActive: Boolean = false
     private var lastAppliedBassEnhancer: Boolean? = null
     private var lastAppliedHpVirt: Boolean? = null
     private var lastAppliedSpkVirt: Boolean? = null
@@ -698,7 +693,6 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         lastAppliedHpVirt = null
         lastAppliedSpkVirt = null
         lastAppliedWidening = null
-        qcomEffects.invalidateCache()
     }
 
     private var cachedPresets: List<EqualizerPreset>? = null
@@ -829,7 +823,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
                     val viperOk = if (lastAppliedOnBluetooth == onBluetooth) {
                         true
                     } else {
-                        applyViper(savedProfile, forceRebind = false, forceQcom = false)
+                        applyViper(savedProfile, forceRebind = false)
                     }
                     lastAppliedOnBluetooth = onBluetooth
                     val ok = miOff && viperOk
@@ -963,8 +957,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
 
     @Synchronized
     fun refreshOnPlayback(
-        @Suppress("UNUSED_PARAMETER") activeSessionIds: Set<Int> = emptySet(),
-        restricted: Boolean = false,
+        restricted: Boolean,
         forceRestore: Boolean = false,
         trackChanged: Boolean = false
     ): Boolean {
@@ -1009,12 +1002,10 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
             if (!dolbyEffect.safeHasControl()) {
                 return false
             }
-            val effectiveRestricted = restricted ||
-                DolbyEffectService.hasRestrictedPlayback(audioManager.activePlaybackConfigurations)
             val savedProfile = readSavedProfile() ?: 0
 
             if (!forceRestore &&
-                effectiveRestricted == lastAppliedRestricted &&
+                restricted == lastAppliedRestricted &&
                 lastAppliedProfile == savedProfile &&
                 dolbyEffect.safeEnabled() &&
                 (!trackChanged || (dolbyEffect.dsOn && dolbyEffect.profile == savedProfile))
@@ -1041,11 +1032,11 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
                     true
                 }
             }
-            val virtDrifted = !effectiveRestricted && (forceRestore || !liveDsOn) && isVirtualizerDrifted(savedProfile)
+            val virtDrifted = !restricted && (forceRestore || !liveDsOn) && isVirtualizerDrifted(savedProfile)
             val needsRestore = forceRestore ||
                 !liveDsOn ||
                 liveProfile != savedProfile ||
-                effectiveRestricted != lastAppliedRestricted ||
+                restricted != lastAppliedRestricted ||
                 geqReadback ||
                 virtDrifted
 
@@ -1054,7 +1045,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
             if (forceRestore) {
                 invalidateDapCache()
             }
-            lastAppliedRestricted = effectiveRestricted
+            lastAppliedRestricted = restricted
             if (forceRestore || !liveDsOn) {
                 runCatching {
                     dolbyEffect.dsOn = true
@@ -1077,15 +1068,13 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
                 applyProfileSettings(savedProfile)
             }
             var ok = true
-            if (!effectiveRestricted) {
+            if (!restricted) {
 
                 ok = applyViper(
                     savedProfile,
                     forceRebind = forceRestore || geqReadback || virtDrifted,
-                    forceQcom = forceRestore || !liveDsOn
                 )
             } else {
-                qcomEffects.disableAll(releaseHandles = false)
                 restoreProfilePreset(savedProfile)
                 invalidateDapCache()
             }
@@ -1307,8 +1296,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
     fun applyViper(
         profile: Int = readSavedProfile() ?: 0,
         forceRebind: Boolean = false,
-        forceQcom: Boolean = forceRebind
-    ): Boolean = applyViperInternal(profile, forceRebind, forceQcom, canRetry = true)
+    ): Boolean = applyViperInternal(profile, forceRebind, canRetry = true)
 
     private fun writeDap(param: DsParam, values: IntArray, profile: Int): Boolean = try {
         dolbyEffect.setDapParameter(param, values, profile)
@@ -1361,7 +1349,6 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
     private fun applyViperInternal(
         profile: Int,
         forceRebind: Boolean,
-        forceQcom: Boolean,
         canRetry: Boolean
     ): Boolean {
         if (isReleased) return true
@@ -1401,29 +1388,6 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
             val clampedCurve = curve.coerceIn(0, 2)
             val onBluetooth = checkIsOnBluetooth()
             lastAppliedOnBluetooth = onBluetooth
-            val targetQcomBass = ViperEffectModel.computeQcomBassStrength(bassLevel, clampedCurve, dynamicLevel)
-            val targetQcomVirt = ViperEffectModel.computeQcomVirtualizerStrength(surroundOn, surroundWidening, surroundDepth)
-            val qcomResult = if (onBluetooth) {
-
-                qcomEffects.disableAll(releaseHandles = false)
-                QcomEffectsController.ApplyResult(
-                    bassActive = false,
-                    appliedBassStrength = 0,
-                    virtActive = false,
-                    appliedVirtStrength = 0,
-                    virtStateOk = true
-                )
-            } else {
-                qcomEffects.apply(targetQcomBass, targetQcomVirt, force = forceQcom || lastAppliedProfile != profile)
-            }
-
-            if (!qcomResult.virtStateOk) {
-                android.util.Log.w(TAG, "QCOM virtualizer could not be confirmed off")
-                allOk = false
-            }
-
-            lastQcomBassStrength = qcomResult.appliedBassStrength
-            lastQcomVirtActive = qcomResult.virtActive
             val baseGeq = readUserBaseGeq(profile)
             val effectiveGeq = ViperEffectModel.computeEffectiveGeq(
                 baseGeq = baseGeq,
@@ -1439,15 +1403,12 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
                 surroundWidening = surroundWidening,
                 surroundDepth = surroundDepth,
                 midLevel = midLevel,
-                qcomBassStrength = qcomResult.appliedBassStrength,
-                qcomVirtActive = qcomResult.virtActive,
             )
             val clampedGeq = IntArray(20) { idx -> effectiveGeq.getOrElse(idx) { 0 }.coerceIn(-150, 150) }
             if (force || lastAppliedGeq == null || !lastAppliedGeq!!.contentEquals(clampedGeq)) {
-                if (force || lastAppliedGeq == null) {
+                val enabled = (!force && lastAppliedGeq != null) ||
                     writeDap(DsParam.GEQ_ENABLE, intArrayOf(1), profile)
-                }
-                if (writeDap(DsParam.GEQ_BAND_GAINS, clampedGeq, profile)) {
+                if (writeDap(DsParam.GEQ_BAND_GAINS, clampedGeq, profile) && enabled) {
                     lastAppliedGeq = clampedGeq.copyOf()
                 } else {
                     lastAppliedGeq = null
@@ -1484,7 +1445,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
                     dolbyEffect.profile = profile
                     dolbyEffect.dsOn = true
                 }
-                applyViperInternal(profile, forceRebind = true, forceQcom = true, canRetry = false)
+                applyViperInternal(profile, forceRebind = true, canRetry = false)
             } else {
                 lastAppliedProfile = -1
                 false
@@ -1522,8 +1483,6 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
                 surroundWidening = surroundWidening,
                 surroundDepth = surroundDepth,
                 midLevel = prefs.getInt(DolbyConstants.PREF_MID_LEVEL, 0),
-                qcomBassStrength = lastQcomBassStrength,
-                qcomVirtActive = lastQcomVirtActive,
             )
             val clampedGeq = IntArray(20) { idx -> effectiveGeq.getOrElse(idx) { 0 }.coerceIn(-150, 150) }
             if (lastAppliedGeq!!.contentEquals(clampedGeq)) return true

@@ -326,36 +326,6 @@ internal object ViperEffectModel {
         }
     }
 
-    fun computeQcomBassStrength(bassLevel: Int, bassCurve: Int, dynamicLevel: Int): Int {
-        val bLvl = bassLevel.coerceIn(0, 100)
-        val dLvl = dynamicLevel.coerceIn(0, 100)
-        val bassContrib = if (bLvl > 0) {
-            val scale = when (bassCurve.coerceIn(0, 2)) {
-                BASS_NATURAL -> 7.5
-                BASS_PURE -> 8.8
-                else -> 10.0
-            }
-            (bLvl * scale) / 1000.0
-        } else {
-            0.0
-        }
-        val dynContrib = if (dLvl > 0) (dLvl * 7.5) / 1000.0 else 0.0
-        if (bassContrib <= 0.0 && dynContrib <= 0.0) return 0
-        val blended = 1.0 - (1.0 - bassContrib.coerceIn(0.0, 1.0)) * (1.0 - dynContrib.coerceIn(0.0, 1.0))
-        return (blended * 1000.0).roundToInt().coerceIn(0, 1000)
-    }
-
-    fun computeQcomVirtualizerStrength(
-        surroundEnabled: Boolean,
-        surroundWidening: Int,
-        surroundDepth: Int,
-    ): Int {
-        if (!surroundEnabled) return 0
-        val w = surroundWidening.coerceIn(0, 100)
-        val d = surroundDepth.coerceIn(0, 100)
-        return (150 + (w * 500 / 100) + (d * 350 / 100)).coerceIn(0, 1000)
-    }
-
     fun computeEffectiveGeq(
         baseGeq: IntArray,
         freqs: List<Int>,
@@ -370,8 +340,6 @@ internal object ViperEffectModel {
         surroundWidening: Int,
         surroundDepth: Int,
         midLevel: Int = 0,
-        @Suppress("UNUSED_PARAMETER") qcomBassStrength: Int = 0,
-        qcomVirtActive: Boolean = false,
     ): IntArray {
         val result = IntArray(freqs.size) { i ->
             if (i < baseGeq.size) baseGeq[i] else 0
@@ -384,8 +352,6 @@ internal object ViperEffectModel {
         val midGain = if (midLevel > 0) (midLevel.coerceIn(0, 100) * 1.3f).roundToInt() else 0
         val anyViperOn = bass != null || dynamic != null || clarity != null || speaker != null || surround != null
 
-        val surroundScale = if (qcomVirtActive) 0.95 else 1.0
-
         for (i in result.indices) {
             val baseVal = result[i]
             var bassDelta = 0
@@ -395,7 +361,7 @@ internal object ViperEffectModel {
             var sum = baseVal + bassDelta
             if (clarity != null && i < clarity.size) sum += clarity[i]
             if (speaker != null && i < speaker.size) sum += speaker[i]
-            if (surround != null && i < surround.size) sum += (surround[i] * surroundScale).roundToInt()
+            if (surround != null && i < surround.size) sum += surround[i]
             if (midGain > 0 && i in 5..13) sum += midGain
             if (anyViperOn) {
                 sum += (passFilterDb(freqs[i].toDouble()) * 10.0).roundToInt()

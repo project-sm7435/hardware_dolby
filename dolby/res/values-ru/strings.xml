@@ -27,6 +27,8 @@
     <string name="dolby_high">Высокий</string>
     <string name="dolby_max">Максимум</string>
     <string name="dolby_unknown">Неизвестно</string>
+    <string name="dolby_tile_state_on">Включено</string>
+    <string name="dolby_tile_state_off">Выключено</string>
     <string name="dolby_on_with_profile">Вкл (%1$s)</string>
     <string name="dolby_category_settings">Настройка звука</string>
     <string name="dolby_category_adv_settings">Дополнительные настройки</string>

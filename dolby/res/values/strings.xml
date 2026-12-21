@@ -27,6 +27,8 @@
     <string name="dolby_high">High</string>
     <string name="dolby_max">Max</string>
     <string name="dolby_unknown">Unknown</string>
+    <string name="dolby_tile_state_on">On</string>
+    <string name="dolby_tile_state_off">Off</string>
     <string name="dolby_on_with_profile">On (%1$s)</string>
     <string name="dolby_category_settings">Audio tuning</string>
     <string name="dolby_category_adv_settings">Advanced settings</string>
@@ -194,6 +196,17 @@
     <string name="preset_paste_clipboard">Paste from Clipboard</string>
     <string name="preset_share">Share Preset</string>
     <string name="preset_export_success">Preset exported successfully</string>
+    <string name="preset_imported_name">Imported %1$s (%2$s)</string>
+    <string name="preset_export_count">Presets exported: %1$d</string>
+    <string name="preset_import_count">Presets imported: %1$d of %2$d</string>
+    <string name="preset_clipboard_imported">Imported from clipboard (%1$s)</string>
+    <string name="preset_clipboard_copied">Preset copied to clipboard</string>
+    <string name="preset_deleted_name">Deleted %1$s</string>
+    <string name="preset_batch_export_error">Batch export failed: %1$s</string>
+    <string name="preset_batch_import_error">Batch import failed: %1$s</string>
+    <string name="preset_clipboard_import_error">Clipboard import failed: %1$s</string>
+    <string name="preset_copy_error">Copy failed: %1$s</string>
+    <string name="preset_share_error">Share failed: %1$s</string>
     <string name="preset_import_success">Preset imported successfully</string>
     <string name="preset_export_failed">Export failed</string>
     <string name="preset_import_failed">Import failed</string>
@@ -286,6 +299,9 @@
     <string name="dolby_back">Back</string>
     <string name="dolby_refresh">Refresh</string>
     <string name="dolby_close">Close</string>
+    <string name="dolby_eq_view_bars">Bars</string>
+    <string name="eq_hide_values">Hide dB values</string>
+    <string name="eq_show_values">Show dB values</string>
     <string name="dolby_eq_view_curve">Curve</string>
     <string name="dolby_eq_view_sliders">Sliders</string>
     <string name="dolby_eq_readonly_title">Frequency Response (Read-only)</string>
