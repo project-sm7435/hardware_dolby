@@ -32,7 +32,8 @@ class BootCompletedReceiver : BroadcastReceiver() {
                     )
 
                     val prefs = context.getSharedPreferences("dolby_prefs", Context.MODE_PRIVATE)
-                    if (prefs.getBoolean("app_profile_monitoring_enabled", false)) {
+                    val deviceMemoryEnabled = prefs.getBoolean(DolbyConstants.PREF_DEVICE_STATE_MEMORY, false)
+                    if (!deviceMemoryEnabled && prefs.getBoolean("app_profile_monitoring_enabled", false)) {
                         AppProfileMonitorService.startMonitoring(context)
                     }
 

@@ -21,7 +21,8 @@ class DolbyTileService : TileService() {
 
     // Keeps the tile in step with the card in the app while the QS panel is open.
     private val enabledListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == DolbyConstants.PREF_ENABLE ||
+        if (key == "device_snapshot_restored" ||
+            key == DolbyConstants.PREF_ENABLE ||
             key == DolbyConstants.PREF_DOLBY_MASTER_ENABLE ||
             key == DolbyConstants.PREF_MISOUND_MASTER_ENABLE ||
             key == DolbyConstants.PREF_SOUND_ENGINE_MODE ||

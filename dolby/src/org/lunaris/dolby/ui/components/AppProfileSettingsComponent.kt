@@ -65,6 +65,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import org.lunaris.dolby.DolbyConstants
 import org.lunaris.dolby.R
 import org.lunaris.dolby.service.AppProfileMonitorService
+import org.lunaris.dolby.service.DolbyEffectService
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -239,6 +240,9 @@ fun AppProfileSettingsCard(
                     prefs.edit()
                         .putBoolean(DolbyConstants.PREF_DEVICE_STATE_MEMORY, enabled)
                         .apply()
+                    if (enabled) {
+                        DolbyEffectService.ensureRunning(context)
+                    }
                 }
             )
 

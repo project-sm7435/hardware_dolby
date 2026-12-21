@@ -6,9 +6,13 @@
 package org.lunaris.dolby.service
 
 import android.app.Service
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothProfile
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.media.AudioAttributes
 import android.media.AudioDeviceCallback
@@ -32,6 +36,13 @@ import java.util.concurrent.Executor
 
 class DolbyEffectService : Service() {
 
+    private data class OutputRoute(
+        val type: Int,
+        val id: Int?,
+        val address: String,
+        val productName: String
+    )
+
     private val audioManager by lazy { getSystemService(AudioManager::class.java) }
     private val dolbyPrefs: SharedPreferences by lazy {
         getSharedPreferences("dolby_prefs", Context.MODE_PRIVATE)
@@ -46,7 +57,7 @@ class DolbyEffectService : Service() {
     private val repository: DolbyRepository
         get() = repositoryOrNull ?: DolbyRepository.get(this).also { repositoryOrNull = it }
     private lateinit var deviceStateManager: DeviceStateManager
-    private var previousActiveDevice: AudioDeviceInfo? = null
+    private var previousActiveDevice: OutputRoute? = null
     private var retryAttempt = 0
     private val retryRunnable = Runnable { applyStateWithRetry() }
 
@@ -61,6 +72,16 @@ class DolbyEffectService : Service() {
         DolbyConstants.dlog(TAG, "applySavedState ok=$ok attempt=$retryAttempt")
         if (ok) {
             retryAttempt = 0
+            if (activeDeviceKey == null) {
+                getCurrentOutputDevice()?.let { dev ->
+                    previousActiveDevice = dev
+                    val devKey = deviceStateManager.deviceKey(dev.type, dev.address, dev.productName)
+                    activeDeviceKey = devKey
+                    if (isDeviceStateMemoryEnabled && !deviceStateManager.hasSnapshot(devKey)) {
+                        deviceStateManager.saveSnapshot(devKey, repository)
+                    }
+                }
+            }
             try {
                 TileService.requestListeningState(
                     this,
@@ -73,14 +94,31 @@ class DolbyEffectService : Service() {
         }
     }
 
+    @Volatile
     private var activeDeviceKey: String? = null
+    @Volatile
     private var isRestoringDeviceSnapshot = false
+    @Volatile
+    private var suppressSnapshotSaveUntilMs = 0L
+    @Volatile
+    private var lastActiveBtAddress: String = ""
+    @Volatile
+    private var lastActiveBtName: String = ""
     private var activeDeviceWasRemoved = false
     private var lastDeviceChangeAtMs = 0L
+    private var btReceiverRegistered = false
+
+    private fun isSnapshotSaveSuppressed(): Boolean =
+        isRestoringDeviceSnapshot || SystemClock.elapsedRealtime() < suppressSnapshotSaveUntilMs
 
     private val snapshotSaveRunnable = Runnable {
-        if (!isDeviceStateMemoryEnabled || isRestoringDeviceSnapshot) return@Runnable
-        val key = activeDeviceKey ?: getCurrentOutputDevice()?.let { deviceStateManager.deviceKey(it) } ?: return@Runnable
+        if (!isDeviceStateMemoryEnabled || isSnapshotSaveSuppressed()) return@Runnable
+        val key = activeDeviceKey ?: getCurrentOutputDevice()?.let { dev ->
+            previousActiveDevice = dev
+            deviceStateManager.deviceKey(dev.type, dev.address, dev.productName).also {
+                activeDeviceKey = it
+            }
+        } ?: return@Runnable
         try {
             deviceStateManager.saveSnapshot(key, repository)
         } catch (e: Exception) {
@@ -89,7 +127,7 @@ class DolbyEffectService : Service() {
     }
 
     private fun scheduleSnapshotSave() {
-        if (!isDeviceStateMemoryEnabled || isRestoringDeviceSnapshot) return
+        if (!isDeviceStateMemoryEnabled || isSnapshotSaveSuppressed()) return
         handler.removeCallbacks(snapshotSaveRunnable)
         handler.postDelayed(snapshotSaveRunnable, 250L)
     }
@@ -101,13 +139,13 @@ class DolbyEffectService : Service() {
                     val dev = getCurrentOutputDevice()
                     if (dev != null) {
                         previousActiveDevice = dev
-                        val devKey = deviceStateManager.deviceKey(dev)
+                        val devKey = deviceStateManager.deviceKey(dev.type, dev.address, dev.productName)
                         activeDeviceKey = devKey
                         deviceStateManager.saveSnapshot(devKey, repository)
                     }
                 }
             }
-        } else if (isDeviceStateMemoryEnabled && !isRestoringDeviceSnapshot && key != "device_snapshot_restored") {
+        } else if (isDeviceStateMemoryEnabled && !isSnapshotSaveSuppressed() && key != "device_snapshot_restored") {
             scheduleSnapshotSave()
         }
     }
@@ -126,6 +164,54 @@ class DolbyEffectService : Service() {
 
     private val mediaRouteListener = AudioManager.OnDevicesForAttributesChangedListener { _, _ ->
         scheduleDeviceChange()
+    }
+
+    private val bluetoothRouteReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val action = intent.action ?: return
+            when (action) {
+                ACTION_A2DP_ACTIVE_DEVICE_CHANGED,
+                ACTION_LE_AUDIO_ACTIVE_DEVICE_CHANGED,
+                ACTION_HEARING_AID_ACTIVE_DEVICE_CHANGED -> {
+                    val btDevice = intent.getParcelableExtra(
+                        BluetoothDevice.EXTRA_DEVICE,
+                        BluetoothDevice::class.java
+                    )
+                    if (btDevice != null) {
+                        val addr = DeviceStateManager.normalizeBtAddress(btDevice.address).orEmpty()
+                        val name = runCatching { btDevice.name.orEmpty().trim() }.getOrDefault("")
+                        if (addr.isNotEmpty()) lastActiveBtAddress = addr
+                        if (name.isNotEmpty()) lastActiveBtName = name
+                        DolbyConstants.dlog(TAG, "BT active device changed: action=$action addr=$addr name=$name")
+                        handler.post { scheduleDeviceChange(activeRemoved = false) }
+                    } else {
+                        lastActiveBtAddress = ""
+                        lastActiveBtName = ""
+                        DolbyConstants.dlog(TAG, "BT active device cleared: action=$action")
+                        handler.post { scheduleDeviceChange(activeRemoved = true) }
+                    }
+                }
+                ACTION_A2DP_CONNECTION_STATE_CHANGED,
+                ACTION_LE_AUDIO_CONNECTION_STATE_CHANGED -> {
+                    val state = intent.getIntExtra(BluetoothProfile.EXTRA_STATE, -1)
+                    if (state == BluetoothProfile.STATE_CONNECTED || state == BluetoothProfile.STATE_DISCONNECTED) {
+                        val btDevice = intent.getParcelableExtra(
+                            BluetoothDevice.EXTRA_DEVICE,
+                            BluetoothDevice::class.java
+                        )
+                        if (state == BluetoothProfile.STATE_CONNECTED && btDevice != null) {
+                            val addr = DeviceStateManager.normalizeBtAddress(btDevice.address).orEmpty()
+                            val name = runCatching { btDevice.name.orEmpty().trim() }.getOrDefault("")
+                            if (addr.isNotEmpty()) lastActiveBtAddress = addr
+                            if (name.isNotEmpty()) lastActiveBtName = name
+                        }
+                        handler.post {
+                            scheduleDeviceChange(activeRemoved = state == BluetoothProfile.STATE_DISCONNECTED)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private val audioModeListener = AudioManager.OnModeChangedListener { mode ->
@@ -185,7 +271,11 @@ class DolbyEffectService : Service() {
             val mediaSinks = removedDevices.filter { isMediaOutputSink(it) }
             if (mediaSinks.isEmpty()) return
             val prevId = previousActiveDevice?.id
-            val activeRemoved = prevId != null && mediaSinks.any { it.id == prevId }
+            val prevAddr = previousActiveDevice?.address.orEmpty()
+            val activeRemoved = mediaSinks.any { dev ->
+                (prevId != null && dev.id == prevId) ||
+                    (prevAddr.isNotEmpty() && dev.address.equals(prevAddr, ignoreCase = true))
+            }
             DolbyConstants.dlog(TAG, "Media output devices removed: ${mediaSinks.size} activeRemoved=$activeRemoved")
             scheduleDeviceChange(activeRemoved = activeRemoved)
         }
@@ -342,6 +432,19 @@ class DolbyEffectService : Service() {
         }.onFailure {
             Log.w(TAG, "Unable to monitor media routes", it)
         }
+        runCatching {
+            val btFilter = IntentFilter().apply {
+                addAction(ACTION_A2DP_ACTIVE_DEVICE_CHANGED)
+                addAction(ACTION_A2DP_CONNECTION_STATE_CHANGED)
+                addAction(ACTION_LE_AUDIO_ACTIVE_DEVICE_CHANGED)
+                addAction(ACTION_LE_AUDIO_CONNECTION_STATE_CHANGED)
+                addAction(ACTION_HEARING_AID_ACTIVE_DEVICE_CHANGED)
+            }
+            registerReceiver(bluetoothRouteReceiver, btFilter, Context.RECEIVER_EXPORTED)
+            btReceiverRegistered = true
+        }.onFailure {
+            Log.w(TAG, "Unable to register Bluetooth route receiver", it)
+        }
         audioManager.registerAudioDeviceCallback(audioDeviceCallback, handler)
         audioManager.registerAudioPlaybackCallback(playbackCallback, handler)
         runCatching {
@@ -366,11 +469,11 @@ class DolbyEffectService : Service() {
     private fun handleDeviceChangeInner(isSettleVerify: Boolean) {
         val newDevice = getCurrentOutputDevice() ?: return
         val oldDevice = previousActiveDevice
-        val newKey = deviceStateManager.deviceKey(newDevice)
+        val newKey = deviceStateManager.deviceKey(newDevice.type, newDevice.address, newDevice.productName)
         val oldKey = activeDeviceKey
         val snapshotKeyChanged = newKey != oldKey
 
-        if (oldDevice?.id == newDevice.id && oldDevice.type == newDevice.type &&
+        if (oldDevice?.id == newDevice.id && oldDevice?.type == newDevice.type &&
             !snapshotKeyChanged && !activeDeviceWasRemoved
         ) {
             previousActiveDevice = newDevice
@@ -387,20 +490,36 @@ class DolbyEffectService : Service() {
 
         activeDeviceKey = newKey
         previousActiveDevice = newDevice
+        repository.updateSpeakerState()
+
         val restoreSnapshot = snapshotKeyChanged && isDeviceStateMemoryEnabled
         val restored = if (restoreSnapshot) {
             isRestoringDeviceSnapshot = true
+            handler.removeCallbacks(snapshotSaveRunnable)
             try {
                 deviceStateManager.restoreSnapshot(newKey, repository)
             } finally {
+                suppressSnapshotSaveUntilMs = SystemClock.elapsedRealtime() + RESTORE_SAVE_SUPPRESS_MS
                 isRestoringDeviceSnapshot = false
+                handler.removeCallbacks(snapshotSaveRunnable)
             }
         } else {
             false
         }
-        val ok = repository.onOutputDeviceChanged()
+        val ok = if (restored) {
+            repository.getDolbyEnabled() == repository.getSavedDolbyEnabled()
+        } else {
+            repository.onOutputDeviceChanged()
+        }
         if (restoreSnapshot && !restored) {
             deviceStateManager.saveSnapshot(newKey, repository)
+        } else if (restored) {
+            runCatching {
+                TileService.requestListeningState(
+                    this,
+                    ComponentName(this, DolbyTileService::class.java)
+                )
+            }
         }
 
         if (!ok) {
@@ -413,7 +532,7 @@ class DolbyEffectService : Service() {
         }
     }
 
-    private fun getCurrentOutputDevice(): AudioDeviceInfo? {
+    private fun getCurrentOutputDevice(): OutputRoute? {
         val routedDevice = try {
             audioManager
                 .getDevicesForAttributes(ATTRIBUTES_MEDIA)
@@ -424,15 +543,45 @@ class DolbyEffectService : Service() {
         } ?: return null
 
         val outputs = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-        val routedAddress = routedDevice.address.orEmpty()
+        val routedAddress = routedDevice.address.orEmpty().trim()
+        val isBt = isBluetoothOutputType(routedDevice.type)
+        val cachedBtAddr = if (isBt) lastActiveBtAddress else ""
 
-        return outputs.firstOrNull { device ->
+        val matched = outputs.firstOrNull { device ->
             device.isSink &&
                 device.type == routedDevice.type &&
-                device.address == routedAddress
+                routedAddress.isNotEmpty() &&
+                device.address.equals(routedAddress, ignoreCase = true)
+        } ?: outputs.firstOrNull { device ->
+            device.isSink &&
+                device.type == routedDevice.type &&
+                cachedBtAddr.isNotEmpty() &&
+                device.address.equals(cachedBtAddr, ignoreCase = true)
         } ?: outputs.singleOrNull { device ->
             device.isSink && device.type == routedDevice.type
+        } ?: outputs.firstOrNull { device ->
+            device.isSink && device.type == routedDevice.type
         }
+
+        val resolvedAddress = if (isBt) {
+            DeviceStateManager.normalizeBtAddress(routedAddress)
+                ?: DeviceStateManager.normalizeBtAddress(matched?.address)
+                ?: DeviceStateManager.normalizeBtAddress(cachedBtAddr)
+                ?: routedAddress.ifBlank { matched?.address.orEmpty() }
+        } else {
+            routedAddress.ifBlank { matched?.address.orEmpty() }
+        }
+
+        val resolvedName = matched?.productName?.toString()?.trim().orEmpty().ifBlank {
+            if (isBt) lastActiveBtName else ""
+        }
+
+        return OutputRoute(
+            type = routedDevice.type,
+            id = matched?.id,
+            address = resolvedAddress,
+            productName = resolvedName
+        )
     }
 
     private fun initialize(userStart: Boolean) {
@@ -441,10 +590,16 @@ class DolbyEffectService : Service() {
                 val currentDevice = getCurrentOutputDevice()
                 if (currentDevice != null) {
                     previousActiveDevice = currentDevice
-                    val key = deviceStateManager.deviceKey(currentDevice)
+                    val key = deviceStateManager.deviceKey(
+                        currentDevice.type,
+                        currentDevice.address,
+                        currentDevice.productName
+                    )
                     activeDeviceKey = key
+                    repository.updateSpeakerState()
                     if (isDeviceStateMemoryEnabled) {
                         isRestoringDeviceSnapshot = true
+                        handler.removeCallbacks(snapshotSaveRunnable)
                         val restored = try {
                             deviceStateManager.restoreSnapshot(
                                 key,
@@ -452,7 +607,9 @@ class DolbyEffectService : Service() {
                                 restoreEnabled = !userStart
                             )
                         } finally {
+                            suppressSnapshotSaveUntilMs = SystemClock.elapsedRealtime() + RESTORE_SAVE_SUPPRESS_MS
                             isRestoringDeviceSnapshot = false
+                            handler.removeCallbacks(snapshotSaveRunnable)
                         }
                         if (!restored) {
                             applyStateWithRetry()
@@ -481,10 +638,11 @@ class DolbyEffectService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val fromUser = intent?.getBooleanExtra(EXTRA_FROM_USER, false) == true
+        val ensureOnly = intent?.getBooleanExtra(EXTRA_ENSURE_ONLY, false) == true
         if (!initialized) {
             initialized = true
             initialize(fromUser)
-        } else if (!fromUser) {
+        } else if (!fromUser && !ensureOnly) {
             handler.post {
                 retryAttempt = 0
                 applyStateWithRetry()
@@ -496,6 +654,10 @@ class DolbyEffectService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         dolbyPrefs.unregisterOnSharedPreferenceChangeListener(prefChangeListener)
+        if (btReceiverRegistered) {
+            runCatching { unregisterReceiver(bluetoothRouteReceiver) }
+            btReceiverRegistered = false
+        }
         runCatching { audioManager.clearAudioServerStateCallback() }
         runCatching { audioManager.removeOnModeChangedListener(audioModeListener) }
         runCatching { audioManager.removeOnDevicesForAttributesChangedListener(mediaRouteListener) }
@@ -507,7 +669,9 @@ class DolbyEffectService : Service() {
         handler.removeCallbacksAndMessages(null)
         val repo = repositoryOrNull
         if (repo != null && isDeviceStateMemoryEnabled && !isRestoringDeviceSnapshot) {
-            val key = activeDeviceKey ?: previousActiveDevice?.let { deviceStateManager.deviceKey(it) }
+            val key = activeDeviceKey ?: previousActiveDevice?.let {
+                deviceStateManager.deviceKey(it.type, it.address, it.productName)
+            }
             if (key != null) {
                 try {
                     deviceStateManager.saveSnapshot(key, repo)
@@ -538,12 +702,34 @@ class DolbyEffectService : Service() {
         private const val DEVICE_SETTLE_VERIFY_DELAY_MS = 1_500L
         private const val DEVICE_PLAYBACK_COOLDOWN_MS = 800L
         private const val RECORDING_SETTLE_REFRESH_DELAY_MS = 250L
+        private const val RESTORE_SAVE_SUPPRESS_MS = 500L
         private val RETRY_DELAYS_MS = longArrayOf(1_000, 2_000, 4_000, 8_000, 15_000, 30_000, 60_000, 120_000)
+
+        private const val ACTION_A2DP_ACTIVE_DEVICE_CHANGED =
+            "android.bluetooth.a2dp.profile.action.ACTIVE_DEVICE_CHANGED"
+        private const val ACTION_A2DP_CONNECTION_STATE_CHANGED =
+            "android.bluetooth.a2dp.profile.action.CONNECTION_STATE_CHANGED"
+        private const val ACTION_LE_AUDIO_ACTIVE_DEVICE_CHANGED =
+            "android.bluetooth.action.LE_AUDIO_ACTIVE_DEVICE_CHANGED"
+        private const val ACTION_LE_AUDIO_CONNECTION_STATE_CHANGED =
+            "android.bluetooth.action.LE_AUDIO_CONNECTION_STATE_CHANGED"
+        private const val ACTION_HEARING_AID_ACTIVE_DEVICE_CHANGED =
+            "android.bluetooth.hearingaid.profile.action.ACTIVE_DEVICE_CHANGED"
 
         private val ATTRIBUTES_MEDIA = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
             .build()
+
+        private fun isBluetoothOutputType(type: Int): Boolean = when (type) {
+            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+            AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+            AudioDeviceInfo.TYPE_BLE_HEADSET,
+            AudioDeviceInfo.TYPE_BLE_SPEAKER,
+            AudioDeviceInfo.TYPE_BLE_BROADCAST,
+            AudioDeviceInfo.TYPE_HEARING_AID -> true
+            else -> false
+        }
 
         private fun isMediaOutputSink(device: AudioDeviceInfo): Boolean {
             if (!device.isSink) return false
@@ -579,6 +765,13 @@ class DolbyEffectService : Service() {
             }
 
         private const val EXTRA_FROM_USER = "extra_from_user"
+        private const val EXTRA_ENSURE_ONLY = "extra_ensure_only"
+
+        fun ensureRunning(context: Context) {
+            val intent = Intent(context, DolbyEffectService::class.java)
+                .putExtra(EXTRA_ENSURE_ONLY, true)
+            context.startService(intent)
+        }
 
         fun start(context: Context) {
             val intent = Intent(context, DolbyEffectService::class.java)

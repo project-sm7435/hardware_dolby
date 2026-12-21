@@ -58,22 +58,16 @@ class DolbyNotificationListener : NotificationListenerService() {
 
     private fun initializeDolbySettings() {
         try {
-            val mode = dolbyRepository.getSoundEngineMode()
-            val enabled = dolbyRepository.getSavedDolbyEnabled()
-            val savedProfile = dolbyRepository.getSavedProfile()
-            DolbyConstants.dlog(TAG, "Initializing audio engine - mode: $mode enabled: $enabled, profile: $savedProfile")
-            if (enabled && mode == SoundEngineMode.DOLBY_ATMOS) {
-                dolbyRepository.setCurrentProfile(savedProfile)
-            }
-            dolbyRepository.applySavedState()
+            DolbyEffectService.ensureRunning(this)
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to initialize Dolby settings", e)
+            Log.e(TAG, "Failed to ensure DolbyEffectService running", e)
         }
     }
 
     private fun startAppProfileMonitoringIfEnabled() {
         val prefs = getSharedPreferences("dolby_prefs", MODE_PRIVATE)
-        val isEnabled = prefs.getBoolean("app_profile_monitoring_enabled", false)
+        val deviceMemoryEnabled = prefs.getBoolean(DolbyConstants.PREF_DEVICE_STATE_MEMORY, false)
+        val isEnabled = !deviceMemoryEnabled && prefs.getBoolean("app_profile_monitoring_enabled", false)
         if (isEnabled) {
             DolbyConstants.dlog(TAG, "Starting app profile monitoring")
             AppProfileMonitorService.startMonitoring(this)

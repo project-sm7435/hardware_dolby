@@ -277,6 +277,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         if (getSavedDolbyEnabled() && getSoundEngineMode() == SoundEngineMode.XIAOMI_SOUND) {
             applyXiaomiSoundTuning(forceRebind = true)
         }
+        notifyStateUpdated()
     }
 
     @Synchronized
@@ -849,7 +850,8 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
 
     private fun checkIsOnSpeaker(): Boolean {
         return try {
-            val device = audioManager.getDevicesForAttributes(ATTRIBUTES_MEDIA)[0]
+            val device = audioManager.getDevicesForAttributes(ATTRIBUTES_MEDIA).firstOrNull()
+                ?: return false
             device.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
         } catch (e: Throwable) {
             DolbyConstants.dlog(TAG, "Error checking speaker state: ${e.message}")
@@ -874,16 +876,20 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         return try {
             val device = audioManager.getDevicesForAttributes(ATTRIBUTES_MEDIA).firstOrNull()
                 ?: return AudioOutputDevice(AudioOutputType.SPEAKER)
-            val matchedInfo = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-                .firstOrNull { info ->
-                    info.type == device.type && (device.address.isBlank() || info.address == device.address)
-                }
+            val outputs = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+            val matchedInfo = outputs.firstOrNull { info ->
+                info.isSink && info.type == device.type &&
+                    device.address.isNotBlank() && info.address.equals(device.address, ignoreCase = true)
+            } ?: outputs.firstOrNull { info ->
+                info.isSink && info.type == device.type
+            }
             val rawName = matchedInfo?.productName?.toString()?.trim().orEmpty()
             val cleanName = if (rawName.equals(android.os.Build.MODEL, ignoreCase = true) ||
                 rawName.equals(android.os.Build.DEVICE, ignoreCase = true)
             ) "" else rawName
             when (device.type) {
                 AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+                AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
                 AudioDeviceInfo.TYPE_BLE_HEADSET,
                 AudioDeviceInfo.TYPE_BLE_SPEAKER,
                 AudioDeviceInfo.TYPE_BLE_BROADCAST,
@@ -1518,6 +1524,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         try {
             getProfilePrefs(profile).edit().putBoolean(DolbyConstants.PREF_BASS, enabled).apply()
             syncViperState(profile, forceRebind = true)
+            notifyStateUpdated()
         } catch (e: Exception) {
             DolbyConstants.dlog(TAG, "Error setting bass enhancer: ${e.message}")
         }
@@ -1591,6 +1598,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
 
     fun setTrebleEnhancerEnabled(profile: Int, enabled: Boolean) {
         getProfilePrefs(profile).edit().putBoolean(DolbyConstants.PREF_TREBLE, enabled).apply()
+        notifyStateUpdated()
     }
 
     fun getTrebleLevel(profile: Int): Int {
@@ -1737,6 +1745,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
                     runCatching { dolbyEffect.dsOn = true }
                 }
             }
+            notifyStateUpdated()
         } catch (e: Exception) {
             DolbyConstants.dlog(TAG, "Error setting IEQ preset: ${e.message}")
         }
@@ -1813,6 +1822,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         try {
             getProfilePrefs(profile).edit().putInt(DolbyConstants.PREF_STEREO_WIDENING, amount).apply()
             syncViperState(profile, forceRebind = false)
+            notifyStateUpdated()
         } catch (e: Exception) {
             DolbyConstants.dlog(TAG, "Error setting stereo widening: ${e.message}")
         }
@@ -1841,6 +1851,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
                 checkEffect()
                 dolbyEffect.setDapParameter(DsParam.DIALOGUE_ENHANCER_ENABLE, enabled, profile)
             }
+            notifyStateUpdated()
         } catch (e: Exception) {
             DolbyConstants.dlog(TAG, "Error setting dialogue enhancer: ${e.message}")
         }
@@ -1867,6 +1878,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
                 checkEffect()
                 dolbyEffect.setDapParameter(DsParam.DIALOGUE_ENHANCER_AMOUNT, amount, profile)
             }
+            notifyStateUpdated()
         } catch (e: Exception) {
             DolbyConstants.dlog(TAG, "Error setting dialogue enhancer amount: ${e.message}")
         }
@@ -1923,6 +1935,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
                     applyEqualizerGains(profile)
                 }
             }
+            notifyStateUpdated()
         } catch (e: Exception) {
             DolbyConstants.dlog(TAG, "Error setting equalizer gains: ${e.message}")
         }
@@ -2089,6 +2102,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
                 dolbyEffect.resetProfileSpecificSettings(profile)
                 syncViperState(profile, forceRebind = true)
             }
+            notifyStateUpdated()
         } catch (e: Exception) {
             DolbyConstants.dlog(TAG, "Error resetting profile: ${e.message}")
         }
@@ -2202,6 +2216,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
 
     fun setMidEnhancerEnabled(profile: Int, enabled: Boolean) {
         getProfilePrefs(profile).edit().putBoolean(DolbyConstants.PREF_MID, enabled).apply()
+        notifyStateUpdated()
     }
 
     fun getMidLevel(profile: Int): Int {
