@@ -16,6 +16,7 @@ import org.lunaris.dolby.R
 import org.lunaris.dolby.ActiveEngine
 import org.lunaris.dolby.SoundEngineMode
 import org.lunaris.dolby.audio.DolbyAudioEffect
+import org.lunaris.dolby.audio.DolbyGeqEffect
 import org.lunaris.dolby.audio.MiSoundAudioEffect
 import org.lunaris.dolby.audio.MiSoundXmlParser
 import org.lunaris.dolby.domain.models.*
@@ -69,6 +70,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
     val stereoWideningSupported = context.resources.getBoolean(R.bool.dolby_stereo_widening_supported)
     val volumeLevelerSupported = context.resources.getBoolean(R.bool.dolby_volume_leveler_supported)
 
+    private val geqEffect = DolbyGeqEffect(priority = 100, audioSession = 0)
     private val miSoundEffect = MiSoundAudioEffect(MISOUND_EFFECT_PRIORITY, audioSession = 0)
 
     private val recoveryHandler: android.os.Handler by lazy {
@@ -114,6 +116,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         miSoundRecoveryAttempts = 0
         dolbyRecoveryAttempts = 0
         SharedDolbyEffect.drop()
+        geqEffect.onAudioServerDown()
         miSoundEffect.onAudioServerDown()
         invalidateDapCache()
         android.util.Log.w(TAG, "audioserver went down; dropped stale session-0 handles")
@@ -533,6 +536,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
 
     private fun stopDolby(): Boolean {
         SharedDolbyEffect.setDesiredEnabled(false)
+        runCatching { geqEffect.disable() }
         invalidateDapCache()
         val fx = SharedDolbyEffect.peek() ?: return true
         if (dolbyIsOff(fx)) return true
@@ -1028,10 +1032,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
                     if (expected == null) {
                         true
                     } else {
-                        !gainsApproxEqual(
-                            dolbyEffect.getDapParameter(DsParam.GEQ_BAND_GAINS, savedProfile),
-                            expected
-                        )
+                        !geqEffect.isHealthyFor(expected)
                     }
                 } catch (_: Throwable) {
                     if (liveDsOn && dolbyEffect.safeHasControl()) return false
@@ -1411,10 +1412,12 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
                 midLevel = midLevel,
             )
             val clampedGeq = IntArray(20) { idx -> effectiveGeq.getOrElse(idx) { 0 }.coerceIn(-150, 150) }
+            if (force || lastAppliedGeq == null) {
+                writeDap(DsParam.GEQ_ENABLE, intArrayOf(0), profile)
+                writeDap(DsParam.GEQ_BAND_GAINS, IntArray(20), profile)
+            }
             if (force || lastAppliedGeq == null || !lastAppliedGeq!!.contentEquals(clampedGeq)) {
-                val enabled = (!force && lastAppliedGeq != null) ||
-                    writeDap(DsParam.GEQ_ENABLE, intArrayOf(1), profile)
-                if (writeDap(DsParam.GEQ_BAND_GAINS, clampedGeq, profile) && enabled) {
+                if (geqEffect.applyGains(clampedGeq)) {
                     lastAppliedGeq = clampedGeq.copyOf()
                 } else {
                     lastAppliedGeq = null
@@ -1492,7 +1495,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
             )
             val clampedGeq = IntArray(20) { idx -> effectiveGeq.getOrElse(idx) { 0 }.coerceIn(-150, 150) }
             if (lastAppliedGeq!!.contentEquals(clampedGeq)) return true
-            if (writeDap(DsParam.GEQ_BAND_GAINS, clampedGeq, profile)) {
+            if (geqEffect.applyGains(clampedGeq)) {
                 lastAppliedGeq = clampedGeq.copyOf()
                 true
             } else {
