@@ -214,8 +214,60 @@ class DolbyEffectService : Service() {
         }
     }
 
+    @Volatile
+    private var callSuspendedByService = false
+
+    private val callResumeRunnable = Runnable {
+        if (!isCallOrRingtoneActive()) {
+            callSuspendedByService = false
+            repository.setCallOrRingtoneSuspended(false)
+        }
+    }
+
+    private fun isCallOrRingtoneActive(
+        configs: List<AudioPlaybackConfiguration>? = runCatching { audioManager.activePlaybackConfigurations }.getOrNull(),
+        mode: Int = audioManager.mode
+    ): Boolean {
+        if (mode != AudioManager.MODE_NORMAL) return true
+        if (configs == null) return false
+        val mediaActive = configs.any { isMediaPlaybackActive(it) }
+        return configs.any { cfg ->
+            val active = runCatching { cfg.isActive }.getOrDefault(false)
+            if (!active) return@any false
+            when (cfg.audioAttributes.usage) {
+                AudioAttributes.USAGE_NOTIFICATION_RINGTONE,
+                AudioAttributes.USAGE_VOICE_COMMUNICATION,
+                AudioAttributes.USAGE_VOICE_COMMUNICATION_SIGNALLING,
+                AudioAttributes.USAGE_CALL_ASSISTANT -> true
+                AudioAttributes.USAGE_NOTIFICATION,
+                AudioAttributes.USAGE_NOTIFICATION_EVENT,
+                AudioAttributes.USAGE_ALARM -> !mediaActive
+                else -> false
+            }
+        }
+    }
+
+    private fun updateCallSuspension(
+        configs: List<AudioPlaybackConfiguration>? = runCatching { audioManager.activePlaybackConfigurations }.getOrNull(),
+        mode: Int = audioManager.mode
+    ) {
+        val shouldSuspend = isCallOrRingtoneActive(configs, mode)
+        if (shouldSuspend) {
+            handler.removeCallbacks(callResumeRunnable)
+            if (!callSuspendedByService) {
+                callSuspendedByService = true
+                handler.removeCallbacks(playbackRefreshRunnable)
+                repository.setCallOrRingtoneSuspended(true)
+            }
+        } else if (callSuspendedByService) {
+            handler.removeCallbacks(callResumeRunnable)
+            handler.postDelayed(callResumeRunnable, 250L)
+        }
+    }
+
     private val audioModeListener = AudioManager.OnModeChangedListener { mode ->
-        if (mode == AudioManager.MODE_NORMAL) {
+        updateCallSuspension(mode = mode)
+        if (mode == AudioManager.MODE_NORMAL && !callSuspendedByService) {
             schedulePlaybackRefresh(forceRestore = true, trackChanged = false)
         }
     }
@@ -376,6 +428,8 @@ class DolbyEffectService : Service() {
 
     private val playbackCallback = object : AudioManager.AudioPlaybackCallback() {
         override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>?) {
+            updateCallSuspension(configs = configs)
+            if (callSuspendedByService) return
             val players = HashSet<Int>()
             configs?.forEach { if (isMediaPlaybackActive(it)) players.add(it.playerInterfaceId) }
             val isActive = players.isNotEmpty()

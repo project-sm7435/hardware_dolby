@@ -80,6 +80,25 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
     @Volatile
     private var audioServerDown = false
     @Volatile
+    private var callOrRingtoneSuspended = false
+
+    @Synchronized
+    fun setCallOrRingtoneSuspended(suspended: Boolean) {
+        if (isReleased || callOrRingtoneSuspended == suspended) return
+        callOrRingtoneSuspended = suspended
+        if (suspended) {
+            runCatching { geqEffect.disable() }
+            runCatching { stopDolby() }
+            runCatching { stopMiSound(syncProps = false) }
+            android.util.Log.i(TAG, "Suspended audio effects for call/ringtone")
+        } else {
+            if (!audioServerDown) {
+                routeEngine()
+            }
+            android.util.Log.i(TAG, "Resumed audio effects after call/ringtone")
+        }
+    }
+    @Volatile
     private var lastUserSwitchAtMs = 0L
     private var miSoundRecoveryAttempts = 0
     private val miSoundRecoveryRunnable = Runnable { recoverMiSound() }
@@ -638,6 +657,10 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
 
     @Synchronized
     private fun routeEngine(reconcileDepth: Int = 0): Boolean {
+        if (callOrRingtoneSuspended) {
+            ensureBothConfirmedOff()
+            return true
+        }
         val activeOk = when (getActiveEngine()) {
             ActiveEngine.DOLBY -> {
                 if (!ensureMiSoundReallyStopped()) {
@@ -971,6 +994,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         forceRestore: Boolean = false,
         trackChanged: Boolean = false
     ): Boolean {
+        if (callOrRingtoneSuspended) return true
         if (isReleased || audioServerDown) return true
         try {
             val enabled = getSavedDolbyEnabled()
@@ -1358,7 +1382,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         forceRebind: Boolean,
         canRetry: Boolean
     ): Boolean {
-        if (isReleased) return true
+        if (isReleased || callOrRingtoneSuspended) return true
         if (!getSavedDolbyEnabled() || getSoundEngineMode() != SoundEngineMode.DOLBY_ATMOS) return true
         return try {
             checkEffect()
@@ -1467,7 +1491,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
 
     @Synchronized
     fun applyEqualizerGains(profile: Int): Boolean {
-        if (isReleased) return true
+        if (isReleased || callOrRingtoneSuspended) return true
         if (!getSavedDolbyEnabled() || getSoundEngineMode() != SoundEngineMode.DOLBY_ATMOS) return true
         return try {
             checkEffect()
