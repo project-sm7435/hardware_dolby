@@ -18,7 +18,6 @@ enum class SoundEngineMode(val id: Int) {
     }
 }
 
-/** Result of the flowchart's exclusive switch: only one engine, or none, may be running. */
 enum class ActiveEngine { DOLBY, MISOUND, NONE }
 
 object DolbyConstants {
@@ -37,6 +36,7 @@ object DolbyConstants {
     const val PREF_MISOUND_VOCAL_LEVEL = "misound_vocal_level"
     const val PREF_MISOUND_EQ_GAINS = "misound_eq_gains"
     const val PREF_MISOUND_SCENARIO_PREFIX = "misound_scenario_"
+    const val PREF_MISOUND_MOVIE_MODE = "misound_movie_mode"
 
     const val PROP_MISOUND_DISABLE = "persist.sys.dolby.misound.disable"
     const val PROP_MISOUND_SCENARIO = "persist.sys.dolby.misound.scenario"
@@ -46,22 +46,19 @@ object DolbyConstants {
     const val PROP_MISOUND_SURROUND_LEVEL = "persist.sys.dolby.misound.surround_level"
     const val PROP_MISOUND_VOCAL_LEVEL = "persist.sys.dolby.misound.vocal_level"
     const val PROP_MISOUND_EQ = "persist.sys.dolby.misound.eq"
-    const val PROP_MISOUND_HEADSET_TYPE = "persist.sys.dolby.misound.headset_type"
 
-    // Verified libmisoundfx.so MiSound_command(cmdCode=5 EFFECT_CMD_SET_PARAM) paramIds
     const val MISOUND_PARAM_HEADSET_TYPE = 1
     const val MISOUND_PARAM_EQ_LEVEL = 2
     const val MISOUND_PARAM_MUSIC = 4
-    const val MISOUND_PARAM_MOVIE = 5 // Dead no-op in libmisoundfx.so; kept for reference only
+    const val MISOUND_PARAM_MOVIE = 5
     const val MISOUND_PARAM_SCENARIO = 15
     const val MISOUND_PARAM_SURROUND_LEVEL = 16
     const val MISOUND_PARAM_VOCAL_LEVEL = 17
     const val MISOUND_PARAM_MOVIE_MODE_ENABLE = 18
-    const val MISOUND_PARAM_3D_SURROUND_ENABLE = 20 // Internally maps to QdspParameterId=22
-    const val MISOUND_PARAM_SKIP_NEXT_OFF = 22 // One-shot skip-next-off guard; never send on disable
-    const val MISOUND_PARAM_ENABLE = 25 // Actual QdspMisoundGefDriver::setEnabled
+    const val MISOUND_PARAM_3D_SURROUND_ENABLE = 20
+    const val MISOUND_PARAM_SKIP_NEXT_OFF = 22
+    const val MISOUND_PARAM_ENABLE = 25
 
-    // Native libmisoundfx.so scenario IDs (UI indices 0=Smart, 1=Music, 2=Movie)
     const val MISOUND_SCENARIO_MUSIC = 1
     const val MISOUND_SCENARIO_MOVIE = 2
     const val MISOUND_SCENARIO_VOCAL = 3
@@ -73,9 +70,10 @@ object DolbyConstants {
     const val MISOUND_EQ_MIN_TENTHS = -120
     const val MISOUND_EQ_MAX_TENTHS = 120
 
-    fun uiScenarioToNative(uiScenario: Int): Int = when (uiScenario.coerceIn(0, 2)) {
+    fun uiScenarioToNative(uiScenario: Int): Int = when (uiScenario.coerceIn(0, 3)) {
         1 -> MISOUND_SCENARIO_MUSIC
         2 -> MISOUND_SCENARIO_MOVIE
+        3 -> MISOUND_SCENARIO_VOCAL
         else -> MISOUND_SCENARIO_SMART
     }
 
@@ -94,11 +92,8 @@ object DolbyConstants {
     const val PREF_CLARITY_MODE = "dolby_clarity_mode"
     const val PREF_BASS_CUTOFF = "dolby_bass_cutoff"
     const val PREF_SPEAKER_CORRECTION = "dolby_speaker_correction"
-    // GEQ delta (0.1 dB per band) the speaker correction really added, after the +-15 dB clamp
     const val PREF_SPEAKER_APPLIED = "dolby_speaker_correction_applied"
-    // GEQ delta (0.1 dB per band) bass / treble really added, after the +-15 dB clamp
     const val PREF_BASS_APPLIED = "dolby_bass_applied"
-    // Dynamic system is its own effect in ViPER, so it has its own level (0 = off) next to ViPER bass
     const val PREF_DYNAMIC_LEVEL = "dolby_dynamic_level"
     const val PREF_DYNAMIC_APPLIED = "dolby_dynamic_applied"
     const val PREF_TREBLE_APPLIED = "dolby_treble_applied"

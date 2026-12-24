@@ -132,7 +132,7 @@ private fun ModernAdvancedSettingsContent(
             val activeProfileIndex = profileValues.indexOfFirst { it.toIntOrNull() == state.settings.currentProfile }
             val activeProfileName = profileEntries.getOrElse(activeProfileIndex.coerceAtLeast(0)) { "" }
             val scenarioEntries = androidx.compose.ui.res.stringArrayResource(R.array.xiaomi_sound_scenario_entries)
-            val activeScenarioName = scenarioEntries.getOrElse(state.miSoundSettings.scenario.coerceIn(0, 2)) { "" }
+            val activeScenarioName = scenarioEntries.getOrElse(state.miSoundSettings.scenario.coerceIn(0, 3)) { "" }
             val activeModeLabel = if (isDolbyMode) activeProfileName else activeScenarioName
             val contextBadge = if (state.settings.enabled && activeModeLabel.isNotEmpty()) {
                 activeModeLabel

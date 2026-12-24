@@ -28,7 +28,8 @@ data class MiSoundSettings(
     val scenario: Int = 0,
     val surround3dEnabled: Boolean = true,
     val surroundLevel: Int = 45,
-    val vocalLevel: Int = 20
+    val vocalLevel: Int = 20,
+    val movieModeEnabled: Boolean = false
 )
 
 data class DolbySettings(

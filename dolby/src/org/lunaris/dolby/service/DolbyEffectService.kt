@@ -216,11 +216,37 @@ class DolbyEffectService : Service() {
 
     @Volatile
     private var callSuspendedByService = false
+    @Volatile
+    private var speechBypassByService = false
 
-    private val callResumeRunnable = Runnable {
+    private val callResumeRunnable: Runnable = Runnable {
         if (!isCallOrRingtoneActive()) {
             callSuspendedByService = false
             repository.setCallOrRingtoneSuspended(false)
+        } else if (callSuspendedByService) {
+            handler.postDelayed(callResumeRunnable, 500L)
+        }
+    }
+
+    private val speechResumeRunnable: Runnable = Runnable {
+        if (!isSpeechPlaybackActive()) {
+            speechBypassByService = false
+            repository.setSpeechGeqBypass(false)
+        } else if (speechBypassByService) {
+            handler.postDelayed(speechResumeRunnable, 400L)
+        }
+    }
+
+    private fun isSpeechPlaybackActive(
+        configs: List<AudioPlaybackConfiguration>? = runCatching { audioManager.activePlaybackConfigurations }.getOrNull()
+    ): Boolean {
+        if (configs == null) return false
+        return configs.any { cfg ->
+            val active = runCatching { cfg.isActive }.getOrDefault(false)
+            if (!active) return@any false
+            val attrs = cfg.audioAttributes
+            attrs.usage == AudioAttributes.USAGE_ASSISTANT ||
+                attrs.contentType == AudioAttributes.CONTENT_TYPE_SPEECH
         }
     }
 
@@ -228,40 +254,61 @@ class DolbyEffectService : Service() {
         configs: List<AudioPlaybackConfiguration>? = runCatching { audioManager.activePlaybackConfigurations }.getOrNull(),
         mode: Int = audioManager.mode
     ): Boolean {
-        if (mode != AudioManager.MODE_NORMAL) return true
-        if (configs == null) return false
-        val mediaActive = configs.any { isMediaPlaybackActive(it) }
-        return configs.any { cfg ->
-            val active = runCatching { cfg.isActive }.getOrDefault(false)
-            if (!active) return@any false
-            when (cfg.audioAttributes.usage) {
-                AudioAttributes.USAGE_NOTIFICATION_RINGTONE,
-                AudioAttributes.USAGE_VOICE_COMMUNICATION,
-                AudioAttributes.USAGE_VOICE_COMMUNICATION_SIGNALLING,
-                AudioAttributes.USAGE_CALL_ASSISTANT -> true
-                AudioAttributes.USAGE_NOTIFICATION,
-                AudioAttributes.USAGE_NOTIFICATION_EVENT,
-                AudioAttributes.USAGE_ALARM -> !mediaActive
-                else -> false
-            }
+        if (mode == AudioManager.MODE_RINGTONE ||
+            mode == AudioManager.MODE_IN_CALL ||
+            mode == AudioManager.MODE_IN_COMMUNICATION
+        ) {
+            return true
         }
+        if (configs == null) return false
+        val ringtoneActive = configs.any { cfg ->
+            val active = runCatching { cfg.isActive }.getOrDefault(false)
+            active && cfg.audioAttributes.usage == AudioAttributes.USAGE_NOTIFICATION_RINGTONE
+        }
+        if (ringtoneActive) return true
+        val mediaActive = configs.any { isMediaPlaybackActive(it) }
+        return !mediaActive && isSpeechPlaybackActive(configs)
     }
 
     private fun updateCallSuspension(
         configs: List<AudioPlaybackConfiguration>? = runCatching { audioManager.activePlaybackConfigurations }.getOrNull(),
         mode: Int = audioManager.mode
     ) {
-        val shouldSuspend = isCallOrRingtoneActive(configs, mode)
-        if (shouldSuspend) {
+        val shouldSuspendAll = isCallOrRingtoneActive(configs, mode)
+        val speechActive = isSpeechPlaybackActive(configs)
+        val mediaActive = configs?.any { isMediaPlaybackActive(it) } == true
+        val shouldBypassGeq = !shouldSuspendAll && speechActive && mediaActive
+
+        if (shouldSuspendAll) {
             handler.removeCallbacks(callResumeRunnable)
+            handler.removeCallbacks(speechResumeRunnable)
+            if (speechBypassByService) {
+                speechBypassByService = false
+                repository.setSpeechGeqBypass(false)
+            }
             if (!callSuspendedByService) {
                 callSuspendedByService = true
                 handler.removeCallbacks(playbackRefreshRunnable)
+                handler.removeCallbacks(recordingSettleRefreshRunnable)
                 repository.setCallOrRingtoneSuspended(true)
             }
-        } else if (callSuspendedByService) {
-            handler.removeCallbacks(callResumeRunnable)
-            handler.postDelayed(callResumeRunnable, 250L)
+        } else {
+            if (callSuspendedByService) {
+                handler.removeCallbacks(callResumeRunnable)
+                handler.postDelayed(callResumeRunnable, 400L)
+            }
+            if (shouldBypassGeq) {
+                handler.removeCallbacks(speechResumeRunnable)
+                if (!speechBypassByService) {
+                    speechBypassByService = true
+                    handler.removeCallbacks(playbackRefreshRunnable)
+                    handler.removeCallbacks(recordingSettleRefreshRunnable)
+                    repository.setSpeechGeqBypass(true)
+                }
+            } else if (speechBypassByService) {
+                handler.removeCallbacks(speechResumeRunnable)
+                handler.postDelayed(speechResumeRunnable, 400L)
+            }
         }
     }
 
@@ -346,7 +393,10 @@ class DolbyEffectService : Service() {
 
     private fun refreshPlayback() {
         try {
-            if (audioManager.mode != AudioManager.MODE_NORMAL) {
+            if (audioManager.mode != AudioManager.MODE_NORMAL ||
+                callSuspendedByService || speechBypassByService ||
+                isCallOrRingtoneActive() || isSpeechPlaybackActive()
+            ) {
                 return
             }
             val configs = audioManager.activePlaybackConfigurations
@@ -373,7 +423,11 @@ class DolbyEffectService : Service() {
     private var lastRecordingCount = 0
 
     private val recordingSettleRefreshRunnable: Runnable = Runnable {
-        if (audioManager.mode != AudioManager.MODE_NORMAL) return@Runnable
+        updateCallSuspension()
+        if (audioManager.mode != AudioManager.MODE_NORMAL ||
+            callSuspendedByService || speechBypassByService ||
+            isCallOrRingtoneActive() || isSpeechPlaybackActive()
+        ) return@Runnable
         pendingForceRestore = true
         refreshFailures = 0
         handler.removeCallbacks(playbackRefreshRunnable)
@@ -381,7 +435,11 @@ class DolbyEffectService : Service() {
     }
 
     private fun scheduleRecordingRestore() {
-        if (audioManager.mode != AudioManager.MODE_NORMAL) return
+        updateCallSuspension()
+        if (audioManager.mode != AudioManager.MODE_NORMAL ||
+            callSuspendedByService || speechBypassByService ||
+            isCallOrRingtoneActive() || isSpeechPlaybackActive()
+        ) return
         pendingForceRestore = true
         refreshFailures = 0
         handler.removeCallbacks(playbackRefreshRunnable)
@@ -809,14 +867,17 @@ class DolbyEffectService : Service() {
             }
         }
 
-        private fun isMediaPlaybackActive(cfg: AudioPlaybackConfiguration): Boolean =
-            cfg.isActive && when (cfg.audioAttributes.usage) {
+        private fun isMediaPlaybackActive(cfg: AudioPlaybackConfiguration): Boolean {
+            if (!cfg.isActive) return false
+            val attrs = cfg.audioAttributes
+            if (attrs.contentType == AudioAttributes.CONTENT_TYPE_SPEECH) return false
+            return when (attrs.usage) {
                 AudioAttributes.USAGE_MEDIA,
                 AudioAttributes.USAGE_GAME,
-                AudioAttributes.USAGE_UNKNOWN,
-                AudioAttributes.USAGE_ASSISTANT -> true
+                AudioAttributes.USAGE_UNKNOWN -> true
                 else -> false
             }
+        }
 
         private const val EXTRA_FROM_USER = "extra_from_user"
         private const val EXTRA_ENSURE_ONLY = "extra_ensure_only"

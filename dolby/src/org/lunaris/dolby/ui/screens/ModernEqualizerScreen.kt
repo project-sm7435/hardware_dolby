@@ -427,7 +427,7 @@ private fun ModernEqualizerContent(
     val canEdit = isBandModeCompatible || isFlatPreset
     val isActive = canEdit && !isFlatPreset
     val scenarioEntries = androidx.compose.ui.res.stringArrayResource(R.array.xiaomi_sound_scenario_entries)
-    val scenarioName = scenarioEntries.getOrElse(state.miSoundScenario.coerceIn(0, 2)) { "" }
+    val scenarioName = scenarioEntries.getOrElse(state.miSoundScenario.coerceIn(0, 3)) { "" }
 
     Column(
         modifier = modifier

@@ -15,6 +15,7 @@ import org.lunaris.dolby.DolbyConstants.DsParam
 import org.lunaris.dolby.R
 import org.lunaris.dolby.ActiveEngine
 import org.lunaris.dolby.SoundEngineMode
+import org.lunaris.dolby.audio.DaxXmlParser
 import org.lunaris.dolby.audio.DolbyAudioEffect
 import org.lunaris.dolby.audio.DolbyGeqEffect
 import org.lunaris.dolby.audio.MiSoundAudioEffect
@@ -81,6 +82,26 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
     private var audioServerDown = false
     @Volatile
     private var callOrRingtoneSuspended = false
+    @Volatile
+    private var speechGeqBypassed = false
+
+    @Synchronized
+    fun setSpeechGeqBypass(bypass: Boolean) {
+        if (isReleased || speechGeqBypassed == bypass) return
+        speechGeqBypassed = bypass
+        if (bypass) {
+            runCatching { geqEffect.disable() }
+        } else if (!callOrRingtoneSuspended && !audioServerDown &&
+            getSavedDolbyEnabled() && getSoundEngineMode() == SoundEngineMode.DOLBY_ATMOS
+        ) {
+            val cached = lastAppliedGeq
+            if (cached != null) {
+                runCatching { geqEffect.applyGains(cached) }
+            } else {
+                runCatching { applyViper(getSavedProfile(), forceRebind = false) }
+            }
+        }
+    }
 
     @Synchronized
     fun setCallOrRingtoneSuspended(suspended: Boolean) {
@@ -94,6 +115,9 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         } else {
             if (!audioServerDown) {
                 routeEngine()
+                if (speechGeqBypassed) {
+                    runCatching { geqEffect.disable() }
+                }
             }
             android.util.Log.i(TAG, "Resumed audio effects after call/ringtone")
         }
@@ -198,7 +222,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
     val soundEngineMode: StateFlow<SoundEngineMode> = _soundEngineMode.asStateFlow()
 
     private val _miSoundScenario = MutableStateFlow(
-        defaultPrefs.getInt(DolbyConstants.PREF_MISOUND_SCENARIO, 0).coerceIn(0, 2)
+        defaultPrefs.getInt(DolbyConstants.PREF_MISOUND_SCENARIO, 0).coerceIn(0, 3)
     )
     val miSoundScenario: StateFlow<Int> = _miSoundScenario.asStateFlow()
 
@@ -206,7 +230,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         SoundEngineMode.fromId(defaultPrefs.getInt(DolbyConstants.PREF_SOUND_ENGINE_MODE, 0))
 
     fun getMiSoundScenario(): Int =
-        defaultPrefs.getInt(DolbyConstants.PREF_MISOUND_SCENARIO, 0).coerceIn(0, 2)
+        defaultPrefs.getInt(DolbyConstants.PREF_MISOUND_SCENARIO, 0).coerceIn(0, 3)
 
     private fun isDolbyActive(): Boolean =
         getSavedDolbyEnabled() && getSoundEngineMode() == SoundEngineMode.DOLBY_ATMOS
@@ -240,7 +264,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
 
     private fun getScenarioPrefs(scenario: Int): SharedPreferences =
         context.getSharedPreferences(
-            "${DolbyConstants.PREF_MISOUND_SCENARIO_PREFIX}${scenario.coerceIn(0, 2)}",
+            "${DolbyConstants.PREF_MISOUND_SCENARIO_PREFIX}${scenario.coerceIn(0, 3)}",
             Context.MODE_PRIVATE
         )
 
@@ -268,6 +292,14 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         ).coerceIn(0, 100)
     }
 
+    fun getMiSoundMovieMode(scenario: Int = getMiSoundScenario()): Boolean {
+        val tuning = MiSoundXmlParser.getTuning(context, scenario)
+        return getScenarioPrefs(scenario).getBoolean(
+            DolbyConstants.PREF_MISOUND_MOVIE_MODE,
+            tuning.movieMode
+        )
+    }
+
     fun readMiSoundScenarioGeq(scenario: Int = getMiSoundScenario()): IntArray {
         val sp = getScenarioPrefs(scenario)
         val saved = sp.getString(DolbyConstants.PREF_MISOUND_EQ_GAINS, null)
@@ -290,7 +322,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
                 }
             }
         }
-        return MiSoundXmlParser.getTuning(context, scenario).eqGainsTenths.copyOf()
+        return IntArray(DolbyConstants.MISOUND_EQ_BAND_COUNT) { 0 }
     }
 
     @Synchronized
@@ -311,10 +343,10 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         eqGainsList: List<String?>
     ) {
         if (isReleased) return
-        val clampedScenario = scenario.coerceIn(0, 2)
+        val clampedScenario = scenario.coerceIn(0, 3)
         defaultPrefs.edit().putInt(DolbyConstants.PREF_MISOUND_SCENARIO, clampedScenario).apply()
         _miSoundScenario.value = clampedScenario
-        for (s in 0..2) {
+        for (s in 0..3) {
             val editor = getScenarioPrefs(s).edit()
             surround3d.getOrNull(s)?.let { editor.putBoolean(DolbyConstants.PREF_MISOUND_3D_SURROUND, it) }
             surroundLevels.getOrNull(s)?.let {
@@ -404,6 +436,18 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         editor.apply()
     }
 
+    private fun effectiveMiSoundEqGains(scenario: Int, userGains10: IntArray): IntArray {
+        val xmlDelta = MiSoundXmlParser.getTuning(context, scenario).eqGainsTenths
+        return IntArray(DolbyConstants.MISOUND_EQ_BAND_COUNT) { idx ->
+            val base = userGains10.getOrElse(idx) { 0 }
+            val delta = xmlDelta.getOrElse(idx) { 0 }
+            (base + delta).coerceIn(
+                DolbyConstants.MISOUND_EQ_MIN_TENTHS,
+                DolbyConstants.MISOUND_EQ_MAX_TENTHS
+            )
+        }
+    }
+
     private fun pushMiSoundParams(
         enabled: Boolean = getSavedDolbyEnabled() && getSoundEngineMode() == SoundEngineMode.XIAOMI_SOUND,
         scenario: Int = getMiSoundScenario()
@@ -414,7 +458,8 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
             surround3dEnabled = getMiSound3dSurround(scenario),
             surroundLevel = getMiSoundSurroundLevel(scenario),
             vocalLevel = getMiSoundVocalLevel(scenario),
-            eqGainsTenths = readMiSoundScenarioGeq(scenario)
+            eqGainsTenths = effectiveMiSoundEqGains(scenario, readMiSoundScenarioGeq(scenario)),
+            movieModeEnabled = getMiSoundMovieMode(scenario)
         )
     }
 
@@ -426,7 +471,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         val surroundOn = getMiSound3dSurround(scenario)
         val surroundLevel = getMiSoundSurroundLevel(scenario)
         val vocalLevel = getMiSoundVocalLevel(scenario)
-        val scenarioEq = readMiSoundScenarioGeq(scenario)
+        val scenarioEq = effectiveMiSoundEqGains(scenario, readMiSoundScenarioGeq(scenario))
 
         return miSoundEffect.applyAllParams(
             uiScenario = scenario,
@@ -435,7 +480,8 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
             vocalLevel = vocalLevel,
             eqGainsTenths = scenarioEq,
             force = forceRebind,
-            rebindIfStale = rebindIfStale
+            rebindIfStale = rebindIfStale,
+            movieModeEnabled = getMiSoundMovieMode(scenario)
         )
     }
 
@@ -444,7 +490,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         val surroundOn = getMiSound3dSurround(scenario)
         val surroundLevel = getMiSoundSurroundLevel(scenario)
         val vocalLevel = getMiSoundVocalLevel(scenario)
-        val scenarioEq = readMiSoundScenarioGeq(scenario)
+        val scenarioEq = effectiveMiSoundEqGains(scenario, readMiSoundScenarioGeq(scenario))
         return miSoundEffect.applyAllParams(
             uiScenario = scenario,
             surround3dEnabled = surroundOn,
@@ -452,7 +498,8 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
             vocalLevel = vocalLevel,
             eqGainsTenths = scenarioEq,
             force = true,
-            rebindIfStale = true
+            rebindIfStale = true,
+            movieModeEnabled = getMiSoundMovieMode(scenario)
         )
     }
 
@@ -492,11 +539,11 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
     @Synchronized
     fun setMiSoundScenario(scenario: Int) {
         if (isReleased) return
-        val clamped = scenario.coerceIn(0, 2)
+        val clamped = scenario.coerceIn(0, 3)
         defaultPrefs.edit().putInt(DolbyConstants.PREF_MISOUND_SCENARIO, clamped).apply()
         _miSoundScenario.value = clamped
         if (getSavedDolbyEnabled() && getSoundEngineMode() == SoundEngineMode.XIAOMI_SOUND) {
-            applyXiaomiSoundTuning(forceRebind = true)
+            applyXiaomiSoundTuning(forceRebind = false)
         } else {
             pushMiSoundParams(enabled = false, scenario = clamped)
         }
@@ -509,7 +556,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         val scenario = getMiSoundScenario()
         getScenarioPrefs(scenario).edit().putBoolean(DolbyConstants.PREF_MISOUND_3D_SURROUND, enabled).apply()
         if (getSavedDolbyEnabled() && getSoundEngineMode() == SoundEngineMode.XIAOMI_SOUND) {
-            applyXiaomiSoundTuning(forceRebind = true)
+            applyXiaomiSoundTuning(forceRebind = false)
         } else {
             pushMiSoundParams(enabled = false, scenario = scenario)
         }
@@ -523,7 +570,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         val scenario = getMiSoundScenario()
         getScenarioPrefs(scenario).edit().putInt(DolbyConstants.PREF_MISOUND_SURROUND_LEVEL, clamped).apply()
         if (getSavedDolbyEnabled() && getSoundEngineMode() == SoundEngineMode.XIAOMI_SOUND) {
-            applyXiaomiSoundTuning(forceRebind = true)
+            applyXiaomiSoundTuning(forceRebind = false)
         } else {
             pushMiSoundParams(enabled = false, scenario = scenario)
         }
@@ -536,6 +583,19 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         val clamped = level.coerceIn(0, 100)
         val scenario = getMiSoundScenario()
         getScenarioPrefs(scenario).edit().putInt(DolbyConstants.PREF_MISOUND_VOCAL_LEVEL, clamped).apply()
+        if (getSavedDolbyEnabled() && getSoundEngineMode() == SoundEngineMode.XIAOMI_SOUND) {
+            applyXiaomiSoundTuning(forceRebind = false)
+        } else {
+            pushMiSoundParams(enabled = false, scenario = scenario)
+        }
+        notifyStateUpdated()
+    }
+
+    @Synchronized
+    fun setMiSoundMovieMode(enabled: Boolean) {
+        if (isReleased) return
+        val scenario = getMiSoundScenario()
+        getScenarioPrefs(scenario).edit().putBoolean(DolbyConstants.PREF_MISOUND_MOVIE_MODE, enabled).apply()
         if (getSavedDolbyEnabled() && getSoundEngineMode() == SoundEngineMode.XIAOMI_SOUND) {
             applyXiaomiSoundTuning(forceRebind = true)
         } else {
@@ -1337,19 +1397,24 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         false
     }
 
-    private fun syncVirtualizer(profile: Int, virtOn: Boolean, wideningAmt: Int, force: Boolean): Boolean {
+    private fun syncVirtualizer(
+        profile: Int,
+        hpVirtOn: Boolean,
+        spkVirtOn: Boolean,
+        wideningAmt: Int,
+        force: Boolean
+    ): Boolean {
         var wrote = false
         fun writeAll(f: Boolean): Boolean {
             var ok = true
-            val flag = intArrayOf(if (virtOn) 1 else 0)
-            if (f || lastAppliedHpVirt != virtOn) {
+            if (f || lastAppliedHpVirt != hpVirtOn) {
                 wrote = true
-                if (writeDap(DsParam.HEADPHONE_VIRTUALIZER, flag, profile)) lastAppliedHpVirt = virtOn
+                if (writeDap(DsParam.HEADPHONE_VIRTUALIZER, intArrayOf(if (hpVirtOn) 1 else 0), profile)) lastAppliedHpVirt = hpVirtOn
                 else { lastAppliedHpVirt = null; ok = false }
             }
-            if (f || lastAppliedSpkVirt != virtOn) {
+            if (f || lastAppliedSpkVirt != spkVirtOn) {
                 wrote = true
-                if (writeDap(DsParam.SPEAKER_VIRTUALIZER, flag, profile)) lastAppliedSpkVirt = virtOn
+                if (writeDap(DsParam.SPEAKER_VIRTUALIZER, intArrayOf(if (spkVirtOn) 1 else 0), profile)) lastAppliedSpkVirt = spkVirtOn
                 else { lastAppliedSpkVirt = null; ok = false }
             }
             if (stereoWideningSupported && (f || lastAppliedWidening != wideningAmt)) {
@@ -1362,15 +1427,16 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
 
         fun verified(): Boolean? = try {
             val activeParam = if (_isOnSpeaker.value) DsParam.SPEAKER_VIRTUALIZER else DsParam.HEADPHONE_VIRTUALIZER
+            val expected = if (_isOnSpeaker.value) spkVirtOn else hpVirtOn
             val activeVal = dolbyEffect.getDapParameterBool(activeParam, profile)
-            activeVal == virtOn
+            activeVal == expected
         } catch (_: Throwable) {
             null
         }
 
         val ok = writeAll(force)
         if (ok && wrote && verified() == false) {
-            android.util.Log.w(TAG, "DAP virtualizer readback mismatch (want $virtOn), rewriting once")
+            android.util.Log.w(TAG, "DAP virtualizer readback mismatch, rewriting once")
             lastAppliedHpVirt = null; lastAppliedSpkVirt = null; lastAppliedWidening = null
             return writeAll(true)
         }
@@ -1420,21 +1486,27 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
             val onBluetooth = checkIsOnBluetooth()
             lastAppliedOnBluetooth = onBluetooth
             val baseGeq = readUserBaseGeq(profile)
-            val effectiveGeq = ViperEffectModel.computeEffectiveGeq(
-                baseGeq = baseGeq,
-                freqs = DAX_GEQ_FREQUENCIES,
-                bassLevel = bassLevel,
-                bassCurve = clampedCurve,
-                bassCutoffHz = bassCutoff,
-                dynamicLevel = dynamicLevel,
-                clarityLevel = trebleLevel,
-                clarityMode = clarityMode,
-                speakerLevel = speakerLevel,
-                surroundEnabled = surroundOn,
-                surroundWidening = surroundWidening,
-                surroundDepth = surroundDepth,
-                midLevel = midLevel,
-            )
+            val anyViperActive = bassLevel > 0 || dynamicLevel > 0 || trebleLevel > 0 ||
+                speakerLevel > 0 || midLevel > 0 || surroundOn
+            val effectiveGeq = if (anyViperActive) {
+                ViperEffectModel.computeEffectiveGeq(
+                    baseGeq = baseGeq,
+                    freqs = DAX_GEQ_FREQUENCIES,
+                    bassLevel = bassLevel,
+                    bassCurve = clampedCurve,
+                    bassCutoffHz = bassCutoff,
+                    dynamicLevel = dynamicLevel,
+                    clarityLevel = trebleLevel,
+                    clarityMode = clarityMode,
+                    speakerLevel = speakerLevel,
+                    surroundEnabled = surroundOn,
+                    surroundWidening = surroundWidening,
+                    surroundDepth = surroundDepth,
+                    midLevel = midLevel,
+                )
+            } else {
+                baseGeq
+            }
             val clampedGeq = IntArray(20) { idx -> effectiveGeq.getOrElse(idx) { 0 }.coerceIn(-150, 150) }
             if (force || lastAppliedGeq == null) {
                 writeDap(DsParam.GEQ_ENABLE, intArrayOf(0), profile)
@@ -1449,7 +1521,13 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
                 }
             }
 
-            val bassEnhancerOn = bassLevel > 0 || dynamicLevel > 0 || prefs.getBoolean(DolbyConstants.PREF_BASS, false)
+            val daxDefault = DaxXmlParser.getTuningForProfile(profile)
+            val dolbyNativeBass = if (prefs.contains(DolbyConstants.PREF_BASS)) {
+                prefs.getBoolean(DolbyConstants.PREF_BASS, daxDefault.bassEnhancerEnable)
+            } else {
+                daxDefault.bassEnhancerEnable
+            }
+            val bassEnhancerOn = bassLevel > 0 || dynamicLevel > 0 || dolbyNativeBass
             if (force || lastAppliedBassEnhancer != bassEnhancerOn) {
                 if (writeDap(DsParam.BASS_ENHANCER_ENABLE, intArrayOf(if (bassEnhancerOn) 1 else 0), profile)) {
                     lastAppliedBassEnhancer = bassEnhancerOn
@@ -1459,12 +1537,28 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
                 }
             }
 
+            val hpVirtOn = if (surroundOn) {
+                true
+            } else if (prefs.contains(DolbyConstants.PREF_HP_VIRTUALIZER)) {
+                prefs.getBoolean(DolbyConstants.PREF_HP_VIRTUALIZER, daxDefault.headphoneVirtualizer)
+            } else {
+                daxDefault.headphoneVirtualizer
+            }
+            val spkVirtOn = if (surroundOn) {
+                true
+            } else if (prefs.contains(DolbyConstants.PREF_SPK_VIRTUALIZER)) {
+                prefs.getBoolean(DolbyConstants.PREF_SPK_VIRTUALIZER, daxDefault.speakerVirtualizer)
+            } else {
+                daxDefault.speakerVirtualizer
+            }
             val wideningAmt = if (surroundOn) {
                 (4 + (surroundWidening * 42 / 100) + (surroundDepth * 18 / 100)).coerceIn(4, 64)
+            } else if (prefs.contains(DolbyConstants.PREF_STEREO_WIDENING)) {
+                prefs.getInt(DolbyConstants.PREF_STEREO_WIDENING, daxDefault.stereoWideningAmount)
             } else {
-                0
+                daxDefault.stereoWideningAmount
             }
-            if (!syncVirtualizer(profile, surroundOn, wideningAmt, force)) allOk = false
+            if (!syncVirtualizer(profile, hpVirtOn, spkVirtOn, wideningAmt, force)) allOk = false
 
             if (allOk) {
                 lastAppliedProfile = profile
@@ -1500,23 +1594,36 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
             if (lastAppliedProfile != profile || lastAppliedGeq == null || curve == ViperEffectModel.BASS_DYNAMIC) {
                 return applyViper(profile, forceRebind = false)
             }
+            val baseGeq = readUserBaseGeq(profile)
+            val bassLevel = prefs.getInt(DolbyConstants.PREF_BASS_LEVEL, 0)
+            val dynamicLevel = getDynamicLevel(profile)
+            val trebleLevel = prefs.getInt(DolbyConstants.PREF_TREBLE_LEVEL, 0)
+            val speakerLevel = prefs.getInt(DolbyConstants.PREF_SPEAKER_CORRECTION, 0)
+            val surroundOn = prefs.getBoolean(DolbyConstants.PREF_VIPER_SURROUND, false)
+            val midLevel = prefs.getInt(DolbyConstants.PREF_MID_LEVEL, 0)
+            val anyViperActive = bassLevel > 0 || dynamicLevel > 0 || trebleLevel > 0 ||
+                speakerLevel > 0 || midLevel > 0 || surroundOn
             val surroundWidening = prefs.getInt(DolbyConstants.PREF_VIPER_SURROUND_WIDENING, 50).coerceIn(1, 100)
             val surroundDepth = prefs.getInt(DolbyConstants.PREF_VIPER_SURROUND_DEPTH, 35).coerceIn(0, 100)
-            val effectiveGeq = ViperEffectModel.computeEffectiveGeq(
-                baseGeq = readUserBaseGeq(profile),
-                freqs = DAX_GEQ_FREQUENCIES,
-                bassLevel = prefs.getInt(DolbyConstants.PREF_BASS_LEVEL, 0),
-                bassCurve = curve.coerceIn(0, 2),
-                bassCutoffHz = prefs.getInt(DolbyConstants.PREF_BASS_CUTOFF, 60),
-                dynamicLevel = getDynamicLevel(profile),
-                clarityLevel = prefs.getInt(DolbyConstants.PREF_TREBLE_LEVEL, 0),
-                clarityMode = prefs.getInt(DolbyConstants.PREF_CLARITY_MODE, 0),
-                speakerLevel = prefs.getInt(DolbyConstants.PREF_SPEAKER_CORRECTION, 0),
-                surroundEnabled = prefs.getBoolean(DolbyConstants.PREF_VIPER_SURROUND, false),
-                surroundWidening = surroundWidening,
-                surroundDepth = surroundDepth,
-                midLevel = prefs.getInt(DolbyConstants.PREF_MID_LEVEL, 0),
-            )
+            val effectiveGeq = if (anyViperActive) {
+                ViperEffectModel.computeEffectiveGeq(
+                    baseGeq = baseGeq,
+                    freqs = DAX_GEQ_FREQUENCIES,
+                    bassLevel = bassLevel,
+                    bassCurve = curve.coerceIn(0, 2),
+                    bassCutoffHz = prefs.getInt(DolbyConstants.PREF_BASS_CUTOFF, 60),
+                    dynamicLevel = dynamicLevel,
+                    clarityLevel = trebleLevel,
+                    clarityMode = prefs.getInt(DolbyConstants.PREF_CLARITY_MODE, 0),
+                    speakerLevel = speakerLevel,
+                    surroundEnabled = surroundOn,
+                    surroundWidening = surroundWidening,
+                    surroundDepth = surroundDepth,
+                    midLevel = midLevel,
+                )
+            } else {
+                baseGeq
+            }
             val clampedGeq = IntArray(20) { idx -> effectiveGeq.getOrElse(idx) { 0 }.coerceIn(-150, 150) }
             if (lastAppliedGeq!!.contentEquals(clampedGeq)) return true
             if (geqEffect.applyGains(clampedGeq)) {
@@ -1946,9 +2053,9 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
                     .apply()
                 if (getSavedDolbyEnabled()) {
                     if (miSoundEffect.isEnabled) {
-                        miSoundEffect.setEqGains(gains10, force = true)
+                        miSoundEffect.setEqGains(effectiveMiSoundEqGains(scenario, gains10), force = true)
                     } else {
-                        applyXiaomiSoundTuning(forceRebind = true)
+                        applyXiaomiSoundTuning(forceRebind = false)
                     }
                 }
             } else {
@@ -2140,13 +2247,15 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
 
         try {
             if (getSoundEngineMode() == SoundEngineMode.XIAOMI_SOUND) {
-                for (s in 0..2) {
+                for (s in 0..3) {
                     context.deleteSharedPreferences("${DolbyConstants.PREF_MISOUND_SCENARIO_PREFIX}$s")
                 }
-                defaultPrefs.edit().putInt(DolbyConstants.PREF_MISOUND_SCENARIO, 0).apply()
+                defaultPrefs.edit()
+                    .putInt(DolbyConstants.PREF_MISOUND_SCENARIO, 0)
+                    .apply()
                 _miSoundScenario.value = 0
                 if (getSavedDolbyEnabled()) {
-                    applyXiaomiSoundTuning(forceRebind = true)
+                    applyXiaomiSoundTuning(forceRebind = false)
                 } else {
                     pushMiSoundParams(enabled = false, scenario = 0)
                 }

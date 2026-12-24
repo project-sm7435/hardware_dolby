@@ -30,7 +30,7 @@ class EqualizerViewModel(application: Application) : AndroidViewModel(applicatio
 
     private val repository = DolbyRepository.get(application)
     private val context = application
-    
+
     private val prefs: SharedPreferences = application.getSharedPreferences("autoeq_prefs", Context.MODE_PRIVATE)
 
     private val _uiState = MutableStateFlow<EqualizerUiState>(EqualizerUiState.Loading)
@@ -98,7 +98,7 @@ class EqualizerViewModel(application: Application) : AndroidViewModel(applicatio
         observeProfileChanges()
         startGainWriter()
     }
-    
+
     private var engineModeJob: Job? = null
 
     private fun startGainWriter() {
@@ -154,7 +154,7 @@ class EqualizerViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun loadEqualizer() {
         if (isCleared) return
-        
+
         val gen = loadGen.incrementAndGet()
         viewModelScope.launch(Dispatchers.IO) {
             try {
@@ -168,23 +168,23 @@ class EqualizerViewModel(application: Application) : AndroidViewModel(applicatio
                     repository.getBandMode()
                 }
                 val bandGains = repository.getEqualizerGains(currentProfile, currentBandMode)
-                
+
                 val builtInPresets = getBuiltInPresets(
                     bandMode = currentBandMode,
                     isXiaomiMode = engineMode == SoundEngineMode.XIAOMI_SOUND
                 )
                 val userPresets = repository.getUserPresets()
                 val allPresets = userPresets + builtInPresets
-                
+
                 val currentPresetName = repository.getPresetName(currentProfile)
-                
+
                 if (currentPresetName.contains("AutoEQ", ignoreCase = true)) {
                     _currentAppliedAutoEqId.value = prefs.getString("last_applied_id", "") ?: ""
                 } else {
                     _currentAppliedAutoEqId.value = ""
                     prefs.edit().putString("last_applied_id", "").apply()
                 }
-                
+
                 val currentPreset = allPresets.find { it.name == currentPresetName }
                     ?: EqualizerPreset(
                         name = context.getString(R.string.dolby_preset_custom),
@@ -192,7 +192,7 @@ class EqualizerViewModel(application: Application) : AndroidViewModel(applicatio
                         isCustom = true,
                         bandMode = currentBandMode
                     )
-                
+
                 if (!isCleared && gen == loadGen.get()) {
                     _uiState.value = EqualizerUiState.Success(
                         presets = allPresets,
@@ -286,14 +286,14 @@ class EqualizerViewModel(application: Application) : AndroidViewModel(applicatio
                 }
 
                 val presetName = context.getString(R.string.dolby_autoeq_preset_name, headphoneName)
-                
+
                 if (state.presets.any { it.name.equals(presetName, ignoreCase = true) }) {
                     repository.deleteUserPreset(presetName)
                 }
-                
+
                 repository.addUserPreset(presetName, newBandGains, currentBandMode)
                 repository.setEqualizerGains(currentProfile, newBandGains, currentBandMode)
-                
+
                 ToastHelper.showToast(context, context.getString(R.string.dolby_autoeq_applied, headphoneName))
                 loadEqualizer()
             } catch (e: Exception) {
@@ -301,12 +301,12 @@ class EqualizerViewModel(application: Application) : AndroidViewModel(applicatio
             }
         }
     }
-    
+
     private fun parseAutoEqString(eqString: String): Map<Int, Int> {
         val map = mutableMapOf<Int, Int>()
         val cleanString = eqString.removePrefix("GraphicEQ:").trim()
         val pairs = cleanString.split(";")
-        
+
         for (pair in pairs) {
             val parts = pair.trim().split(Regex("\\s+"))
             if (parts.size == 2) {
@@ -334,7 +334,7 @@ class EqualizerViewModel(application: Application) : AndroidViewModel(applicatio
 
         val lowerGain = autoEqData[lowerHz]!!
         val upperGain = autoEqData[upperHz]!!
-        
+
         val ratio = (targetHz - lowerHz).toFloat() / (upperHz - lowerHz)
         return (lowerGain + ratio * (upperGain - lowerGain)).toInt()
     }
@@ -343,12 +343,16 @@ class EqualizerViewModel(application: Application) : AndroidViewModel(applicatio
         bandMode: BandMode,
         isXiaomiMode: Boolean = false
     ): List<EqualizerPreset> {
-        val names = context.resources.getStringArray(R.array.dolby_preset_entries)
-        val values = context.resources.getStringArray(R.array.dolby_preset_values)
-        
+        val names = context.resources.getStringArray(
+            if (isXiaomiMode) R.array.xiaomi_sound_preset_entries else R.array.dolby_preset_entries
+        )
+        val values = context.resources.getStringArray(
+            if (isXiaomiMode) R.array.xiaomi_sound_preset_values else R.array.dolby_preset_values
+        )
+
         return names.mapIndexed { index, name ->
-            val gains = values[index].split(",").map { it.toInt() }
-            
+            val gains = values[index].split(",").map { it.trim().toInt() }
+
             val frequencies = if (isXiaomiMode) {
                 DolbyRepository.MISOUND_BAND_FREQUENCIES_10
             } else {
@@ -358,13 +362,15 @@ class EqualizerViewModel(application: Application) : AndroidViewModel(applicatio
                     BandMode.TWENTY_BAND -> DolbyRepository.BAND_FREQUENCIES_20
                 }
             }
-            
-            val tenBandGains = gains.filterIndexed { i, _ -> i % 2 == 0 }
-                .map {
-                    if (isXiaomiMode) it.coerceIn(DolbyConstants.MISOUND_EQ_MIN_TENTHS, DolbyConstants.MISOUND_EQ_MAX_TENTHS)
-                    else it
+
+            val tenBandGains = if (isXiaomiMode) {
+                gains.map {
+                    it.coerceIn(DolbyConstants.MISOUND_EQ_MIN_TENTHS, DolbyConstants.MISOUND_EQ_MAX_TENTHS)
                 }
-            
+            } else {
+                gains.filterIndexed { i, _ -> i % 2 == 0 }
+            }
+
             val targetGains = when (bandMode) {
                 BandMode.TEN_BAND -> tenBandGains
                 BandMode.FIFTEEN_BAND -> {
@@ -388,7 +394,7 @@ class EqualizerViewModel(application: Application) : AndroidViewModel(applicatio
                 }
                 BandMode.TWENTY_BAND -> gains
             }
-            
+
             EqualizerPreset(
                 name = name,
                 bandGains = frequencies.mapIndexed { i, freq ->
@@ -431,7 +437,7 @@ class EqualizerViewModel(application: Application) : AndroidViewModel(applicatio
                 } else {
                     preset.bandGains
                 }
-                
+
                 repository.setEqualizerGains(currentProfile, targetGains, currentBandMode)
                 loadEqualizer()
             } catch (e: Exception) {
@@ -446,7 +452,7 @@ class EqualizerViewModel(application: Application) : AndroidViewModel(applicatio
             BandMode.FIFTEEN_BAND -> DolbyRepository.BAND_FREQUENCIES_15
             BandMode.TWENTY_BAND -> DolbyRepository.BAND_FREQUENCIES_20
         }
-        
+
         val isXiaomi = repository.getSoundEngineMode() == SoundEngineMode.XIAOMI_SOUND
         val targetFreqs = if (isXiaomi) {
             DolbyRepository.MISOUND_BAND_FREQUENCIES_10
@@ -457,9 +463,9 @@ class EqualizerViewModel(application: Application) : AndroidViewModel(applicatio
                 BandMode.TWENTY_BAND -> DolbyRepository.BAND_FREQUENCIES_20
             }
         }
-        
+
         if (preset.bandGains.size != sourceFreqs.size) {
-            DolbyConstants.dlog(TAG, 
+            DolbyConstants.dlog(TAG,
                 "Preset band count mismatch: expected ${sourceFreqs.size}, got ${preset.bandGains.size}")
             return targetFreqs.map { BandGain(frequency = it, gain = 0) }
         }
@@ -478,7 +484,7 @@ class EqualizerViewModel(application: Application) : AndroidViewModel(applicatio
                     val nextFreq = sourceFreqs[closestIdx]
                     val prevGain = preset.bandGains.getOrNull(closestIdx - 1)?.gain ?: 0
                     val nextGain = preset.bandGains.getOrNull(closestIdx)?.gain ?: 0
-                    
+
                     val ratio = (targetFreq - prevFreq).toFloat() / (nextFreq - prevFreq)
                     (prevGain + ratio * (nextGain - prevGain)).toInt()
                 }
@@ -533,15 +539,15 @@ class EqualizerViewModel(application: Application) : AndroidViewModel(applicatio
     fun savePreset(name: String): String? {
         val state = _uiState.value
         if (state !is EqualizerUiState.Success) return "Invalid state"
-        
+
         if (state.presets.any { it.name.equals(name.trim(), ignoreCase = true) }) {
             return context.getString(R.string.dolby_geq_preset_name_exists)
         }
-        
+
         if (name.length > 50) {
             return context.getString(R.string.dolby_geq_preset_name_too_long)
         }
-        
+
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 repository.addUserPreset(name.trim(), state.bandGains, currentBandMode)
@@ -550,13 +556,13 @@ class EqualizerViewModel(application: Application) : AndroidViewModel(applicatio
                 DolbyConstants.dlog(TAG, "Error saving preset: ${e.message}")
             }
         }
-        
+
         return null
     }
 
     fun deletePreset(preset: EqualizerPreset) {
         if (!preset.isUserDefined) return
-        
+
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 repository.deleteUserPreset(preset.name)
@@ -570,20 +576,20 @@ class EqualizerViewModel(application: Application) : AndroidViewModel(applicatio
     fun saveImportedPreset(preset: EqualizerPreset): String? {
         val state = _uiState.value
         if (state !is EqualizerUiState.Success) return "Invalid state"
-        
+
         if (state.presets.any { it.name.equals(preset.name.trim(), ignoreCase = true) }) {
             return context.getString(R.string.dolby_geq_preset_name_exists)
         }
-        
+
         if (preset.name.length > 50) {
             return context.getString(R.string.dolby_geq_preset_name_too_long)
         }
-        
+
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 repository.addUserPreset(
-                    preset.name.trim(), 
-                    preset.bandGains, 
+                    preset.name.trim(),
+                    preset.bandGains,
                     preset.bandMode
                 )
                 loadEqualizer()
@@ -591,7 +597,7 @@ class EqualizerViewModel(application: Application) : AndroidViewModel(applicatio
                 DolbyConstants.dlog(TAG, "Error saving imported preset: ${e.message}")
             }
         }
-        
+
         return null
     }
 
@@ -626,7 +632,7 @@ class EqualizerViewModel(application: Application) : AndroidViewModel(applicatio
         repository.close()
         super.onCleared()
     }
-    
+
     companion object {
         private const val TAG = "EqualizerViewModel"
     }

@@ -185,23 +185,6 @@ internal object ViperEffectModel {
         val purePunch = if (clampedCurve == BASS_PURE) peak(7.0 * mix, (effFc * 1.15).coerceAtLeast(95.0), 0.85) else null
         val pureScoop = if (clampedCurve == BASS_PURE) peak(-3.5 * mix, (effFc * 2.4).coerceAtLeast(280.0), 0.7) else null
 
-        val subRatio = (effFc / 100.0).pow(0.55)
-        val subGainLin = 1.0 + mix * 9.0
-        val subPeak1 = if (clampedCurve == BASS_SUBWOOFER) {
-            peak(20.0 * log10(subGainLin) * 0.65, 44.0 * subRatio, 1.0)
-        } else {
-            null
-        }
-        val subPeak2 = if (clampedCurve == BASS_SUBWOOFER) {
-            peak(mix * 20.0 * log10((subGainLin / 8.0).coerceAtLeast(0.25)), 110.0 * subRatio, 0.35)
-        } else {
-            null
-        }
-        val subLp = if (clampedCurve == BASS_SUBWOOFER) {
-            lowPass((380.0 * subRatio).coerceIn(240.0, 560.0), 0.6)
-        } else {
-            null
-        }
 
         val dynResLp = if (clampedCurve == BASS_DYNAMIC) {
             val dynBassGain = 1.0 + mix * 10.0
@@ -238,9 +221,10 @@ internal object ViperEffectModel {
                     toDb(mag)
                 }
                 else -> {
-                    val delta = (subPeak1!!.at(f) * subPeak2!!.at(f)) - Cx(1.0, 0.0)
-                    val h = Cx(1.0, 0.0) + subLp!!.at(f) * delta * 1.35
-                    toDb(h.abs())
+                    val sub = (11.5 + 3.5 * t) * logBell(f, 47.0, 0.55)
+                    val punch = (4.0 * t - 1.5) * logBell(f, 141.0, 0.45)
+                    val mudCut = -2.2 * logBell(f, 260.0, 0.55)
+                    mix * (sub + punch + mudCut)
                 }
             }
             (gainDb * 10.0).roundToInt().coerceIn(-MAX_GAIN, MAX_GAIN)
@@ -350,10 +334,15 @@ internal object ViperEffectModel {
         val speaker = if (speakerLevel > 0) speakerCorrectionGains(speakerLevel, freqs) else null
         val surround = if (surroundEnabled) surroundGains(surroundWidening, surroundDepth, freqs) else null
         val midGain = if (midLevel > 0) (midLevel.coerceIn(0, 100) * 1.3f).roundToInt() else 0
-        val anyViperOn = bass != null || dynamic != null || clarity != null || speaker != null || surround != null
+        val anyViperOn = bass != null || dynamic != null || clarity != null || speaker != null || surround != null || midGain > 0
+        val eqSubBoost = if (baseGeq.isNotEmpty() && baseGeq[0] > 0) baseGeq[0].coerceAtMost(150) / 150.0 else 0.0
 
         for (i in result.indices) {
-            val baseVal = result[i]
+            var baseVal = result[i]
+            if (eqSubBoost > 0.0) {
+                if (i == 1) baseVal -= (30.0 * eqSubBoost).roundToInt()
+                else if (i == 2) baseVal -= (12.0 * eqSubBoost).roundToInt()
+            }
             var bassDelta = 0
             if (bass != null && i < bass.size) bassDelta += bass[i]
             if (dynamic != null && i < dynamic.size) bassDelta += dynamic[i]

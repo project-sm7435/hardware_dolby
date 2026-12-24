@@ -71,7 +71,7 @@ class DolbyGeqEffect(
             0,
             true,
             BAND_COUNT,
-            false
+            true
         ).build()
         val dp = DynamicsProcessing(priority, audioSession, config)
         val postEq = DynamicsProcessing.Eq(true, true, BAND_COUNT)
@@ -79,6 +79,17 @@ class DolbyGeqEffect(
             postEq.setBand(i, DynamicsProcessing.EqBand(true, BAND_CUTOFFS[i], 0f))
         }
         dp.setPostEqAllChannelsTo(postEq)
+        val limiter = DynamicsProcessing.Limiter(
+            true,
+            true,
+            0,
+            1.0f,
+            60.0f,
+            10.0f,
+            -0.3f,
+            0.0f
+        )
+        dp.setLimiterAllChannelsTo(limiter)
         effect = dp
         lastGains = null
         return dp

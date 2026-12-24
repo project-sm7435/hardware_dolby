@@ -221,7 +221,7 @@ private fun ModernDolbySettingsContent(
     val activeProfileIndex = profileValues.indexOfFirst { it.toIntOrNull() == state.settings.currentProfile }
     val activeProfileName = profileEntries.getOrElse(activeProfileIndex.coerceAtLeast(0)) { "" }
     val scenarioEntries = stringArrayResource(R.array.xiaomi_sound_scenario_entries)
-    val activeScenarioName = scenarioEntries.getOrElse(state.miSoundSettings.scenario.coerceIn(0, 2)) { "" }
+    val activeScenarioName = scenarioEntries.getOrElse(state.miSoundSettings.scenario.coerceIn(0, 3)) { "" }
     val activeModeLabel = if (isDolbyMode) activeProfileName else activeScenarioName
     val statusText = if (state.settings.enabled && activeModeLabel.isNotEmpty()) {
         stringResource(R.string.dolby_on_with_profile, activeModeLabel)
@@ -365,8 +365,12 @@ private fun ModernDolbySettingsContent(
                 ) {
                     XiaomiSoundSettingsCard(
                         settings = state.miSoundSettings,
+                        isOnSpeaker = state.isOnSpeaker,
                         onScenarioChange = { viewModel.setMiSoundScenario(it) },
                         onSurround3dChange = { viewModel.setMiSound3dSurround(it) },
+                        onMovieModeChange = { viewModel.setMiSoundMovieMode(it) },
+                        onSurroundLevelChange = { viewModel.setMiSoundSurroundLevel(it) },
+                        onVocalLevelChange = { viewModel.setMiSoundVocalLevel(it) },
                         onOpenEqualizerClick = onNavigateToEqualizer
                     )
                 }

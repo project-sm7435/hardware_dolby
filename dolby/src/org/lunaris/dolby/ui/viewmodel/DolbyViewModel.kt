@@ -166,7 +166,8 @@ class DolbyViewModel(application: Application) : AndroidViewModel(application) {
                     scenario = repository.getMiSoundScenario(),
                     surround3dEnabled = repository.getMiSound3dSurround(),
                     surroundLevel = repository.getMiSoundSurroundLevel(),
-                    vocalLevel = repository.getMiSoundVocalLevel()
+                    vocalLevel = repository.getMiSoundVocalLevel(),
+                    movieModeEnabled = repository.getMiSoundMovieMode()
                 )
 
                 val profileSettings = ProfileSettings(
@@ -232,7 +233,7 @@ class DolbyViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setMiSoundScenario(scenario: Int) {
         stateMutationGen++
-        val clamped = scenario.coerceIn(0, 2)
+        val clamped = scenario.coerceIn(0, 3)
         val current = _uiState.value
         if (current is DolbyUiState.Success) {
             _uiState.value = current.copy(
@@ -240,7 +241,8 @@ class DolbyViewModel(application: Application) : AndroidViewModel(application) {
                     scenario = clamped,
                     surround3dEnabled = repository.getMiSound3dSurround(clamped),
                     surroundLevel = repository.getMiSoundSurroundLevel(clamped),
-                    vocalLevel = repository.getMiSoundVocalLevel(clamped)
+                    vocalLevel = repository.getMiSoundVocalLevel(clamped),
+                    movieModeEnabled = repository.getMiSoundMovieMode(clamped)
                 )
             )
         }
@@ -301,6 +303,23 @@ class DolbyViewModel(application: Application) : AndroidViewModel(application) {
                 repository.setMiSoundVocalLevel(level)
             } catch (e: Exception) {
                 DolbyConstants.dlog(TAG, "Error setting MiSound vocal level: ${e.message}")
+            }
+        }
+    }
+
+    fun setMiSoundMovieMode(enabled: Boolean) {
+        stateMutationGen++
+        val current = _uiState.value
+        if (current is DolbyUiState.Success) {
+            _uiState.value = current.copy(
+                miSoundSettings = current.miSoundSettings.copy(movieModeEnabled = enabled)
+            )
+        }
+        submitEffectOp("setMiSoundMovieMode") {
+            try {
+                repository.setMiSoundMovieMode(enabled)
+            } catch (e: Exception) {
+                DolbyConstants.dlog(TAG, "Error setting MiSound movie mode: ${e.message}")
             }
         }
     }

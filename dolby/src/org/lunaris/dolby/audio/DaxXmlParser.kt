@@ -21,10 +21,6 @@ data class DaxProfileTuning(
     val dialogueEnhancerAmount: Int,
 )
 
-/**
- * Parses /vendor/etc/dolby/dax-default.xml for Dolby Atmos profile metadata/tuning.
- * (Xiaomi Sound uses MiSoundXmlParser + R.raw.misound_profiles exclusively.)
- */
 object DaxXmlParser {
     private const val TAG = "DaxXmlParser"
     private val XML_PATHS = listOf(
@@ -36,22 +32,20 @@ object DaxXmlParser {
     @Volatile
     private var cachedProfiles: Map<Int, DaxProfileTuning>? = null
 
-    /**
-     * Maps Xiaomi Sound UI scenario index (0=Smart, 1=Music, 2=Movie)
-     * to dax-default.xml profile ID (0=Dynamic/Smart, 2=Music, 1=Movie).
-     */
     fun scenarioToDaxProfileId(scenario: Int): Int = when (scenario) {
-        0 -> 0 // Smart -> Dynamic
-        1 -> 2 // Music -> Music
-        2 -> 1 // Movie -> Movie
+        0 -> 0
+        1 -> 2
+        2 -> 1
         else -> 0
     }
 
-    fun getTuningForScenario(scenario: Int): DaxProfileTuning {
-        val targetId = scenarioToDaxProfileId(scenario)
+    fun getTuningForProfile(profileId: Int): DaxProfileTuning {
         val profiles = cachedProfiles ?: loadProfiles().also { cachedProfiles = it }
-        return profiles[targetId] ?: defaultFallback(targetId)
+        return profiles[profileId] ?: defaultFallback(profileId)
     }
+
+    fun getTuningForScenario(scenario: Int): DaxProfileTuning =
+        getTuningForProfile(scenarioToDaxProfileId(scenario))
 
     private fun loadProfiles(): Map<Int, DaxProfileTuning> {
         val file = XML_PATHS.map(::File).firstOrNull { it.exists() && it.canRead() }
@@ -169,7 +163,7 @@ object DaxXmlParser {
     }
 
     private fun defaultFallback(profileId: Int): DaxProfileTuning = when (profileId) {
-        2 -> DaxProfileTuning( // Music
+        2 -> DaxProfileTuning(
             daxProfileId = 2,
             geqBandGains = intArrayOf(35, 30, 20, 10, 0, -5, -5, 0, 5, 10, 15, 20, 25, 30, 35, 35, 30, 25, 20, 15),
             bassEnhancerEnable = true,
@@ -179,7 +173,7 @@ object DaxXmlParser {
             dialogueEnhancerEnable = false,
             dialogueEnhancerAmount = 4
         )
-        1 -> DaxProfileTuning( // Movie
+        1 -> DaxProfileTuning(
             daxProfileId = 1,
             geqBandGains = intArrayOf(45, 40, 25, 10, 0, -10, -5, 5, 15, 25, 30, 25, 20, 20, 25, 30, 30, 25, 20, 15),
             bassEnhancerEnable = true,
@@ -189,7 +183,7 @@ object DaxXmlParser {
             dialogueEnhancerEnable = true,
             dialogueEnhancerAmount = 8
         )
-        else -> DaxProfileTuning( // Smart / Dynamic
+        else -> DaxProfileTuning(
             daxProfileId = 0,
             geqBandGains = intArrayOf(20, 15, 10, 5, 0, 0, 0, 5, 10, 10, 12, 12, 15, 15, 15, 15, 12, 10, 8, 5),
             bassEnhancerEnable = true,

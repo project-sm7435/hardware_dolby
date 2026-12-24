@@ -23,7 +23,6 @@ data class MiSoundProfileTuning(
     val surround3dEnabled: Boolean,
     val surroundLevel: Int,
     val vocalLevel: Int,
-    /** 10-band EQ gains in tenths of a dB (-120..120 = -12.0..+12.0 dB). */
     val eqGainsTenths: IntArray,
 ) {
     override fun equals(other: Any?): Boolean {
@@ -52,10 +51,6 @@ data class MiSoundProfileTuning(
     }
 }
 
-/**
- * Loads Xiaomi Sound scenario defaults (Smart=0, Music=1, Movie=2) from an optional vendor XML
- * override or bundled R.raw.misound_profiles. Completely decoupled from Dolby's DaxXmlParser.
- */
 object MiSoundXmlParser {
 
     private const val TAG = "MiSoundXmlParser"
@@ -70,7 +65,7 @@ object MiSoundXmlParser {
     private var cachedProfiles: Map<Int, MiSoundProfileTuning>? = null
 
     fun getTuning(context: Context, uiScenario: Int): MiSoundProfileTuning {
-        val id = uiScenario.coerceIn(0, 2)
+        val id = uiScenario.coerceIn(0, 3)
         val profiles = cachedProfiles ?: synchronized(this) {
             cachedProfiles ?: loadProfiles(context.applicationContext).also { cachedProfiles = it }
         }
@@ -102,7 +97,7 @@ object MiSoundXmlParser {
         while (event != XmlPullParser.END_DOCUMENT) {
             if (event == XmlPullParser.START_TAG && parser.name == "scenario") {
                 val id = parser.getAttributeValue(null, "id")?.toIntOrNull()
-                if (id != null && id in 0..2) {
+                if (id != null && id in 0..3) {
                     val fallback = defaultFallback(id)
                     val nativeId = parser.getAttributeValue(null, "native_scenario")
                         ?.toIntOrNull() ?: fallback.nativeScenarioId
@@ -149,7 +144,7 @@ object MiSoundXmlParser {
         return result
     }
 
-    private fun defaultFallback(uiScenario: Int): MiSoundProfileTuning = when (uiScenario.coerceIn(0, 2)) {
+    private fun defaultFallback(uiScenario: Int): MiSoundProfileTuning = when (uiScenario.coerceIn(0, 3)) {
         1 -> MiSoundProfileTuning(
             uiScenarioId = 1,
             nativeScenarioId = DolbyConstants.MISOUND_SCENARIO_MUSIC,
@@ -158,7 +153,7 @@ object MiSoundXmlParser {
             surround3dEnabled = false,
             surroundLevel = 35,
             vocalLevel = 0,
-            eqGainsTenths = intArrayOf(35, 25, 10, 0, -5, 5, 15, 25, 30, 20),
+            eqGainsTenths = IntArray(10) { 0 },
         )
         2 -> MiSoundProfileTuning(
             uiScenarioId = 2,
@@ -168,7 +163,17 @@ object MiSoundXmlParser {
             surround3dEnabled = true,
             surroundLevel = 65,
             vocalLevel = 35,
-            eqGainsTenths = intArrayOf(45, 30, 10, -5, 5, 20, 25, 20, 25, 15),
+            eqGainsTenths = IntArray(10) { 0 },
+        )
+        3 -> MiSoundProfileTuning(
+            uiScenarioId = 3,
+            nativeScenarioId = DolbyConstants.MISOUND_SCENARIO_VOCAL,
+            musicMode = false,
+            movieMode = false,
+            surround3dEnabled = false,
+            surroundLevel = 20,
+            vocalLevel = 65,
+            eqGainsTenths = IntArray(10) { 0 },
         )
         else -> MiSoundProfileTuning(
             uiScenarioId = 0,
@@ -178,7 +183,7 @@ object MiSoundXmlParser {
             surround3dEnabled = true,
             surroundLevel = 45,
             vocalLevel = 20,
-            eqGainsTenths = intArrayOf(20, 15, 10, 5, 0, 0, 5, 10, 15, 10),
+            eqGainsTenths = IntArray(10) { 0 },
         )
     }
 }

@@ -193,7 +193,6 @@ class DeviceStateManager(private val context: Context) {
     }
 
     fun saveSnapshot(deviceKey: String, repository: DolbyRepository) {
-        // Saved profile, read from prefs: getCurrentProfile() also writes to the effect.
         val profile = repository.getSavedProfile()
         val engineMode = repository.getSoundEngineMode()
         val prefs = getDevicePrefs(deviceKey)
@@ -208,7 +207,6 @@ class DeviceStateManager(private val context: Context) {
         editor.putInt(KEY_PROFILE, profile)
         editor.putString(KEY_BAND_MODE, repository.getBandMode().value)
 
-        // Save active profile at top-level for v3 backward compatibility, plus all 7 profiles isolated per device.
         saveProfileToEditor(editor, "", profile, repository)
         editor.putBoolean(KEY_ALL_PROFILES_SAVED, true)
         for (p in 0..6) {
@@ -216,7 +214,7 @@ class DeviceStateManager(private val context: Context) {
         }
 
         editor.putInt(KEY_MISOUND_SCENARIO, repository.getMiSoundScenario())
-        for (s in 0..2) {
+        for (s in 0..3) {
             editor.putBoolean("${KEY_MISOUND_3D_PREFIX}$s", repository.getMiSound3dSurround(s))
             editor.putInt("${KEY_MISOUND_SURROUND_LEVEL_PREFIX}$s", repository.getMiSoundSurroundLevel(s))
             editor.putInt("${KEY_MISOUND_VOCAL_LEVEL_PREFIX}$s", repository.getMiSoundVocalLevel(s))
@@ -258,15 +256,13 @@ class DeviceStateManager(private val context: Context) {
             val enabled = prefs.getBoolean(KEY_DOLBY_ENABLED, true)
             val profile = prefs.getInt(KEY_PROFILE, 0)
 
-            // Restore MiSound scenarios cleanly without pushing Dolby parameters
-            val miScenario = prefs.getInt(KEY_MISOUND_SCENARIO, 0).coerceIn(0, 2)
-            val s3d = (0..2).map { prefs.getBoolean("${KEY_MISOUND_3D_PREFIX}$it", it != 1) }
-            val sLevel = (0..2).map { prefs.getInt("${KEY_MISOUND_SURROUND_LEVEL_PREFIX}$it", 45) }
-            val vLevel = (0..2).map { prefs.getInt("${KEY_MISOUND_VOCAL_LEVEL_PREFIX}$it", 20) }
-            val eqList = (0..2).map { prefs.getString("${KEY_MISOUND_EQ_PREFIX}$it", null) }
+            val miScenario = prefs.getInt(KEY_MISOUND_SCENARIO, 0).coerceIn(0, 3)
+            val s3d = (0..3).map { prefs.getBoolean("${KEY_MISOUND_3D_PREFIX}$it", it != 1) }
+            val sLevel = (0..3).map { prefs.getInt("${KEY_MISOUND_SURROUND_LEVEL_PREFIX}$it", 45) }
+            val vLevel = (0..3).map { prefs.getInt("${KEY_MISOUND_VOCAL_LEVEL_PREFIX}$it", 20) }
+            val eqList = (0..3).map { prefs.getString("${KEY_MISOUND_EQ_PREFIX}$it", null) }
             repository.restoreMiSoundSnapshot(miScenario, s3d, sLevel, vLevel, eqList)
 
-            // Restore Dolby prefs without forcing Dolby active when restoredMode == XIAOMI_SOUND
             prefs.getString(KEY_BAND_MODE, null)?.let { modeVal ->
                 val mode = when (modeVal) {
                     "15" -> BandMode.FIFTEEN_BAND
@@ -284,7 +280,6 @@ class DeviceStateManager(private val context: Context) {
                 restoreProfileFromPrefs(prefs, "", profile, repository)
             }
 
-            // restoreEnabled=false (user just toggled): keep their on/off, restore everything else.
             if (restoreEnabled) {
                 repository.restoreEngineMasterStates(
                     dolbyMaster = prefs.getBoolean(KEY_DOLBY_MASTER_ENABLED, enabled),
@@ -292,7 +287,6 @@ class DeviceStateManager(private val context: Context) {
                 )
             }
             repository.restoreSavedProfile(profile)
-            // Single apply: masters + mode are already stored, so this routes exactly once.
             repository.setSoundEngineMode(restoredMode, carryEnabled = !restoreEnabled)
             repository.notifySnapshotRestored()
 
@@ -334,7 +328,6 @@ class DeviceStateManager(private val context: Context) {
     companion object {
         private const val TAG = "DeviceStateManager"
 
-        // 3: added sound_engine_mode, per-engine master enables, and MiSound per-scenario state.
         const val SNAPSHOT_VERSION = 3
 
         fun normalizeBtAddress(address: String?): String? {

@@ -1409,8 +1409,12 @@ fun SoundEngineSelectorCard(
 @Composable
 fun XiaomiSoundSettingsCard(
     settings: org.lunaris.dolby.domain.models.MiSoundSettings,
+    isOnSpeaker: Boolean,
     onScenarioChange: (Int) -> Unit,
     onSurround3dChange: (Boolean) -> Unit,
+    onMovieModeChange: (Boolean) -> Unit,
+    onSurroundLevelChange: (Int) -> Unit,
+    onVocalLevelChange: (Int) -> Unit,
     onOpenEqualizerClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
