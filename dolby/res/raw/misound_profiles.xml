@@ -21,7 +21,7 @@
         surround_3d="true"
         surround_level="45"
         vocal_level="20"
-        eq_db="0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0" />
+        eq_db="0.0,0.0,0.0,0.0,0.0,0.0,0.0" />
 
     <scenario
         id="1"
@@ -32,7 +32,7 @@
         surround_3d="false"
         surround_level="35"
         vocal_level="0"
-        eq_db="1.5,2.0,0.8,-0.5,0.0,0.5,1.2,1.8,1.5,1.0" />
+        eq_db="0.0,0.0,0.0,0.0,0.0,0.0,0.0" />
 
     <scenario
         id="2"
@@ -43,7 +43,7 @@
         surround_3d="true"
         surround_level="65"
         vocal_level="35"
-        eq_db="3.0,2.5,0.5,-1.0,0.0,1.5,2.5,2.0,1.0,0.5" />
+        eq_db="0.0,0.0,0.0,0.0,0.0,0.0,0.0" />
 
     <scenario
         id="3"
@@ -54,5 +54,5 @@
         surround_3d="false"
         surround_level="20"
         vocal_level="65"
-        eq_db="-2.5,-2.0,-1.0,0.5,2.0,3.5,4.0,2.5,-0.5,-1.5" />
+        eq_db="0.0,0.0,0.0,0.0,0.0,0.0,0.0" />
 </misound_profiles>

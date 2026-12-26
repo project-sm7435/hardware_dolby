@@ -23,7 +23,7 @@ class DolbyGeqEffect(
         if (allFlat) {
             runCatching { effect?.enabled = false }
             active = false
-            lastGains = IntArray(BAND_COUNT)
+            lastGains = null
             return true
         }
         return applyInternal(gainsTenthsDb, allowRetry = true)

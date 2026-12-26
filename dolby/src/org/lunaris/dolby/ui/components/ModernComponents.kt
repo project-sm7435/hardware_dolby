@@ -1424,22 +1424,16 @@ fun XiaomiSoundSettingsCard(
         modifier = modifier
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            ModernSettingSelector(
-                title = stringResource(R.string.xiaomi_sound_scenario),
-                currentValue = settings.scenario,
-                entries = R.array.xiaomi_sound_scenario_entries,
-                values = R.array.xiaomi_sound_scenario_values,
-                onValueChange = onScenarioChange,
-                icon = Icons.Rounded.AutoAwesome
-            )
 
-            ModernSettingSwitch(
-                title = stringResource(R.string.xiaomi_sound_3d_surround),
-                subtitle = stringResource(R.string.xiaomi_sound_3d_surround_summary),
-                checked = settings.surround3dEnabled,
-                onCheckedChange = onSurround3dChange,
-                icon = Icons.Rounded.SpatialAudio
-            )
+            if (!isOnSpeaker) {
+                ModernSettingSwitch(
+                    title = stringResource(R.string.xiaomi_sound_3d_surround),
+                    subtitle = stringResource(R.string.xiaomi_sound_3d_surround_summary),
+                    checked = settings.surround3dEnabled,
+                    onCheckedChange = onSurround3dChange,
+                    icon = Icons.Rounded.SpatialAudio
+                )
+            }
 
             androidx.compose.material3.FilledTonalButton(
                 onClick = onOpenEqualizerClick,

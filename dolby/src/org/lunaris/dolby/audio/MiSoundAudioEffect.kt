@@ -27,7 +27,10 @@ class MiSoundAudioEffect(
     private var lastHeadsetType: Int? = null
     private var lastScenario: Int? = null
     private var lastMusicMode: Boolean? = null
+    private var lastMovieMode: Boolean? = null
     private var lastSurround3d: Boolean? = null
+    private var lastSurroundLevel: Int? = null
+    private var lastVocalLevel: Int? = null
     private var lastEqDb: FloatArray? = null
     private var lastFailedCreateMs: Long = 0L
 
@@ -120,13 +123,28 @@ class MiSoundAudioEffect(
     }
 
     @Synchronized
-    fun setEnabled(enabled: Boolean): Boolean {
+    fun set3dSurroundOnly(enabled: Boolean): Boolean {
+        return try {
+            setPropSafe(DolbyConstants.PROP_MISOUND_3D_SURROUND, if (enabled) "1" else "0")
+            val fx = ensureEffect(ignoreBackoff = enabled) ?: return !enabled
+            if (!fx.hasControl()) return false
+            val ok = setIntParam(fx, DolbyConstants.MISOUND_PARAM_3D_SURROUND_ENABLE, if (enabled) 1 else 0)
+            if (ok) lastSurround3d = enabled
+            ok
+        } catch (t: Throwable) {
+            Log.w(TAG, "set3dSurroundOnly($enabled) failed: ${t.message}")
+            false
+        }
+    }
+
+    @Synchronized
+    fun setEnabled(enabled: Boolean, preserve3dSurround: Boolean = false): Boolean {
         desiredEnabled = enabled
         return try {
             setPropSafe(DolbyConstants.PROP_MISOUND_DISABLE, if (enabled) "false" else "true")
             if (!enabled) {
                 setPropSafe(DolbyConstants.PROP_MISOUND_MUSIC_STATE, "0")
-                setPropSafe(DolbyConstants.PROP_MISOUND_3D_SURROUND, "0")
+                if (!preserve3dSurround) setPropSafe(DolbyConstants.PROP_MISOUND_3D_SURROUND, "0")
                 setPropSafe(DolbyConstants.PROP_MISOUND_SURROUND_LEVEL, "0")
                 if (disabledByUs && audioEffect?.let { safeEnabled(it) } != true) return true
                 var fx = audioEffect
@@ -142,7 +160,8 @@ class MiSoundAudioEffect(
                             disabledOk = false
                         } else {
 
-                            setIntParam(h, DolbyConstants.MISOUND_PARAM_3D_SURROUND_ENABLE, 0)
+                            if (!preserve3dSurround) setIntParam(h, DolbyConstants.MISOUND_PARAM_3D_SURROUND_ENABLE, 0)
+                            setIntParam(h, DolbyConstants.MISOUND_PARAM_MOVIE_MODE_ENABLE, 0)
 
                             if (h.enabled) {
                                 disabledOk = h.setEnabled(false) == AudioEffect.SUCCESS
@@ -161,7 +180,10 @@ class MiSoundAudioEffect(
                 lastHeadsetType = null
                 lastScenario = null
                 lastMusicMode = null
+                lastMovieMode = null
                 lastSurround3d = null
+                lastSurroundLevel = null
+                lastVocalLevel = null
                 lastEqDb = null
                 return disabledOk
             }
@@ -241,8 +263,13 @@ class MiSoundAudioEffect(
                 }
             }
             lastSurround3d?.let { setIntParam(fx, DolbyConstants.MISOUND_PARAM_3D_SURROUND_ENABLE, if (it) 1 else 0) }
-            if (setIntParam(fx, DolbyConstants.MISOUND_PARAM_MUSIC, 1)) {
-                lastMusicMode = true
+            lastSurroundLevel?.let { setIntParam(fx, DolbyConstants.MISOUND_PARAM_SURROUND_LEVEL, it) }
+            lastVocalLevel?.let { setIntParam(fx, DolbyConstants.MISOUND_PARAM_VOCAL_LEVEL, it) }
+            val movieOn = lastMovieMode == true
+            setIntParam(fx, DolbyConstants.MISOUND_PARAM_MOVIE_MODE_ENABLE, if (movieOn) 1 else 0)
+            val musicOn = !movieOn
+            if (setIntParam(fx, DolbyConstants.MISOUND_PARAM_MUSIC, if (musicOn) 1 else 0)) {
+                lastMusicMode = musicOn
             }
             lastHeadsetType?.let { setIntParam(fx, DolbyConstants.MISOUND_PARAM_HEADSET_TYPE, it) }
             true
@@ -340,9 +367,33 @@ class MiSoundAudioEffect(
                     }
                 }
 
-                if (effectiveForce || lastMusicMode != true) {
-                    if (setIntParam(fx, DolbyConstants.MISOUND_PARAM_MUSIC, 1)) {
-                        lastMusicMode = true
+                val clampedSurround = surroundLevel.coerceIn(0, 100)
+                if (effectiveForce || lastSurroundLevel != clampedSurround) {
+                    if (setIntParam(fx, DolbyConstants.MISOUND_PARAM_SURROUND_LEVEL, clampedSurround)) {
+                        lastSurroundLevel = clampedSurround
+                    }
+                }
+
+                val clampedVocal = vocalLevel.coerceIn(0, 100)
+                if (effectiveForce || lastVocalLevel != clampedVocal) {
+                    if (setIntParam(fx, DolbyConstants.MISOUND_PARAM_VOCAL_LEVEL, clampedVocal)) {
+                        lastVocalLevel = clampedVocal
+                    }
+                }
+
+                if (effectiveForce || lastMovieMode != movieModeEnabled) {
+                    val movieVal = if (movieModeEnabled) 1 else 0
+                    val modeOk = setIntParam(fx, DolbyConstants.MISOUND_PARAM_MOVIE_MODE_ENABLE, movieVal)
+                    val flagOk = setIntParam(fx, DolbyConstants.MISOUND_PARAM_MOVIE, movieVal)
+                    if (modeOk || flagOk) {
+                        lastMovieMode = movieModeEnabled
+                    }
+                }
+
+                val musicModeEnabled = !movieModeEnabled
+                if (effectiveForce || lastMusicMode != musicModeEnabled) {
+                    if (setIntParam(fx, DolbyConstants.MISOUND_PARAM_MUSIC, if (musicModeEnabled) 1 else 0)) {
+                        lastMusicMode = musicModeEnabled
                     }
                 }
 
@@ -617,7 +668,10 @@ class MiSoundAudioEffect(
         lastHeadsetType = null
         lastScenario = null
         lastMusicMode = null
+        lastMovieMode = null
         lastSurround3d = null
+        lastSurroundLevel = null
+        lastVocalLevel = null
         lastEqDb = null
         lastFailedCreateMs = 0L
     }
@@ -680,7 +734,7 @@ class MiSoundAudioEffect(
 
     companion object {
         private const val TAG = "MiSoundAudioEffect"
-        private const val DEFAULT_HEADSET_TYPE = 0
+        private const val DEFAULT_HEADSET_TYPE = 5
         private const val CREATE_RETRY_BACKOFF_MS = 2_000L
         private const val STALE_HANDLE_IDLE_MS = 30_000L
         private const val ESCALATED_PRIORITY_DELTA = 1_000

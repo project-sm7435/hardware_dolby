@@ -99,6 +99,17 @@ class DolbyAudioEffect(priority: Int, audioSession: Int) : AudioEffect(
         }
     }
 
+    fun commitGeq() {
+        runCatching {
+            val m = AudioEffect::class.java.getMethod(
+                "setParameter",
+                Int::class.javaPrimitiveType,
+                Int::class.javaPrimitiveType
+            )
+            m.invoke(this, EFFECT_PARAM_CPDP_VALUES, EFFECT_PARAM_GEQ_COMMIT)
+        }
+    }
+
     fun resetProfileSpecificSettings(profile: Int = this.profile) {
         DolbyConstants.dlog(TAG, "resetProfileSpecificSettings: profile=$profile")
         setIntParam(EFFECT_PARAM_RESET_PROFILE_SETTINGS, profile)
@@ -146,6 +157,7 @@ class DolbyAudioEffect(priority: Int, audioSession: Int) : AudioEffect(
         private const val EFFECT_PARAM_PROFILE = 0xA000000
         private const val EFFECT_PARAM_SET_PROFILE_PARAMETER = 0x1000000
         private const val EFFECT_PARAM_GET_PROFILE_PARAMETER = 0x1000005
+        private const val EFFECT_PARAM_GEQ_COMMIT = 0x9000000
         private const val EFFECT_PARAM_RESET_PROFILE_SETTINGS = 0xC000000
 
         private fun int32ToByteArray(value: Int, dst: ByteArray, index: Int) {

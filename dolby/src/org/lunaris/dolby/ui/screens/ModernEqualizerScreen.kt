@@ -443,8 +443,8 @@ private fun ModernEqualizerContent(
             subtitle = stringResource(
                 if (isXiaomiMode) R.string.xiaomi_sound_equalizer_summary else R.string.dolby_equalizer_summary
             ),
-            badgeText = if (isXiaomiMode && scenarioName.isNotEmpty()) {
-                "$scenarioName · ${state.currentPreset.name} · ${state.bandMode.displayName}"
+            badgeText = if (isXiaomiMode) {
+                "${state.currentPreset.name} · 10 Bands"
             } else {
                 "${state.currentPreset.name} · ${state.bandMode.displayName}"
             },
@@ -468,12 +468,6 @@ private fun ModernEqualizerContent(
             }
         }
 
-        if (isXiaomiMode) {
-            MiSoundScenarioChipsRow(
-                selectedScenario = state.miSoundScenario,
-                onScenarioSelected = { viewModel.setMiSoundScenario(it) }
-            )
-        }
 
         ModernSettingsCard(
             title = stringResource(R.string.dolby_geq_preset),

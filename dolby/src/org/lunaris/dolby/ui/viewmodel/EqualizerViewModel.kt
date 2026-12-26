@@ -25,6 +25,7 @@ import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.Channel
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.roundToInt
 
 class EqualizerViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -178,11 +179,17 @@ class EqualizerViewModel(application: Application) : AndroidViewModel(applicatio
 
                 val currentPresetName = repository.getPresetName(currentProfile)
 
+                val autoEqKey = if (engineMode == SoundEngineMode.XIAOMI_SOUND) {
+                    "last_applied_id_xiaomi_$scenario"
+                } else {
+                    "last_applied_id_dolby_$currentProfile"
+                }
                 if (currentPresetName.contains("AutoEQ", ignoreCase = true)) {
-                    _currentAppliedAutoEqId.value = prefs.getString("last_applied_id", "") ?: ""
+                    _currentAppliedAutoEqId.value =
+                        prefs.getString(autoEqKey, null) ?: prefs.getString("last_applied_id", "") ?: ""
                 } else {
                     _currentAppliedAutoEqId.value = ""
-                    prefs.edit().putString("last_applied_id", "").apply()
+                    prefs.edit().remove(autoEqKey).apply()
                 }
 
                 val currentPreset = allPresets.find { it.name == currentPresetName }
@@ -239,7 +246,16 @@ class EqualizerViewModel(application: Application) : AndroidViewModel(applicatio
                 val profile = autoEqRepository.getProfile(entry.id)
 
                 if (profile != null) {
-                    prefs.edit().putString("last_applied_id", entry.id).apply()
+                    val engineMode = repository.getSoundEngineMode()
+                    val autoEqKey = if (engineMode == SoundEngineMode.XIAOMI_SOUND) {
+                        "last_applied_id_xiaomi_${repository.getMiSoundScenario()}"
+                    } else {
+                        "last_applied_id_dolby_$currentProfile"
+                    }
+                    prefs.edit()
+                        .putString(autoEqKey, entry.id)
+                        .putString("last_applied_id", entry.id)
+                        .apply()
                     _currentAppliedAutoEqId.value = entry.id
 
                     applyAutoEqProfile(profile.name, profile.graphicEq)
@@ -310,10 +326,10 @@ class EqualizerViewModel(application: Application) : AndroidViewModel(applicatio
         for (pair in pairs) {
             val parts = pair.trim().split(Regex("\\s+"))
             if (parts.size == 2) {
-                val hz = parts[0].toIntOrNull()
+                val hz = parts[0].toFloatOrNull()?.roundToInt()
                 val db = parts[1].toFloatOrNull()
                 if (hz != null && db != null) {
-                    map[hz] = (db * 10).toInt()
+                    map[hz] = (db * 10f).roundToInt()
                 }
             }
         }
@@ -432,7 +448,19 @@ class EqualizerViewModel(application: Application) : AndroidViewModel(applicatio
     fun setPreset(preset: EqualizerPreset) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val targetGains = if (preset.bandMode != currentBandMode) {
+                val isXiaomi = repository.getSoundEngineMode() == SoundEngineMode.XIAOMI_SOUND
+                val targetFreqs = if (isXiaomi) {
+                    DolbyRepository.MISOUND_BAND_FREQUENCIES_10
+                } else {
+                    when (currentBandMode) {
+                        BandMode.TEN_BAND -> DolbyRepository.BAND_FREQUENCIES_10
+                        BandMode.FIFTEEN_BAND -> DolbyRepository.BAND_FREQUENCIES_15
+                        BandMode.TWENTY_BAND -> DolbyRepository.BAND_FREQUENCIES_20
+                    }
+                }
+                val needsConvert = preset.bandGains.size != targetFreqs.size ||
+                    preset.bandGains.map { it.frequency } != targetFreqs
+                val targetGains = if (needsConvert) {
                     convertPresetToBandMode(preset, currentBandMode)
                 } else {
                     preset.bandGains
@@ -447,12 +475,6 @@ class EqualizerViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     private fun convertPresetToBandMode(preset: EqualizerPreset, targetMode: BandMode): List<BandGain> {
-        val sourceFreqs = when (preset.bandMode) {
-            BandMode.TEN_BAND -> DolbyRepository.BAND_FREQUENCIES_10
-            BandMode.FIFTEEN_BAND -> DolbyRepository.BAND_FREQUENCIES_15
-            BandMode.TWENTY_BAND -> DolbyRepository.BAND_FREQUENCIES_20
-        }
-
         val isXiaomi = repository.getSoundEngineMode() == SoundEngineMode.XIAOMI_SOUND
         val targetFreqs = if (isXiaomi) {
             DolbyRepository.MISOUND_BAND_FREQUENCIES_10
@@ -463,33 +485,28 @@ class EqualizerViewModel(application: Application) : AndroidViewModel(applicatio
                 BandMode.TWENTY_BAND -> DolbyRepository.BAND_FREQUENCIES_20
             }
         }
+        val minG = if (isXiaomi) DolbyConstants.MISOUND_EQ_MIN_TENTHS else -150
+        val maxG = if (isXiaomi) DolbyConstants.MISOUND_EQ_MAX_TENTHS else 150
 
-        if (preset.bandGains.size != sourceFreqs.size) {
-            DolbyConstants.dlog(TAG,
-                "Preset band count mismatch: expected ${sourceFreqs.size}, got ${preset.bandGains.size}")
+        if (preset.bandGains.isEmpty()) {
             return targetFreqs.map { BandGain(frequency = it, gain = 0) }
         }
 
+        val sorted = preset.bandGains.sortedBy { it.frequency }
         return targetFreqs.map { targetFreq ->
-            val closestIdx = sourceFreqs.indexOfFirst { it >= targetFreq }
+            val closestIdx = sorted.indexOfFirst { it.frequency >= targetFreq }
             val gain = when {
-                closestIdx == -1 -> {
-                    preset.bandGains.lastOrNull()?.gain ?: 0
-                }
-                closestIdx == 0 -> {
-                    preset.bandGains.firstOrNull()?.gain ?: 0
-                }
+                closestIdx == -1 -> sorted.last().gain
+                closestIdx == 0 -> sorted.first().gain
                 else -> {
-                    val prevFreq = sourceFreqs[closestIdx - 1]
-                    val nextFreq = sourceFreqs[closestIdx]
-                    val prevGain = preset.bandGains.getOrNull(closestIdx - 1)?.gain ?: 0
-                    val nextGain = preset.bandGains.getOrNull(closestIdx)?.gain ?: 0
-
-                    val ratio = (targetFreq - prevFreq).toFloat() / (nextFreq - prevFreq)
-                    (prevGain + ratio * (nextGain - prevGain)).toInt()
+                    val prev = sorted[closestIdx - 1]
+                    val next = sorted[closestIdx]
+                    val denom = (next.frequency - prev.frequency).coerceAtLeast(1)
+                    val ratio = (targetFreq - prev.frequency).toFloat() / denom
+                    (prev.gain + ratio * (next.gain - prev.gain)).toInt()
                 }
             }
-            BandGain(frequency = targetFreq, gain = gain)
+            BandGain(frequency = targetFreq, gain = gain.coerceIn(minG, maxG))
         }
     }
 

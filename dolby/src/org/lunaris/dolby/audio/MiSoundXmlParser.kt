@@ -153,7 +153,7 @@ object MiSoundXmlParser {
             surround3dEnabled = false,
             surroundLevel = 35,
             vocalLevel = 0,
-            eqGainsTenths = IntArray(10) { 0 },
+            eqGainsTenths = IntArray(DolbyConstants.MISOUND_EQ_BAND_COUNT) { 0 },
         )
         2 -> MiSoundProfileTuning(
             uiScenarioId = 2,
@@ -163,7 +163,7 @@ object MiSoundXmlParser {
             surround3dEnabled = true,
             surroundLevel = 65,
             vocalLevel = 35,
-            eqGainsTenths = IntArray(10) { 0 },
+            eqGainsTenths = IntArray(DolbyConstants.MISOUND_EQ_BAND_COUNT) { 0 },
         )
         3 -> MiSoundProfileTuning(
             uiScenarioId = 3,
@@ -173,7 +173,7 @@ object MiSoundXmlParser {
             surround3dEnabled = false,
             surroundLevel = 20,
             vocalLevel = 65,
-            eqGainsTenths = IntArray(10) { 0 },
+            eqGainsTenths = IntArray(DolbyConstants.MISOUND_EQ_BAND_COUNT) { 0 },
         )
         else -> MiSoundProfileTuning(
             uiScenarioId = 0,
@@ -183,7 +183,7 @@ object MiSoundXmlParser {
             surround3dEnabled = true,
             surroundLevel = 45,
             vocalLevel = 20,
-            eqGainsTenths = IntArray(10) { 0 },
+            eqGainsTenths = IntArray(DolbyConstants.MISOUND_EQ_BAND_COUNT) { 0 },
         )
     }
 }

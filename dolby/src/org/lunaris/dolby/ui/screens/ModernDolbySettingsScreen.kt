@@ -222,7 +222,7 @@ private fun ModernDolbySettingsContent(
     val activeProfileName = profileEntries.getOrElse(activeProfileIndex.coerceAtLeast(0)) { "" }
     val scenarioEntries = stringArrayResource(R.array.xiaomi_sound_scenario_entries)
     val activeScenarioName = scenarioEntries.getOrElse(state.miSoundSettings.scenario.coerceIn(0, 3)) { "" }
-    val activeModeLabel = if (isDolbyMode) activeProfileName else activeScenarioName
+    val activeModeLabel = if (isDolbyMode) activeProfileName else ""
     val statusText = if (state.settings.enabled && activeModeLabel.isNotEmpty()) {
         stringResource(R.string.dolby_on_with_profile, activeModeLabel)
     } else {
