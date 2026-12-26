@@ -6,6 +6,7 @@
 package org.lunaris.dolby.audio
 
 import android.media.audiofx.AudioEffect
+import android.util.Log
 import org.lunaris.dolby.DolbyConstants
 import org.lunaris.dolby.DolbyConstants.DsParam
 import java.util.UUID
@@ -13,19 +14,72 @@ import java.util.UUID
 class DolbyAudioEffect(priority: Int, audioSession: Int) : AudioEffect(
     EFFECT_TYPE_NULL, EFFECT_TYPE_DAP, priority, audioSession
 ) {
-
     var dsOn: Boolean
-        get() = getIntParam(EFFECT_PARAM_ENABLE) == 1
+        get() = try {
+            hasControl() && getEnabled() && getIntParam(EFFECT_PARAM_ENABLE) == 1
+        } catch (_: Throwable) {
+            false
+        }
         set(value) {
-            setIntParam(EFFECT_PARAM_ENABLE, if (value) 1 else 0)
-            enabled = value
+            if (!safeHasControl()) {
+                throw IllegalStateException("DolbyAudioEffect lost control before dsOn=$value")
+            }
+            if (value) {
+                setIntParam(EFFECT_PARAM_ENABLE, 1)
+                if (!safeEnabled()) {
+                    val status = setEnabled(true)
+                    if (status != SUCCESS) {
+                        throw IllegalStateException("setEnabled(true) failed, status=$status")
+                    }
+                }
+            } else {
+                runCatching { setIntParam(EFFECT_PARAM_ENABLE, 0) }
+                if (safeEnabled()) {
+                    val status = setEnabled(false)
+                    if (status != SUCCESS) {
+                        Log.w(TAG, "setEnabled(false) returned status=$status")
+                    }
+                }
+            }
         }
 
     var profile: Int
-        get() = getIntParam(EFFECT_PARAM_PROFILE)
+        get() = try {
+            getIntParam(EFFECT_PARAM_PROFILE)
+        } catch (_: Throwable) {
+            0
+        }
         set(value) {
             setIntParam(EFFECT_PARAM_PROFILE, value)
         }
+
+    fun safeHasControl(): Boolean = try {
+        hasControl()
+    } catch (_: Throwable) {
+        false
+    }
+
+    fun safeEnabled(): Boolean = try {
+        getEnabled()
+    } catch (_: Throwable) {
+        false
+    }
+
+    fun isHealthy(): Boolean = try {
+        hasControl() && getEnabled() && getIntParam(EFFECT_PARAM_ENABLE) == 1
+    } catch (_: Throwable) {
+        false
+    }
+
+    fun describeState(): String = try {
+        val ctrl = safeHasControl()
+        val en = safeEnabled()
+        val paramEn = runCatching { getIntParam(EFFECT_PARAM_ENABLE) }.getOrNull()
+        val prof = runCatching { getIntParam(EFFECT_PARAM_PROFILE) }.getOrNull()
+        "control=$ctrl enabled=$en paramEnable=$paramEn profile=$prof"
+    } catch (t: Throwable) {
+        "(state query failed: ${t.message})"
+    }
 
     private fun setIntParam(param: Int, value: Int) {
         DolbyConstants.dlog(TAG, "setIntParam($param, $value)")
@@ -42,6 +96,17 @@ class DolbyAudioEffect(priority: Int, audioSession: Int) : AudioEffect(
         checkStatus(getParameter(EFFECT_PARAM_CPDP_VALUES + param, buf))
         return byteArrayToInt32(buf).also {
             DolbyConstants.dlog(TAG, "getIntParam($param): $it")
+        }
+    }
+
+    fun commitGeq() {
+        runCatching {
+            val m = AudioEffect::class.java.getMethod(
+                "setParameter",
+                Int::class.javaPrimitiveType,
+                Int::class.javaPrimitiveType
+            )
+            m.invoke(this, EFFECT_PARAM_CPDP_VALUES, EFFECT_PARAM_GEQ_COMMIT)
         }
     }
 
@@ -92,6 +157,7 @@ class DolbyAudioEffect(priority: Int, audioSession: Int) : AudioEffect(
         private const val EFFECT_PARAM_PROFILE = 0xA000000
         private const val EFFECT_PARAM_SET_PROFILE_PARAMETER = 0x1000000
         private const val EFFECT_PARAM_GET_PROFILE_PARAMETER = 0x1000005
+        private const val EFFECT_PARAM_GEQ_COMMIT = 0x9000000
         private const val EFFECT_PARAM_RESET_PROFILE_SETTINGS = 0xC000000
 
         private fun int32ToByteArray(value: Int, dst: ByteArray, index: Int) {

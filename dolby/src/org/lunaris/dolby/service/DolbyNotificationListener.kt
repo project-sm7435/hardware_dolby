@@ -10,6 +10,7 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
 import org.lunaris.dolby.DolbyConstants
+import org.lunaris.dolby.SoundEngineMode
 import org.lunaris.dolby.data.AppProfileManager
 import org.lunaris.dolby.data.DolbyRepository
 
@@ -23,7 +24,7 @@ class DolbyNotificationListener : NotificationListenerService() {
         super.onCreate()
         DolbyConstants.dlog(TAG, "NotificationListener created")
         appProfileManager = AppProfileManager(this)
-        dolbyRepository = DolbyRepository(this)
+        dolbyRepository = DolbyRepository.get(this)
         initializeDolbySettings()
         startAppProfileMonitoringIfEnabled()
     }
@@ -57,22 +58,16 @@ class DolbyNotificationListener : NotificationListenerService() {
 
     private fun initializeDolbySettings() {
         try {
-            val prefs = getSharedPreferences("dolby_prefs", MODE_PRIVATE)
-            val savedProfile = prefs.getString(DolbyConstants.PREF_PROFILE, "0")?.toIntOrNull() ?: 0
-            val enabled = prefs.getBoolean(DolbyConstants.PREF_ENABLE, false)
-            DolbyConstants.dlog(TAG, "Initializing Dolby - enabled: $enabled, profile: $savedProfile")
-            if (enabled) {
-                dolbyRepository.setCurrentProfile(savedProfile)
-                dolbyRepository.setDolbyEnabled(true)
-            }
+            DolbyEffectService.ensureRunning(this)
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to initialize Dolby settings", e)
+            Log.e(TAG, "Failed to ensure DolbyEffectService running", e)
         }
     }
 
     private fun startAppProfileMonitoringIfEnabled() {
         val prefs = getSharedPreferences("dolby_prefs", MODE_PRIVATE)
-        val isEnabled = prefs.getBoolean("app_profile_monitoring_enabled", false)
+        val deviceMemoryEnabled = prefs.getBoolean(DolbyConstants.PREF_DEVICE_STATE_MEMORY, false)
+        val isEnabled = !deviceMemoryEnabled && prefs.getBoolean("app_profile_monitoring_enabled", false)
         if (isEnabled) {
             DolbyConstants.dlog(TAG, "Starting app profile monitoring")
             AppProfileMonitorService.startMonitoring(this)

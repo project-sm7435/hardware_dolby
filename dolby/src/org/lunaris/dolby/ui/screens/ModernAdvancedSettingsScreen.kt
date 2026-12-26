@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -38,15 +39,22 @@ fun ModernAdvancedSettingsScreen(
 
     val listState = rememberLazyListState()
     val showTitle by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
+    val isScrolled by remember {
+        derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 8 }
+    }
 
     Scaffold(
         topBar = {
             DolbyTopAppBar(
                 title = stringResource(R.string.dolby_category_adv_settings),
                 showTitle = showTitle || uiState !is DolbyUiState.Success,
+                scrolled = isScrolled,
             )
         },
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentWindowInsets = WindowInsets.safeDrawing.only(
+            WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+        )
     ) { paddingValues ->
         Box(modifier = Modifier.fillMaxSize()) {
         when (val state = uiState) {
@@ -57,7 +65,7 @@ fun ModernAdvancedSettingsScreen(
                         .padding(paddingValues),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                    ExpressiveLoadingState(message = stringResource(R.string.loading))
                 }
             }
             is DolbyUiState.Success -> {
@@ -77,22 +85,10 @@ fun ModernAdvancedSettingsScreen(
                         .padding(paddingValues),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Error,
-                            contentDescription = null,
-                            modifier = Modifier.size(48.dp),
-                            tint = MaterialTheme.colorScheme.error
-                        )
-                        Text(
-                            text = state.message,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
+                    ExpressiveErrorState(
+                        message = state.message,
+                        onRetry = { viewModel.loadSettings() }
+                    )
                 }
             }
         }
@@ -109,6 +105,18 @@ private fun ModernAdvancedSettingsContent(
     bottomPadding: Dp,
     modifier: Modifier = Modifier
 ) {
+    val latestProfileSettings by rememberUpdatedState(state.profileSettings)
+    val latestSettings by rememberUpdatedState(state.settings)
+
+    var bassExpanded by rememberSaveable { mutableStateOf(false) }
+    var dynamicExpanded by rememberSaveable { mutableStateOf(false) }
+    var clarityExpanded by rememberSaveable { mutableStateOf(false) }
+    var midExpanded by rememberSaveable { mutableStateOf(false) }
+    var speakerExpanded by rememberSaveable { mutableStateOf(false) }
+    var levelerExpanded by rememberSaveable { mutableStateOf(false) }
+    var virtualizerExpanded by rememberSaveable { mutableStateOf(false) }
+    var dialogueExpanded by rememberSaveable { mutableStateOf(false) }
+
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         state = listState,
@@ -118,197 +126,171 @@ private fun ModernAdvancedSettingsContent(
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         item {
+            val isDolbyMode = state.settings.soundEngineMode == org.lunaris.dolby.SoundEngineMode.DOLBY_ATMOS
+            val profileEntries = androidx.compose.ui.res.stringArrayResource(R.array.dolby_profile_entries)
+            val profileValues = androidx.compose.ui.res.stringArrayResource(R.array.dolby_profile_values)
+            val activeProfileIndex = profileValues.indexOfFirst { it.toIntOrNull() == state.settings.currentProfile }
+            val activeProfileName = profileEntries.getOrElse(activeProfileIndex.coerceAtLeast(0)) { "" }
+            val scenarioEntries = androidx.compose.ui.res.stringArrayResource(R.array.xiaomi_sound_scenario_entries)
+            val activeScenarioName = scenarioEntries.getOrElse(state.miSoundSettings.scenario.coerceIn(0, 3)) { "" }
+            val activeModeLabel = if (isDolbyMode) activeProfileName else activeScenarioName
+            val contextBadge = if (state.settings.enabled && activeModeLabel.isNotEmpty()) {
+                activeModeLabel
+            } else {
+                null
+            }
             DolbyPageHeading(
                 title = stringResource(R.string.dolby_category_adv_settings),
                 subtitle = stringResource(R.string.dolby_advanced_summary),
+                badgeText = contextBadge,
+                badgeIcon = if (contextBadge != null) Icons.Default.Tune else null,
             )
         }
-        if (state.settings.enabled) {
+        if (state.settings.enabled && state.settings.soundEngineMode == org.lunaris.dolby.SoundEngineMode.DOLBY_ATMOS) {
+        if (state.isOnSpeaker) {
             item {
                 ModernSettingsCard(
                     title = stringResource(R.string.dolby_category_settings),
                     icon = Icons.Default.Tune
                 ) {
-                    Column {
-                        ModernSettingSwitch(
-                            title = stringResource(R.string.dolby_bass_enhancer),
-                            subtitle = stringResource(R.string.dolby_bass_enhancer_summary),
-                            checked = state.profileSettings.bassLevel > 0,
+                    val speakerOn = state.profileSettings.speakerCorrection > 0
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ViperExpandableRow(
+                            title = stringResource(R.string.dolby_speaker_correction),
+                            checked = speakerOn,
                             onCheckedChange = { enabled ->
-                                if (enabled && state.profileSettings.bassLevel == 0) {
-                                    viewModel.setBassLevel(50)
-                                } else if (!enabled) {
-                                    viewModel.setBassLevel(0)
+                                if (enabled) {
+                                    val target = if (latestProfileSettings.speakerCorrection > 0) latestProfileSettings.speakerCorrection else 50
+                                    viewModel.setSpeakerCorrection(target)
+                                } else {
+                                    viewModel.setSpeakerCorrection(0)
                                 }
                             },
-                            icon = Icons.Default.MusicNote
-                        )
-                        
-                        AnimatedVisibility(visible = state.profileSettings.bassLevel > 0) {
-                            Column {
-                                Spacer(modifier = Modifier.height(8.dp))
-                                ModernSettingSelector(
-                                    title = stringResource(R.string.dolby_bass_curve),
-                                    currentValue = state.profileSettings.bassCurve,
-                                    entries = R.array.dolby_bass_curve_entries,
-                                    values = R.array.dolby_bass_curve_values,
-                                    onValueChange = { viewModel.setBassCurve(it) },
-                                    icon = Icons.Default.Equalizer
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                ModernSettingSlider(
-                                    title = stringResource(R.string.dolby_bass_level),
-                                    value = state.profileSettings.bassLevel,
-                                    onValueChange = { viewModel.setBassLevel(it.toInt()) },
-                                    valueRange = 0f..100f,
-                                    steps = 19,
-                                    valueLabel = { "$it%" }
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Column {
-                        ModernSettingSwitch(
-                            title = stringResource(R.string.dolby_mid_enhancer),
-                            subtitle = stringResource(R.string.dolby_mid_enhancer_summary),
-                            checked = state.profileSettings.midLevel > 0,
-                            onCheckedChange = { enabled ->
-                                if (enabled && state.profileSettings.midLevel == 0) {
-                                    viewModel.setMidLevel(40)
-                                } else if (!enabled) {
-                                    viewModel.setMidLevel(0)
-                                }
-                            },
-                            icon = Icons.Default.VolumeUp
+                            expanded = speakerExpanded,
+                            onExpandedChange = { speakerExpanded = it },
+                            icon = Icons.Default.Speaker
                         )
 
-                        AnimatedVisibility(visible = state.profileSettings.midLevel > 0) {
-                            Column {
-                                Spacer(modifier = Modifier.height(8.dp))
-                                ModernSettingSlider(
-                                    title = stringResource(R.string.dolby_mid_level),
-                                    value = state.profileSettings.midLevel,
-                                    onValueChange = { viewModel.setMidLevel(it.toInt()) },
-                                    valueRange = 0f..100f,
-                                    steps = 19,
-                                    valueLabel = { "$it%" }
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Column {
-                        ModernSettingSwitch(
-                            title = stringResource(R.string.dolby_treble_enhancer),
-                            subtitle = stringResource(R.string.dolby_treble_enhancer_summary),
-                            checked = state.profileSettings.trebleLevel > 0,
-                            onCheckedChange = { enabled ->
-                                if (enabled && state.profileSettings.trebleLevel == 0) {
-                                    viewModel.setTrebleLevel(30)
-                                } else if (!enabled) {
-                                    viewModel.setTrebleLevel(0)
-                                }
-                            },
-                            icon = Icons.Default.GraphicEq
-                        )
-
-                        AnimatedVisibility(visible = state.profileSettings.trebleLevel > 0) {
-                            Column {
-                                Spacer(modifier = Modifier.height(8.dp))
-                                ModernSettingSlider(
-                                    title = stringResource(R.string.dolby_treble_level),
-                                    value = state.profileSettings.trebleLevel,
-                                    onValueChange = { viewModel.setTrebleLevel(it.toInt()) },
-                                    valueRange = 0f..100f,
-                                    steps = 19,
-                                    valueLabel = { "$it%" }
+                        AnimatedVisibility(
+                            visible = speakerExpanded,
+                            enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                                expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                            exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                                shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec())
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ViperInfoRow(text = stringResource(R.string.dolby_speaker_correction_summary))
+                                ViperSliderRow(
+                                    title = stringResource(R.string.dolby_speaker_correction_strength),
+                                    value = if (speakerOn) state.profileSettings.speakerCorrection else 1,
+                                    valueText = { if (speakerOn) "$it%" else "Off" },
+                                    onValueChange = { viewModel.setSpeakerCorrection(it) },
+                                    valueRange = 1f..100f,
+                                    enabled = speakerOn,
                                 )
                             }
                         }
                     }
                 }
             }
-            
+        }
+        
+
             item {
                 ModernSettingsCard(
                     title = "Volume Leveler",
                     icon = Icons.Default.VolumeDown
                 ) {
-                    ModernSettingSwitch(
-                        title = stringResource(R.string.dolby_volume_leveler),
-                        subtitle = stringResource(R.string.dolby_volume_leveler_summary),
-                        checked = state.settings.volumeLevelerEnabled,
-                        onCheckedChange = { viewModel.setVolumeLeveler(it) },
-                        icon = Icons.Default.BarChart
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ViperExpandableRow(
+                            title = stringResource(R.string.dolby_volume_leveler),
+                            checked = state.settings.volumeLevelerEnabled,
+                            onCheckedChange = { viewModel.setVolumeLeveler(it) },
+                            expanded = levelerExpanded,
+                            onExpandedChange = { levelerExpanded = it },
+                            icon = Icons.Default.BarChart
+                        )
+
+                        AnimatedVisibility(
+                    visible = levelerExpanded,
+                    enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                        expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                    exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                        shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec())
+                ) {
+                            ViperInfoRow(text = stringResource(R.string.dolby_volume_leveler_summary))
+                        }
+                    }
                 }
             }
-            
-            if (state.settings.currentProfile != 0) {
+
+            if (!state.isOnSpeaker) {
                 item {
                     ModernSettingsCard(
-                        title = "Surround Virtualizer",
+                        title = "3D sound",
                         icon = Icons.Default.Headphones
                     ) {
-                        if (state.isOnSpeaker) {
-                            ModernSettingSwitch(
-                                title = stringResource(R.string.dolby_spk_virtualizer),
-                                subtitle = stringResource(R.string.dolby_spk_virtualizer_summary),
-                                checked = state.profileSettings.speakerVirtualizerEnabled,
-                                onCheckedChange = { viewModel.setSpeakerVirtualizer(it) },
-                                icon = Icons.Default.Speaker
-                            )
-                        } else {
-                            ModernSettingSwitch(
-                                title = stringResource(R.string.dolby_hp_virtualizer),
-                                subtitle = stringResource(R.string.dolby_hp_virtualizer_summary),
-                                checked = state.profileSettings.headphoneVirtualizerEnabled,
-                                onCheckedChange = { viewModel.setHeadphoneVirtualizer(it) },
+                        val surroundOn = state.profileSettings.viperSurroundEnabled
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ViperExpandableRow(
+                                title = stringResource(R.string.dolby_viper_surround),
+                                checked = surroundOn,
+                                onCheckedChange = { viewModel.setViperSurroundEnabled(it) },
+                                expanded = virtualizerExpanded,
+                                onExpandedChange = { virtualizerExpanded = it },
                                 icon = Icons.Default.Headphones
                             )
-                            
-                            AnimatedVisibility(visible = state.profileSettings.headphoneVirtualizerEnabled) {
-                                Column {
-                                    Spacer(modifier = Modifier.height(16.dp))
-                                    ModernSettingSlider(
-                                        title = stringResource(R.string.dolby_hp_virtualizer_dolby_strength),
-                                        value = state.profileSettings.stereoWideningAmount,
-                                        onValueChange = { viewModel.setStereoWidening(it.toInt()) },
-                                        valueRange = 4f..64f,
-                                        steps = 59
-                                    )
-                                }
+
+                            AnimatedVisibility(
+                        visible = virtualizerExpanded,
+                        enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                            expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                        exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                            shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec())
+                    ) {
+                                ViperInfoRow(text = stringResource(R.string.dolby_viper_surround_summary))
                             }
                         }
                     }
                 }
-                
+            }
+
+            if (!state.isOnSpeaker && state.settings.currentProfile != 0) {
                 item {
                     ModernSettingsCard(
                         title = "Dialogue Enhancement",
                         icon = Icons.Default.RecordVoiceOver
                     ) {
-                        ModernSettingSwitch(
-                            title = stringResource(R.string.dolby_dialogue_enhancer),
-                            subtitle = stringResource(R.string.dolby_dialogue_enhancer_summary),
-                            checked = state.profileSettings.dialogueEnhancerEnabled,
-                            onCheckedChange = { viewModel.setDialogueEnhancer(it) },
-                            icon = Icons.Default.RecordVoiceOver
-                        )
-                        
-                        AnimatedVisibility(visible = state.profileSettings.dialogueEnhancerEnabled) {
-                            Column {
-                                Spacer(modifier = Modifier.height(16.dp))
-                                ModernSettingSlider(
-                                    title = stringResource(R.string.dolby_dialogue_enhancer_dolby_strength),
-                                    value = state.profileSettings.dialogueEnhancerAmount,
-                                    onValueChange = { viewModel.setDialogueEnhancerAmount(it.toInt()) },
-                                    valueRange = 1f..12f,
-                                    steps = 10
-                                )
+                        val dialogueOn = state.profileSettings.dialogueEnhancerEnabled
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ViperExpandableRow(
+                                title = stringResource(R.string.dolby_dialogue_enhancer),
+                                checked = dialogueOn,
+                                onCheckedChange = { viewModel.setDialogueEnhancer(it) },
+                                expanded = dialogueExpanded,
+                                onExpandedChange = { dialogueExpanded = it },
+                                icon = Icons.Default.RecordVoiceOver
+                            )
+
+                            AnimatedVisibility(
+                    visible = dialogueExpanded,
+                    enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                        expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                    exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                        shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec())
+                ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    ViperInfoRow(text = stringResource(R.string.dolby_dialogue_enhancer_summary))
+                                    ViperSliderRow(
+                                        title = stringResource(R.string.dolby_dialogue_enhancer_dolby_strength),
+                                        value = if (dialogueOn) state.profileSettings.dialogueEnhancerAmount else 1,
+                                        valueText = { if (dialogueOn) "$it" else "Off" },
+                                        onValueChange = { viewModel.setDialogueEnhancerAmount(it) },
+                                        valueRange = 1f..12f,
+                                        steps = 10,
+                                        enabled = dialogueOn,
+                                    )
+                                }
                             }
                         }
                     }
@@ -334,7 +316,14 @@ private fun ModernAdvancedSettingsContent(
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = stringResource(R.string.dolby_adv_settings_footer),
+                            text = stringResource(
+                                if (state.settings.enabled && state.settings.soundEngineMode == org.lunaris.dolby.SoundEngineMode.XIAOMI_SOUND)
+                                    R.string.xiaomi_sound_active_notice
+                                else if (!state.settings.enabled && state.settings.soundEngineMode == org.lunaris.dolby.SoundEngineMode.XIAOMI_SOUND)
+                                    R.string.xiaomi_sound_disabled_advanced_summary
+                                else
+                                    R.string.dolby_disabled_advanced_summary
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
@@ -342,6 +331,6 @@ private fun ModernAdvancedSettingsContent(
                 }
             }
         }
-        
+
     }
 }

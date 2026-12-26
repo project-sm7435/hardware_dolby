@@ -15,43 +15,23 @@
     <!-- Dolby Atmos -->
     <string name="dolby_title">Dolby Atmos</string>
     <string name="dolby_summary">Pengalaman audio yang imersif</string>
-    <string name="dolby_enable">Gunakan Dolby Atmos</string>
     <string name="dolby_profile_title">Pilih profil</string>
     <string name="dolby_preset">Equalizer</string>
     <string name="dolby_off">Nonaktif</string>
     <string name="dolby_on">Aktif</string>
-    <string name="dolby_low">Rendah</string>
-    <string name="dolby_medium">Sedang</string>
-    <string name="dolby_high">Tinggi</string>
-    <string name="dolby_max">Maksimal</string>
     <string name="dolby_unknown">Tidak diketahui</string>
     <string name="dolby_on_with_profile">Aktif (%1$s)</string>
     <string name="dolby_category_settings">Penyetelan audio</string>
     <string name="dolby_category_adv_settings">Setelan lanjutan</string>
-    <string name="dolby_adv_settings_footer">Pilih profil lain untuk menampilkan setelan lanjutan.</string>
-    <string name="dolby_bass_enhancer">Peningkat bass</string>
-    <string name="dolby_bass_level">Tingkat bass</string>
-    <string name="dolby_bass_curve">Kurva bass</string>
-    <string name="dolby_bass_curve_balanced">Seimbang</string>
-    <string name="dolby_bass_curve_sub_boost">Sub-boost</string>
-    <string name="dolby_bass_curve_punch">Punch</string>
-    <string name="dolby_treble_enhancer">Peningkat treble</string>
-    <string name="dolby_treble_level">Tingkat treble</string>
+    <string name="dolby_speaker_correction">Optimalisasi speaker</string>
+    <string name="dolby_speaker_correction_strength">Kekuatan</string>
+    <string name="dolby_speaker_correction_summary">Mengoptimalkan respons frekuensi speaker kecil untuk keluaran yang lebih jernih dan penuh</string>
     <string name="dolby_dialogue_enhancer">Peningkat dialog</string>
-    <string name="dolby_spk_virtualizer">Virtualisasi surround speaker</string>
-    <string name="dolby_hp_virtualizer">Virtualisasi surround headphone</string>
     <string name="dolby_volume_leveler">Penyeimbang volume</string>
-    <string name="dolby_bass_enhancer_summary">Meningkatkan frekuensi rendah untuk bass yang lebih dalam</string>  
-    <string name="dolby_treble_enhancer_summary">Meningkatkan frekuensi tinggi untuk treble yang lebih jernih</string>
     <string name="dolby_dialogue_enhancer_summary">Meningkatkan kejernihan suara vokal dan dialog</string>  
-    <string name="dolby_spk_virtualizer_summary">Menciptakan efek surround virtual pada speaker</string>  
-    <string name="dolby_hp_virtualizer_summary">Menciptakan efek surround virtual pada headphone</string>  
     <string name="dolby_volume_leveler_summary">Menyeimbangkan volume untuk pengalaman mendengarkan yang konsisten</string>  
-    <string name="dolby_connect_headphones">Sambungkan headphone</string>
     <string name="dolby_reset_all">Atur ulang profil</string>
     <string name="dolby_reset_all_message">Semua profil akan dikembalikan ke setelan pabrik.</string>
-    <string name="dolby_reset_all_toast">Semua profil berhasil diatur ulang</string>
-    <string name="dolby_hp_virtualizer_dolby_strength">Kekuatan virtualisasi surround</string>
     <string name="dolby_dialogue_enhancer_dolby_strength">Kekuatan peningkat dialog</string>
     <string name="dolby_notification_listener_label">Layanan Dolby Atmos</string>
     <string name="loading">Memuat...</string>
@@ -75,8 +55,6 @@
     <string name="dolby_preset_hiphop">Hip Hop</string>
     <string name="dolby_preset_blues">Blues</string>
     <string name="dolby_preset_electronic">Elektronik</string>
-    <string name="dolby_preset_country">Country</string>
-    <string name="dolby_preset_dance">Dance</string>
     <string name="dolby_preset_metal">Metal</string>
     <string name="dolby_preset_acoustic">Akustik</string>
     <string name="dolby_preset_bass">Peningkat Bass</string>
@@ -98,7 +76,6 @@
     <string name="dolby_geq_preset">Preset</string>
     <string name="dolby_geq_preset_name">Nama preset</string>
     <string name="dolby_geq_new_preset">Preset baru</string>
-    <string name="dolby_geq_rename_preset">Ubah nama preset</string>
     <string name="dolby_geq_delete_preset">Hapus preset</string>
     <string name="dolby_geq_delete_preset_prompt">Apakah Anda yakin ingin menghapus preset ini?</string>
     <string name="dolby_geq_reset_gains">Atur ulang gain</string>
@@ -133,14 +110,12 @@
     <!-- Per-App Audio Profiles -->
     <string name="app_profiles_title">Profil Audio Per Aplikasi</string>
     <string name="app_profiles_desc">Tetapkan profil audio berbeda untuk setiap aplikasi sesuai jenis konten</string>
-    <string name="app_profiles_search_hint">Cari aplikasi...</string>
     <string name="app_profiles_no_apps">Tidak ada aplikasi</string>
     <string name="app_profiles_loading">Memuat aplikasi...</string>
     <string name="app_profiles_clear_all">Hapus Semua Profil Aplikasi</string>
     <string name="app_profiles_clear_all_message">Semua pengaturan profil per aplikasi akan dihapus. Aplikasi akan menggunakan profil default.</string>
     <string name="app_profiles_manage">Kelola Profil Aplikasi</string>
     <string name="app_profiles_default">Default</string>
-    <string name="app_profiles_assigned">Ditetapkan: %1$s</string>
     <string name="app_profiles_headphone_only">Mode headphone/Bluetooth saja</string>
     <string name="app_profiles_headphone_only_description">Profil hanya akan diganti saat headphone atau perangkat audio Bluetooth tersambung</string>
     <string name="app_profiles_permission_required">Izin diperlukan</string>
@@ -149,21 +124,15 @@
     <string name="app_profiles_search_placeholder">Cari aplikasi...</string>
     <string name="app_profiles_no_apps_found">Aplikasi tidak ditemukan</string>
     <string name="app_profiles_retry">Coba lagi</string>
-    <string name="app_profiles_change">Ubah</string>
     <string name="app_profiles_auto_switch">Ganti profil otomatis</string>
     <string name="app_profiles_show_toasts">Tampilkan notifikasi toast</string>
 
     <!-- Preset Import/Export -->
     <string name="preset_import_export">Impor/Ekspor Preset</string>
     <string name="preset_export_single">Ekspor Preset</string>
-    <string name="preset_import_single">Impor Preset</string>
-    <string name="preset_export_batch">Ekspor Semua Preset</string>
-    <string name="preset_import_batch">Impor Banyak Preset</string>
     <string name="preset_copy_clipboard">Salin ke papan klip</string>
-    <string name="preset_paste_clipboard">Tempel dari papan klip</string>
     <string name="preset_share">Bagikan preset</string>
     <string name="preset_export_success">Preset berhasil diekspor</string>
-    <string name="preset_import_success">Preset berhasil diimpor</string>
     <string name="preset_export_failed">Ekspor gagal</string>
     <string name="preset_import_failed">Impor gagal</string>
 
@@ -171,7 +140,6 @@
     <string name="notification_access_required">Akses notifikasi diperlukan</string>
     <string name="notification_access_required_desc">Aktifkan akses notifikasi agar Dolby Atmos tetap berjalan di latar belakang dan dapat mengganti profil secara otomatis.</string>
     <string name="enable_notification_access">Aktifkan akses notifikasi</string>
-    <string name="enable_notification_access_desc">Aktifkan akses notifikasi agar Dolby Atmos tetap berjalan di latar belakang dan dapat mengganti profil secara otomatis.</string>
     <string name="notification_access_permission_details">Izin ini memungkinkan Dolby Atmos untuk:\n\n• Berjalan terus di latar belakang\n• Mengganti profil audio secara otomatis\n• Memantau aplikasi yang aktif\n\nNotifikasi Anda tidak akan dibaca atau diubah.</string>
     <string name="open_settings">Buka setelan</string>
     <string name="cancel">Batal</string>
@@ -189,19 +157,12 @@
     <string name="batch_export_description">Ekspor semua %1$s preset kustom ke satu berkas?</string>
     <string name="export_all">Ekspor semua</string>
 
-    <!-- Dolby mid enhancer -->
-    <string name="dolby_mid_enhancer">Peningkat mid</string>
-    <string name="dolby_mid_level">Tingkat mid</string>
-    <string name="dolby_mid_enhancer_summary">Meningkatkan frekuensi menengah untuk vokal dan instrumen yang lebih jernih</string>
-
     <!-- Per-device state memory -->
     <string name="device_state_memory_title">Memori audio per perangkat</string>
     <string name="device_state_memory_summary">Mengingat pengaturan Dolby untuk setiap perangkat audio (headphone, speaker, Bluetooth)</string>
-    <string name="device_state_memory_conflict_toast">Profil per aplikasi dinonaktifkan — tidak kompatibel dengan memori per perangkat</string>
     <string name="device_state_memory_conflict_summary">⚠ Dinonaktifkan saat memori per perangkat aktif — terjadi konflik</string>
     <string name="app_profile_conflict_toast">Memori per perangkat dinonaktifkan — tidak kompatibel dengan profil per aplikasi</string>
     <string name="app_profile_conflict_summary">⚠ Dinonaktifkan saat profil per aplikasi aktif — terjadi konflik</string>
-    <string name="device_state_memory_section_title">Memori Perangkat Audio</string>
 
     <!-- AutoEQ Profile -->
     <string name="dolby_autoeq_title">Terapkan Profil AutoEQ</string>
@@ -213,4 +174,50 @@
     <string name="dolby_autoeq_search">Cari</string>
     <string name="dolby_autoeq_active">Profil aktif</string>
     <string name="dolby_autoeq_selected">Profil terpilih</string>
+
+    <!-- 3D Stereo -->
+    <string name="dolby_viper_surround">Stereo 3D</string>
+    <string name="dolby_viper_surround_summary">Memperluas lebar panggung suara stereo dan kedalaman spasial di headphone dan Bluetooth</string>
+
+    <!-- Sound Engine Selector & Xiaomi Sound -->
+    <string name="sound_effects_title">Efek suara</string>
+    <string name="sound_engine_dolby">Dolby Atmos</string>
+    <string name="sound_engine_xiaomi">Xiaomi Sound</string>
+    <string name="xiaomi_sound_off">Penyetelan audio Xiaomi Sound nonaktif</string>
+    <string name="xiaomi_sound_scenario">Skenario audio</string>
+    <string name="xiaomi_sound_scenario_smart">Cerdas</string>
+    <string name="xiaomi_sound_scenario_music">Musik</string>
+    <string name="xiaomi_sound_scenario_movie">Film</string>
+    <string name="xiaomi_sound_3d_surround">Surround 3D</string>
+    <string name="xiaomi_sound_3d_surround_summary">Memperluas panggung suara spasial menggunakan Xiaomi MiSound DSP</string>
+    <string name="xiaomi_sound_active_notice">Xiaomi Sound sedang aktif dengan deteksi skenario pintar otomatis. Atur surround 3D di tab Beranda atau buka tab Equalizer untuk EQ 10-band. Kembali ke Dolby Atmos di tab Beranda untuk pengaturan Dolby.</string>
+    <string name="xiaomi_sound_equalizer_title">Equalizer Mi Sound</string>
+    <string name="xiaomi_sound_equalizer_summary">Equalizer DSP Xiaomi Sound 10-band per skenario</string>
+    <string name="xiaomi_sound_equalizer_open">Equalizer (10 Band)</string>
+    <string name="xiaomi_sound_eq_drag_hint">Seret titik untuk membentuk gain (±12 dB)</string>
+    <string name="xiaomi_sound_reset_all_message">Ini akan mengatur ulang semua skenario dan kurva equalizer Xiaomi Sound ke default.</string>
+    <string name="xiaomi_sound_disabled_advanced_summary">Aktifkan Xiaomi Sound di tab Beranda, atau beralih ke Dolby Atmos untuk menyesuaikan pengaturan audio Dolby.</string>
+
+    <!-- Material 3 Expressive UI Additions -->
+    <string name="dolby_autoeq_no_results">Tidak ditemukan profil headphone yang cocok</string>
+    <string name="dolby_autoeq_results_count">%1$d profil</string>
+    <string name="dolby_output_speaker">Speaker</string>
+    <string name="dolby_output_headphones">Headphone</string>
+    <string name="dolby_disabled_advanced_summary">Aktifkan Dolby Atmos untuk menyesuaikan penyetelan audio, penyeimbang volume, dan suara spasial.</string>
+    <string name="dolby_back">Kembali</string>
+    <string name="dolby_refresh">Muat ulang</string>
+    <string name="dolby_close">Tutup</string>
+    <string name="dolby_eq_view_curve">Kurva</string>
+    <string name="dolby_eq_view_sliders">Slider</string>
+    <string name="dolby_eq_readonly_title">Respons frekuensi (Hanya baca)</string>
+    <string name="dolby_eq_drag_hint">Seret titik untuk membentuk gain (±15 dB)</string>
+    <string name="dolby_eq_readonly_hint">Ubah mode band atau pilih preset yang kompatibel untuk mengedit</string>
+    <string name="dolby_eq_switch_to_mode">Beralih ke %1$s</string>
+    <string name="dolby_eq_bands_count">%1$d band</string>
+    <string name="app_profiles_filter_all">Semua (%1$d)</string>
+    <string name="app_profiles_filter_assigned">Ditetapkan (%1$d)</string>
+    <string name="app_profiles_subtitle">Sesuaikan profil audio secara otomatis untuk setiap aplikasi</string>
+    <string name="import_export_subtitle">Cadangkan, bagikan, atau pulihkan preset EQ kustom</string>
+    <string name="import_export_empty_title">Belum ada preset kustom</string>
+    <string name="import_export_empty_desc">Simpan kurva EQ di Equalizer atau impor file preset untuk mengelolanya di sini.</string>
 </resources>

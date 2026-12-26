@@ -91,10 +91,16 @@ PRODUCT_VENDOR_PROPERTIES += \
     vendor.qc2audio.per_frame.flac.dec.enabled=true
 
 # Dolby Props
+PRODUCT_SYSTEM_PROPERTIES += \
+    audio.offload.disable=true \
+    audio.offload.video=false
+
 PRODUCT_VENDOR_PROPERTIES += \
     ro.vendor.dolby.dax.version=DAX3_3.7.0.8_r1 \
     vendor.audio.dolby.ds2.hardbypass=false \
-    vendor.audio.dolby.ds2.enabled=false
+    vendor.audio.dolby.ds2.enabled=false \
+    vendor.audio.offload.track.enable=false \
+    vendor.audio.offload.gapless.enabled=false
 
 # Remove Packages for Dolby Support
 PRODUCT_PACKAGES += \
@@ -131,14 +137,37 @@ PRODUCT_PACKAGES += \
     libdeccfg \
     vendor.dolby.media.c2@1.0-service
 
-# Dolby SoundFX Blobs
+# Dolby & Xiaomi SoundFX Blobs
 PRODUCT_PACKAGES += \
     libdlbvol \
     libhwdap \
+    libmisoundfx \
     libswgamedap \
     libswvqe \
-    libdsee
+    libshoebox
 
+# Xiaomi Sound (MiSound) Props
+PRODUCT_VENDOR_PROPERTIES += \
+    ro.vendor.audio.sfx.speaker=true \
+    ro.vendor.audio.sfx.spk.movie=true \
+    persist.vendor.audio.misound.disable=true \
+    persist.vendor.audio.sfx.hd.music.state=1 \
+    ro.vendor.audio.dolby.dax.support=true \
+    ro.vendor.audio.dolby.surround.enable=true \
+    ro.vendor.audio.dolby.vision.support=true \
+    ro.vendor.audio.spk.stereo=true \
+    ro.vendor.audio.feature.fade=true \
+    vendor.audio.spkcal.copy.inhal=true \
+    ro.vendor.audio.bluetooth.support.misound=true \
+    ro.vendor.audio.misound.bluetooth.enable=true \
+    ro.vendor.audio.misound.headset.only=false \
+    ro.vendor.audio.sfx.scenario=false \
+    persist.vendor.audio.misound.scenario=4 \
+    persist.vendor.audio.auto.scenario=true \
+    persist.vendor.audio.misoundasc=true \
+    ro.vendor.audio.geq.headset.only=false \
+    ro.vendor.audio.sfx.independentequalizer=false
+   
 # Dolby vision Proprietary blobs
 PRODUCT_COPY_FILES += \
     $(DOLBY_PATH)/proprietary/vendor/etc/dolby_vision.cfg:$(TARGET_COPY_OUT_VENDOR)/etc/dolby_vision.cfg \
@@ -161,4 +190,3 @@ PRODUCT_PACKAGES += \
 # Shim
 PRODUCT_PACKAGES += \
     libcodec2_hidl_shim.vendor
-

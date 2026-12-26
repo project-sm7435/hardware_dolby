@@ -15,43 +15,25 @@
     <!-- Dolby Atmos -->
     <string name="dolby_title">Dolby Atmos</string>
     <string name="dolby_summary">Окунитесь в иммерсивный звук</string>
-    <string name="dolby_enable">Включить Dolby Atmos</string>
     <string name="dolby_profile_title">Выберите профиль</string>
     <string name="dolby_preset">Эквалайзер</string>
     <string name="dolby_off">Выкл</string>
     <string name="dolby_on">Вкл</string>
-    <string name="dolby_low">Низкий</string>
-    <string name="dolby_medium">Средний</string>
-    <string name="dolby_high">Высокий</string>
-    <string name="dolby_max">Максимум</string>
     <string name="dolby_unknown">Неизвестно</string>
+    <string name="dolby_tile_state_on">Включено</string>
+    <string name="dolby_tile_state_off">Выключено</string>
     <string name="dolby_on_with_profile">Вкл (%1$s)</string>
     <string name="dolby_category_settings">Настройка звука</string>
     <string name="dolby_category_adv_settings">Дополнительные настройки</string>
-    <string name="dolby_adv_settings_footer">Выберите другой профиль, чтобы открыть дополнительные настройки.</string>
-    <string name="dolby_bass_enhancer">Усиление басов</string>
-    <string name="dolby_bass_level">Уровень басов</string>
-    <string name="dolby_bass_curve">Характер басов</string>
-    <string name="dolby_bass_curve_balanced">Сбалансированный</string>
-    <string name="dolby_bass_curve_sub_boost">Глубокий</string>
-    <string name="dolby_bass_curve_punch">Плотный</string>
-    <string name="dolby_treble_enhancer">Усиление высоких частот</string>
-    <string name="dolby_treble_level">Яркость звучания</string>
+    <string name="dolby_speaker_correction">Оптимизация динамиков</string>
+    <string name="dolby_speaker_correction_strength">Интенсивность</string>
+    <string name="dolby_speaker_correction_summary">Оптимизирует АЧХ небольших динамиков для более чистого и насыщенного звучания</string>
     <string name="dolby_dialogue_enhancer">Улучшение речи</string>
-    <string name="dolby_spk_virtualizer">Объёмный звук для динамиков</string>
-    <string name="dolby_hp_virtualizer">Объёмный звук для наушников</string>
     <string name="dolby_volume_leveler">Выравнивание громкости</string>
-    <string name="dolby_bass_enhancer_summary">Добавляет басам глубину и насыщенность</string>  
-    <string name="dolby_treble_enhancer_summary">Делает звук ярче и детальнее</string>
     <string name="dolby_dialogue_enhancer_summary">Повышает разборчивость речи и диалогов</string>  
-    <string name="dolby_spk_virtualizer_summary">Создаёт эффект объёмного звука через динамики</string>  
-    <string name="dolby_hp_virtualizer_summary">Создаёт эффект объёмного звука в наушниках</string>  
     <string name="dolby_volume_leveler_summary">Поддерживает комфортный уровень громкости</string>  
-    <string name="dolby_connect_headphones">Подключить наушники</string>
     <string name="dolby_reset_all">Сбросить профили</string>
     <string name="dolby_reset_all_message">Все профили будут сброшены к заводским настройкам.</string>
-    <string name="dolby_reset_all_toast">Все профили успешно сброшены</string>
-    <string name="dolby_hp_virtualizer_dolby_strength">Усиление объёма</string>
     <string name="dolby_dialogue_enhancer_dolby_strength">Усиление речи</string>
     <string name="dolby_notification_listener_label">Служба Dolby Atmos</string>
     <string name="loading">Загрузка…</string>
@@ -75,8 +57,6 @@
     <string name="dolby_preset_hiphop">Хип-хоп</string>
     <string name="dolby_preset_blues">Блюз</string>
     <string name="dolby_preset_electronic">Электроника</string>
-    <string name="dolby_preset_country">Кантри</string>
-    <string name="dolby_preset_dance">Танцевальный</string>
     <string name="dolby_preset_metal">Метал</string>
     <string name="dolby_preset_acoustic">Акустика</string>
     <string name="dolby_preset_bass">Усиление басов</string>
@@ -98,7 +78,6 @@
     <string name="dolby_geq_preset">Пресет</string>
     <string name="dolby_geq_preset_name">Название пресета</string>
     <string name="dolby_geq_new_preset">Новый пресет</string>
-    <string name="dolby_geq_rename_preset">Переименовать пресет</string>
     <string name="dolby_geq_delete_preset">Удалить пресет</string>
     <string name="dolby_geq_delete_preset_prompt">Удалить этот пресет?</string>
     <string name="dolby_geq_reset_gains">Сбросить усиление</string>
@@ -133,14 +112,12 @@
     <!-- Per-App Audio Profiles -->
     <string name="app_profiles_title">Профили приложений</string>
     <string name="app_profiles_desc">Назначайте отдельным приложениям разные аудиопрофили для оптимального звучания в зависимости от типа контента</string>
-    <string name="app_profiles_search_hint">Поиск приложений…</string>
     <string name="app_profiles_no_apps">Приложения не найдены</string>
     <string name="app_profiles_loading">Загрузка приложений…</string>
     <string name="app_profiles_clear_all">Очистить профили приложений</string>
     <string name="app_profiles_clear_all_message">Все назначения профилей для приложений будут удалены. Приложения будут использовать профиль по умолчанию.</string>
     <string name="app_profiles_manage">Управление профилями приложений</string>
     <string name="app_profiles_default">По умолчанию</string>
-    <string name="app_profiles_assigned">Назначен: %1$s</string>
     <string name="app_profiles_headphone_only">Только для наушников и Bluetooth</string>
     <string name="app_profiles_headphone_only_description">Переключать профили только при подключённых наушниках или Bluetooth-аудиоустройствах</string>
     <string name="app_profiles_permission_required">Требуется разрешение</string>
@@ -149,21 +126,15 @@
     <string name="app_profiles_search_placeholder">Поиск приложений…</string>
     <string name="app_profiles_no_apps_found">Приложения не найдены</string>
     <string name="app_profiles_retry">Повторить</string>
-    <string name="app_profiles_change">Изменить</string>
     <string name="app_profiles_auto_switch">Автопереключение профилей</string>
     <string name="app_profiles_show_toasts">Показывать уведомления</string>
 
     <!-- Preset Import/Export -->
     <string name="preset_import_export">Импорт и экспорт пресетов</string>
     <string name="preset_export_single">Экспортировать пресет</string>
-    <string name="preset_import_single">Импортировать пресет</string>
-    <string name="preset_export_batch">Экспортировать все пресеты</string>
-    <string name="preset_import_batch">Импортировать несколько пресетов</string>
     <string name="preset_copy_clipboard">Копировать в буфер обмена</string>
-    <string name="preset_paste_clipboard">Вставить из буфера обмена</string>
     <string name="preset_share">Поделиться пресетом</string>
     <string name="preset_export_success">Пресет успешно экспортирован</string>
-    <string name="preset_import_success">Пресет успешно импортирован</string>
     <string name="preset_export_failed">Не удалось экспортировать пресет</string>
     <string name="preset_import_failed">Не удалось импортировать пресет</string>
 
@@ -171,7 +142,6 @@
     <string name="notification_access_required">Нужен доступ к уведомлениям</string>
     <string name="notification_access_required_desc">Разрешите доступ к уведомлениям для фоновой работы Dolby Atmos и автоматического переключения профилей.</string>
     <string name="enable_notification_access">Разрешить доступ</string>
-    <string name="enable_notification_access_desc">Разрешите доступ к уведомлениям для фоновой работы Dolby Atmos и автоматического переключения профилей.</string>
     <string name="notification_access_permission_details">Это разрешение позволяет Dolby Atmos:\n\n• постоянно работать в фоновом режиме;\n• автоматически переключать аудиопрофили;\n• отслеживать активные приложения.\n\nВаши уведомления не читаются и не изменяются.</string>
     <string name="open_settings">Открыть настройки</string>
     <string name="cancel">Отмена</string>
@@ -189,19 +159,12 @@
     <string name="batch_export_description">Экспортировать все пользовательские пресеты (%1$s) в один файл?</string>
     <string name="export_all">Экспортировать все</string>
 
-    <!-- Dolby mid enhancer -->
-    <string name="dolby_mid_enhancer">Усиление средних частот</string>
-    <string name="dolby_mid_level">Уровень средних частот</string>
-    <string name="dolby_mid_enhancer_summary">Усиливает средние частоты для более чёткого звучания вокала и инструментов</string>
-
     <!-- Per-device state memory -->
     <string name="device_state_memory_title">Настройки для каждого устройства</string>
     <string name="device_state_memory_summary">Сохранять настройки Dolby отдельно для каждого аудиоустройства: наушников, динамиков и Bluetooth-устройств</string>
-    <string name="device_state_memory_conflict_toast">Профили приложений отключены — они несовместимы с настройками для отдельных устройств</string>
     <string name="device_state_memory_conflict_summary">⚠ Недоступно, пока активны настройки для отдельных устройств</string>
     <string name="app_profile_conflict_toast">Настройки для отдельных устройств отключены — они несовместимы с профилями приложений</string>
     <string name="app_profile_conflict_summary">⚠ Недоступно, пока активны профили приложений</string>
-    <string name="device_state_memory_section_title">Настройки аудиоустройств</string>
 
     <!-- AutoEQ Profile -->
     <string name="dolby_autoeq_title">Применить профиль AutoEQ</string>
@@ -213,4 +176,50 @@
     <string name="dolby_autoeq_search">Поиск</string>
     <string name="dolby_autoeq_active">Активный профиль</string>
     <string name="dolby_autoeq_selected">Выбранный профиль</string>
+
+    <!-- 3D Stereo -->
+    <string name="dolby_viper_surround">3D Стерео</string>
+    <string name="dolby_viper_surround_summary">Расширяет стереосцену и пространственную глубину в наушниках и по Bluetooth</string>
+
+    <!-- Sound Engine Selector & Xiaomi Sound -->
+    <string name="sound_effects_title">Звуковые эффекты</string>
+    <string name="sound_engine_dolby">Dolby Atmos</string>
+    <string name="sound_engine_xiaomi">Xiaomi Sound</string>
+    <string name="xiaomi_sound_off">Настройка звука Xiaomi Sound выключена</string>
+    <string name="xiaomi_sound_scenario">Аудиосценарий</string>
+    <string name="xiaomi_sound_scenario_smart">Умный</string>
+    <string name="xiaomi_sound_scenario_music">Музыка</string>
+    <string name="xiaomi_sound_scenario_movie">Кино</string>
+    <string name="xiaomi_sound_3d_surround">3D-звучание</string>
+    <string name="xiaomi_sound_3d_surround_summary">Расширяет пространственную звуковую сцену с помощью Xiaomi MiSound DSP</string>
+    <string name="xiaomi_sound_active_notice">Xiaomi Sound сейчас активен с автоматическим умным определением сценария. Настройте 3D-звук на вкладке «Главная» или откройте вкладку «Эквалайзер» для 10-полосного EQ. Переключитесь обратно на Dolby Atmos на «Главной» для настроек Dolby.</string>
+    <string name="xiaomi_sound_equalizer_title">Эквалайзер Mi Sound</string>
+    <string name="xiaomi_sound_equalizer_summary">10-полосный DSP-эквалайзер Xiaomi Sound для каждого сценария</string>
+    <string name="xiaomi_sound_equalizer_open">Эквалайзер (10 полос)</string>
+    <string name="xiaomi_sound_eq_drag_hint">Перетаскивайте узлы для настройки усиления (±12 дБ)</string>
+    <string name="xiaomi_sound_reset_all_message">Это сбросит все сценарии и кривые эквалайзера Xiaomi Sound до значений по умолчанию.</string>
+    <string name="xiaomi_sound_disabled_advanced_summary">Включите Xiaomi Sound на вкладке «Главная» или переключитесь на Dolby Atmos, чтобы настроить параметры звука Dolby.</string>
+
+    <!-- Material 3 Expressive UI Additions -->
+    <string name="dolby_autoeq_no_results">Подходящие профили наушников не найдены</string>
+    <string name="dolby_autoeq_results_count">Профилей: %1$d</string>
+    <string name="dolby_output_speaker">Динамик</string>
+    <string name="dolby_output_headphones">Наушники</string>
+    <string name="dolby_disabled_advanced_summary">Включите Dolby Atmos для настройки звука, выравнивания громкости и пространственного звучания.</string>
+    <string name="dolby_back">Назад</string>
+    <string name="dolby_refresh">Обновить</string>
+    <string name="dolby_close">Закрыть</string>
+    <string name="dolby_eq_view_curve">Кривая</string>
+    <string name="dolby_eq_view_sliders">Ползунки</string>
+    <string name="dolby_eq_readonly_title">Частотная характеристика (Только чтение)</string>
+    <string name="dolby_eq_drag_hint">Перетаскивайте узлы для настройки усиления (±15 дБ)</string>
+    <string name="dolby_eq_readonly_hint">Переключите режим полос или выберите совместимый пресет для редактирования</string>
+    <string name="dolby_eq_switch_to_mode">Переключить на %1$s</string>
+    <string name="dolby_eq_bands_count">%1$d полос</string>
+    <string name="app_profiles_filter_all">Все (%1$d)</string>
+    <string name="app_profiles_filter_assigned">Назначенные (%1$d)</string>
+    <string name="app_profiles_subtitle">Автоматически настраивайте аудиопрофили для каждого приложения</string>
+    <string name="import_export_subtitle">Резервное копирование, обмен и восстановление пользовательских пресетов</string>
+    <string name="import_export_empty_title">Пользовательских пресетов пока нет</string>
+    <string name="import_export_empty_desc">Сохраните кривую в Эквалайзере или импортируйте файл пресета, чтобы управлять им здесь.</string>
 </resources>

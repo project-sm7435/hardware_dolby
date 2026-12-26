@@ -1,7 +1,7 @@
 //
 // Copyright (C) 2017-2021 The LineageOS Project
 //           (C) 2023-24 Paranoid Android
-//           (C) 2024-2025 Lunaris AOSP
+//           (C) 2024-2026 Lunaris AOSP
 //
 // SPDX-License-Identifier: Apache-2.0
 //
@@ -40,6 +40,13 @@ android_app {
     ],
 
     optimize: {
+        enabled: true,
+        shrink: true,
+        optimize: true,
+        obfuscate: false,
+    },
+
+    dex_preopt: {
         enabled: true,
     },
 }

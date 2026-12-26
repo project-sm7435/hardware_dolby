@@ -18,6 +18,7 @@ import android.os.Looper
 import android.util.Log
 import org.lunaris.dolby.DolbyConstants
 import org.lunaris.dolby.R
+import org.lunaris.dolby.SoundEngineMode
 import org.lunaris.dolby.data.AppProfileManager
 import org.lunaris.dolby.data.DolbyRepository
 import org.lunaris.dolby.utils.ToastHelper
@@ -36,6 +37,7 @@ class AppProfileMonitorService : Service() {
     private var pendingSwitchRunnable: Runnable? = null
     private var hasOriginalProfile = false
     private var lastProfileChangeTime: Long = 0
+    private var lastEventQueryTime: Long = 0
 
     private val checkForegroundAppRunnable = object : Runnable {
         override fun run() {
@@ -49,7 +51,7 @@ class AppProfileMonitorService : Service() {
     override fun onCreate() {
         super.onCreate()
         appProfileManager = AppProfileManager(this)
-        dolbyRepository = DolbyRepository(this)
+        dolbyRepository = DolbyRepository.get(this)
         audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
     }
 
@@ -62,7 +64,8 @@ class AppProfileMonitorService : Service() {
             ACTION_STOP_MONITORING -> stopMonitoring()
             else -> {
                 val prefs = getSharedPreferences("dolby_prefs", Context.MODE_PRIVATE)
-                if (prefs.getBoolean(PREF_MONITORING_ENABLED, false)) {
+                val deviceMemoryEnabled = prefs.getBoolean(DolbyConstants.PREF_DEVICE_STATE_MEMORY, false)
+                if (!deviceMemoryEnabled && prefs.getBoolean(PREF_MONITORING_ENABLED, false)) {
                     captureOriginalProfile()
                     startMonitoring()
                 } else {
@@ -112,7 +115,12 @@ class AppProfileMonitorService : Service() {
             
             if (hasOriginalProfile && originalProfile >= 0) {
                 DolbyConstants.dlog(TAG, "Restoring original profile: $originalProfile")
-                dolbyRepository.setCurrentProfile(originalProfile)
+                if (dolbyRepository.getSoundEngineMode() == SoundEngineMode.DOLBY_ATMOS) {
+                    dolbyRepository.setCurrentProfile(originalProfile)
+                } else {
+                    getSharedPreferences("dolby_prefs", Context.MODE_PRIVATE)
+                        .edit().putString(DolbyConstants.PREF_PROFILE, originalProfile.toString()).apply()
+                }
                 
                 val prefs = getSharedPreferences("dolby_prefs", Context.MODE_PRIVATE)
                 val currentProfile = prefs.getString(DolbyConstants.PREF_PROFILE, "0")?.toIntOrNull() ?: 0
@@ -125,6 +133,11 @@ class AppProfileMonitorService : Service() {
                 DolbyConstants.dlog(TAG, "No valid original profile to restore (hasOriginal=$hasOriginalProfile, profile=$originalProfile)")
             }
             
+            // Forget the old original profile, or the next start restores a stale one.
+            hasOriginalProfile = false
+            originalProfile = -1
+            lastEventQueryTime = 0L
+            lastPackageName.set(null)
             DolbyConstants.dlog(TAG, "Stopped monitoring foreground app")
         }
     }
@@ -138,6 +151,8 @@ class AppProfileMonitorService : Service() {
                 device.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
                 device.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
                 device.type == AudioDeviceInfo.TYPE_USB_HEADSET ||
+                device.type == AudioDeviceInfo.TYPE_USB_DEVICE ||
+                device.type == AudioDeviceInfo.TYPE_HEARING_AID ||
                 device.type == AudioDeviceInfo.TYPE_BLE_HEADSET ||
                 device.type == AudioDeviceInfo.TYPE_BLE_SPEAKER
             }
@@ -149,7 +164,16 @@ class AppProfileMonitorService : Service() {
 
     private fun checkForegroundApp() {
         try {
+            if (!dolbyRepository.getSavedDolbyEnabled() ||
+                dolbyRepository.getSoundEngineMode() != SoundEngineMode.DOLBY_ATMOS) {
+                return
+            }
             val prefs = getSharedPreferences("dolby_prefs", Context.MODE_PRIVATE)
+            if (prefs.getBoolean(DolbyConstants.PREF_DEVICE_STATE_MEMORY, false)) {
+                stopMonitoring()
+                stopSelf()
+                return
+            }
             val headphoneOnlyMode = prefs.getBoolean("app_profile_headphone_only", false)
             
             if (headphoneOnlyMode && !isHeadphoneConnected()) {
@@ -172,6 +196,10 @@ class AppProfileMonitorService : Service() {
                 pendingSwitchRunnable = Runnable {
                     synchronized(this) {
                         try {
+                            if (!dolbyRepository.getSavedDolbyEnabled() ||
+                                dolbyRepository.getSoundEngineMode() != SoundEngineMode.DOLBY_ATMOS) {
+                                return@Runnable
+                            }
                             if (headphoneOnlyMode && !isHeadphoneConnected()) {
                                 DolbyConstants.dlog(TAG, "Headphones disconnected, aborting profile switch")
                                 return@Runnable
@@ -229,7 +257,11 @@ class AppProfileMonitorService : Service() {
         val usageStatsManager = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         val currentTime = System.currentTimeMillis()
         
-        val usageEvents = usageStatsManager.queryEvents(currentTime - 1000, currentTime)
+        // Query from the previous poll, not a fixed 1 s window: polling is every 2 s, so a fixed
+        // window missed every app switch that happened in the gap.
+        val from = if (lastEventQueryTime == 0L) currentTime - CHECK_INTERVAL * 2 else lastEventQueryTime
+        lastEventQueryTime = currentTime
+        val usageEvents = usageStatsManager.queryEvents(from, currentTime)
         val event = UsageEvents.Event()
         
         var lastPackage: String? = null
