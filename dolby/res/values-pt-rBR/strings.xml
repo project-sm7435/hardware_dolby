@@ -220,4 +220,30 @@
     <string name="import_export_subtitle">Faça backup, compartilhe ou restaure predefinições personalizadas de EQ</string>
     <string name="import_export_empty_title">Nenhuma predefinição personalizada ainda</string>
     <string name="import_export_empty_desc">Salve uma curva no Equalizador ou importe um arquivo de predefinição para gerenciá-lo aqui.</string>
+
+    <string name="dolby_viper_bass">Graves ViPER</string>
+    <string name="dolby_viper_bass_summary">Reforça as frequências de subgraves profundos com modos de graves e corte selecionáveis</string>
+    <string name="dolby_viper_bass_summary_natural">Graves naturais: calor suave nas frequências baixas sem sobrecarregar os médios</string>
+    <string name="dolby_viper_bass_summary_pure">Graves puros+: extensão de subgraves profundos com fase alinhada e impacto preciso</string>
+    <string name="dolby_viper_bass_summary_subwoofer">Subwoofer: estrondo intenso de subgraves estilo cinema, ajustado à sua frequência de corte</string>
+    <string name="dolby_viper_bass_mode">Modo de graves</string>
+    <string name="dolby_bass_mode_natural">Graves naturais</string>
+    <string name="dolby_bass_mode_pure">Graves puros+</string>
+    <string name="dolby_bass_mode_subwoofer">Subwoofer</string>
+    <string name="dolby_viper_bass_frequency">Frequência dos graves</string>
+    <string name="dolby_viper_bass_gain">Ganho dos graves</string>
+    <string name="dolby_viper_clarity">Clareza ViPER</string>
+    <string name="dolby_viper_clarity_summary">Recupera o detalhe das frequências altas e a nitidez das vozes</string>
+    <string name="dolby_viper_clarity_summary_natural">Natural: refinamento harmônico suave das frequências altas para detalhes limpos</string>
+    <string name="dolby_viper_clarity_summary_ozone">OZone+: realce de agudos brilhante e arejado com brilho harmônico superior ampliado</string>
+    <string name="dolby_viper_clarity_summary_xhifi">XHiFi: recupera os transientes agudos comprimidos e a nitidez de qualidade de estúdio</string>
+    <string name="dolby_clarity_mode">Modo de clareza</string>
+    <string name="dolby_clarity_natural">Natural</string>
+    <string name="dolby_clarity_ozone">OZone+</string>
+    <string name="dolby_clarity_xhifi">XHiFi</string>
+    <string name="dolby_viper_clarity_gain">Ganho de clareza</string>
+
+    <string name="dolby_dynamic_system">Sistema dinâmico</string>
+    <string name="dolby_dynamic_system_summary">Realça o impacto dos graves dinâmicos e a plenitude harmônica das frequências baixas</string>
+    <string name="dolby_dynamic_bass_strength">Intensidade dos graves dinâmicos</string>
 </resources>

@@ -220,4 +220,30 @@
     <string name="import_export_subtitle">Twórz kopie zapasowe, udostępniaj lub przywracaj własne presety korektora</string>
     <string name="import_export_empty_title">Brak własnych presetów</string>
     <string name="import_export_empty_desc">Zapisz krzywą korektora w zakładce Korektor lub zaimportuj plik presetu, aby zarządzać nim tutaj.</string>
+
+    <string name="dolby_viper_bass">Bas ViPER</string>
+    <string name="dolby_viper_bass_summary">Wzmacnia głębokie częstotliwości subbasowe z wybieralnymi trybami basu i odcięciem</string>
+    <string name="dolby_viper_bass_summary_natural">Bas naturalny: łagodne ciepło niskich tonów bez przytłaczania średnich</string>
+    <string name="dolby_viper_bass_summary_pure">Bas czysty+: rozszerzenie głębokiego subbasu z wyrównaną fazą i zwartym uderzeniem</string>
+    <string name="dolby_viper_bass_summary_subwoofer">Subwoofer: potężny, kinowy dudniący subbas dostrojony do częstotliwości odcięcia</string>
+    <string name="dolby_viper_bass_mode">Tryb basu</string>
+    <string name="dolby_bass_mode_natural">Bas naturalny</string>
+    <string name="dolby_bass_mode_pure">Bas czysty+</string>
+    <string name="dolby_bass_mode_subwoofer">Subwoofer</string>
+    <string name="dolby_viper_bass_frequency">Częstotliwość basu</string>
+    <string name="dolby_viper_bass_gain">Wzmocnienie basu</string>
+    <string name="dolby_viper_clarity">Wyrazistość ViPER</string>
+    <string name="dolby_viper_clarity_summary">Przywraca szczegółowość wysokich częstotliwości i wyrazistość głosu</string>
+    <string name="dolby_viper_clarity_summary_natural">Naturalny: delikatne harmoniczne wyostrzenie wysokich częstotliwości dla czystych detali</string>
+    <string name="dolby_viper_clarity_summary_ozone">OZone+: jasne, przestrzenne podbicie wysokich tonów z rozszerzonym górnym połyskiem harmonicznym</string>
+    <string name="dolby_viper_clarity_summary_xhifi">XHiFi: przywraca skompresowane przejściowe sygnały wysokich tonów i studyjną wyrazistość</string>
+    <string name="dolby_clarity_mode">Tryb wyrazistości</string>
+    <string name="dolby_clarity_natural">Naturalny</string>
+    <string name="dolby_clarity_ozone">OZone+</string>
+    <string name="dolby_clarity_xhifi">XHiFi</string>
+    <string name="dolby_viper_clarity_gain">Wzmocnienie wyrazistości</string>
+
+    <string name="dolby_dynamic_system">System dynamiczny</string>
+    <string name="dolby_dynamic_system_summary">Wzmacnia dynamiczne uderzenie basu i harmoniczną pełnię niskich tonów</string>
+    <string name="dolby_dynamic_bass_strength">Siła basu dynamicznego</string>
 </resources>

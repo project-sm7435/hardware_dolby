@@ -220,4 +220,30 @@
     <string name="import_export_subtitle">Özel ekolayzer ön ayarlarını yedekleyin, paylaşın veya geri yükleyin</string>
     <string name="import_export_empty_title">Henüz özel ön ayar yok</string>
     <string name="import_export_empty_desc">Burada yönetmek için Ekolayzer\'da bir eğri kaydedin veya bir ön ayar dosyası içe aktarın.</string>
+
+    <string name="dolby_viper_bass">ViPER bas</string>
+    <string name="dolby_viper_bass_summary">Seçilebilir bas modları ve kesme frekansıyla derin alt bas frekanslarını güçlendirir</string>
+    <string name="dolby_viper_bass_summary_natural">Doğal bas: orta frekansları bastırmadan yumuşak ve sıcak bir alt uç</string>
+    <string name="dolby_viper_bass_summary_pure">Saf bas+: faz hizalı derin alt bas genişletmesi ve sıkı bir vuruş</string>
+    <string name="dolby_viper_bass_summary_subwoofer">Subwoofer: kesme frekansınıza göre ayarlanmış, sinema tarzı güçlü alt bas gümbürtüsü</string>
+    <string name="dolby_viper_bass_mode">Bas modu</string>
+    <string name="dolby_bass_mode_natural">Doğal bas</string>
+    <string name="dolby_bass_mode_pure">Saf bas+</string>
+    <string name="dolby_bass_mode_subwoofer">Subwoofer</string>
+    <string name="dolby_viper_bass_frequency">Bas frekansı</string>
+    <string name="dolby_viper_bass_gain">Bas kazancı</string>
+    <string name="dolby_viper_clarity">ViPER netlik</string>
+    <string name="dolby_viper_clarity_summary">Yüksek frekans detaylarını ve vokal netliğini geri kazandırır</string>
+    <string name="dolby_viper_clarity_summary_natural">Doğal: temiz detay için yumuşak yüksek frekans harmonik keskinleştirme</string>
+    <string name="dolby_viper_clarity_summary_ozone">OZone+: genişletilmiş üst harmonik parıltıyla parlak ve ferah tiz artışı</string>
+    <string name="dolby_viper_clarity_summary_xhifi">XHiFi: sıkıştırılmış yüksek frekans geçişlerini ve stüdyo kalitesinde netliği geri kazandırır</string>
+    <string name="dolby_clarity_mode">Netlik modu</string>
+    <string name="dolby_clarity_natural">Doğal</string>
+    <string name="dolby_clarity_ozone">OZone+</string>
+    <string name="dolby_clarity_xhifi">XHiFi</string>
+    <string name="dolby_viper_clarity_gain">Netlik kazancı</string>
+
+    <string name="dolby_dynamic_system">Dinamik sistem</string>
+    <string name="dolby_dynamic_system_summary">Dinamik bas vuruşunu ve alt frekansların harmonik doluluğunu artırır</string>
+    <string name="dolby_dynamic_bass_strength">Dinamik bas gücü</string>
 </resources>

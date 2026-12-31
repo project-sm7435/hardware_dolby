@@ -220,4 +220,30 @@
     <string name="import_export_subtitle">カスタムEQプリセットのバックアップ、共有、復元</string>
     <string name="import_export_empty_title">カスタムプリセットはまだありません</string>
     <string name="import_export_empty_desc">イコライザーでEQカーブを保存するか、プリセットファイルをインポートするとここで管理できます。</string>
+
+    <string name="dolby_viper_bass">ViPER バス</string>
+    <string name="dolby_viper_bass_summary">選択可能な低音モードとカットオフで深い重低音を強化</string>
+    <string name="dolby_viper_bass_summary_natural">ナチュラルバス：中音域を邪魔しない滑らかで温かみのある低音</string>
+    <string name="dolby_viper_bass_summary_pure">Pure Bass+：位相を揃えた深い重低音と引き締まったパンチ感</string>
+    <string name="dolby_viper_bass_summary_subwoofer">サブウーファー：カットオフ周波数に合わせた映画館のような重低音</string>
+    <string name="dolby_viper_bass_mode">低音モード</string>
+    <string name="dolby_bass_mode_natural">ナチュラルバス</string>
+    <string name="dolby_bass_mode_pure">Pure Bass+</string>
+    <string name="dolby_bass_mode_subwoofer">サブウーファー</string>
+    <string name="dolby_viper_bass_frequency">低音周波数</string>
+    <string name="dolby_viper_bass_gain">低音ゲイン</string>
+    <string name="dolby_viper_clarity">ViPER クラリティ</string>
+    <string name="dolby_viper_clarity_summary">高音域のディテールとボーカルの明瞭さを復元</string>
+    <string name="dolby_viper_clarity_summary_natural">ナチュラル：穏やかな高域倍音強調でクリアなディテールを実現</string>
+    <string name="dolby_viper_clarity_summary_ozone">OZone+：明るく伸びやかな高音と豊かな倍音の煌めき</string>
+    <string name="dolby_viper_clarity_summary_xhifi">XHiFi：圧縮された高域トランジェントとスタジオ品質の鮮明さを復元</string>
+    <string name="dolby_clarity_mode">クラリティモード</string>
+    <string name="dolby_clarity_natural">ナチュラル</string>
+    <string name="dolby_clarity_ozone">OZone+</string>
+    <string name="dolby_clarity_xhifi">XHiFi</string>
+    <string name="dolby_viper_clarity_gain">クラリティゲイン</string>
+
+    <string name="dolby_dynamic_system">ダイナミックシステム</string>
+    <string name="dolby_dynamic_system_summary">ダイナミックな低音のパンチと低域の倍音の豊かさを強化</string>
+    <string name="dolby_dynamic_bass_strength">ダイナミック低音強度</string>
 </resources>

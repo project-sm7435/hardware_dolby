@@ -220,4 +220,30 @@
     <string name="import_export_subtitle">Резервне копіювання, обмін і відновлення власних пресетів еквалайзера</string>
     <string name="import_export_empty_title">Власних пресетів ще немає</string>
     <string name="import_export_empty_desc">Збережіть криву в Еквалайзері або імпортуйте файл пресету, щоб керувати ним тут.</string>
+
+    <string name="dolby_viper_bass">ViPER Bass</string>
+    <string name="dolby_viper_bass_summary">Підсилює глибокі суббаси з вибором режимів і частоти зрізу</string>
+    <string name="dolby_viper_bass_summary_natural">Природний бас: м\'яка теплота низьких частот без заглушення середніх</string>
+    <string name="dolby_viper_bass_summary_pure">Pure Bass+: фазово узгоджений глибокий суббас із чітким ударом</string>
+    <string name="dolby_viper_bass_summary_subwoofer">Сабвуфер: потужний кінотеатральний гул суббасів на обраній частоті зрізу</string>
+    <string name="dolby_viper_bass_mode">Режим басів</string>
+    <string name="dolby_bass_mode_natural">Природний бас</string>
+    <string name="dolby_bass_mode_pure">Pure Bass+</string>
+    <string name="dolby_bass_mode_subwoofer">Сабвуфер</string>
+    <string name="dolby_viper_bass_frequency">Частота басів</string>
+    <string name="dolby_viper_bass_gain">Підсилення басів</string>
+    <string name="dolby_viper_clarity">ViPER Clarity</string>
+    <string name="dolby_viper_clarity_summary">Відновлює деталізацію високих частот і чіткість вокалу</string>
+    <string name="dolby_viper_clarity_summary_natural">Природний: делікатне гармонічне підкреслення високих частот для чистої деталізації</string>
+    <string name="dolby_viper_clarity_summary_ozone">OZone+: яскраві, повітряні високі частоти з розширеним блиском обертонів</string>
+    <string name="dolby_viper_clarity_summary_xhifi">XHiFi: відновлює стиснуті високочастотні перехідні процеси та студійну чіткість</string>
+    <string name="dolby_clarity_mode">Режим чіткості</string>
+    <string name="dolby_clarity_natural">Природний</string>
+    <string name="dolby_clarity_ozone">OZone+</string>
+    <string name="dolby_clarity_xhifi">XHiFi</string>
+    <string name="dolby_viper_clarity_gain">Підсилення чіткості</string>
+
+    <string name="dolby_dynamic_system">Динамічна система</string>
+    <string name="dolby_dynamic_system_summary">Підсилює динамічний удар басів і гармонічну повноту низьких частот</string>
+    <string name="dolby_dynamic_bass_strength">Сила динамічного басу</string>
 </resources>

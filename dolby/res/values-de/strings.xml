@@ -220,4 +220,30 @@
     <string name="import_export_subtitle">Eigene EQ-Voreinstellungen sichern, teilen oder wiederherstellen</string>
     <string name="import_export_empty_title">Noch keine eigenen Voreinstellungen</string>
     <string name="import_export_empty_desc">Speichere eine EQ-Kurve im Equalizer oder importiere eine Voreinstellungsdatei, um sie hier zu verwalten.</string>
+
+    <string name="dolby_viper_bass">ViPER Bass</string>
+    <string name="dolby_viper_bass_summary">Verstärkt tiefe Subbass-Frequenzen mit wählbaren Bassmodi und Grenzfrequenz</string>
+    <string name="dolby_viper_bass_summary_natural">Natürlicher Bass: geschmeidige Tieftonwärme ohne die Mitten zu überlagern</string>
+    <string name="dolby_viper_bass_summary_pure">Pure Bass+: phasengleiche Subbass-Erweiterung mit präzisem Druck</string>
+    <string name="dolby_viper_bass_summary_subwoofer">Subwoofer: kraftvolles Kino-Subbass-Grollen, abgestimmt auf deine Grenzfrequenz</string>
+    <string name="dolby_viper_bass_mode">Bassmodus</string>
+    <string name="dolby_bass_mode_natural">Natürlicher Bass</string>
+    <string name="dolby_bass_mode_pure">Pure Bass+</string>
+    <string name="dolby_bass_mode_subwoofer">Subwoofer</string>
+    <string name="dolby_viper_bass_frequency">Bassfrequenz</string>
+    <string name="dolby_viper_bass_gain">Bassverstärkung</string>
+    <string name="dolby_viper_clarity">ViPER Klarheit</string>
+    <string name="dolby_viper_clarity_summary">Stellt Hochtondetails und Stimmklarheit wieder her</string>
+    <string name="dolby_viper_clarity_summary_natural">Natürlich: sanfte harmonische Hochtonschärfung für klare Details</string>
+    <string name="dolby_viper_clarity_summary_ozone">OZone+: helle, luftige Höhenanhebung mit erweitertem Oberton-Glanz</string>
+    <string name="dolby_viper_clarity_summary_xhifi">XHiFi: stellt komprimierte Hochton-Transienten und Studio-Klarheit wieder her</string>
+    <string name="dolby_clarity_mode">Klarheitsmodus</string>
+    <string name="dolby_clarity_natural">Natürlich</string>
+    <string name="dolby_clarity_ozone">OZone+</string>
+    <string name="dolby_clarity_xhifi">XHiFi</string>
+    <string name="dolby_viper_clarity_gain">Klarheitsverstärkung</string>
+
+    <string name="dolby_dynamic_system">Dynamiksystem</string>
+    <string name="dolby_dynamic_system_summary">Verstärkt dynamischen Bassdruck und harmonische Tieftonfülle</string>
+    <string name="dolby_dynamic_bass_strength">Dynamische Bassstärke</string>
 </resources>

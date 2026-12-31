@@ -220,4 +220,30 @@
     <string name="import_export_subtitle">Sao lưu, chia sẻ hoặc khôi phục các cài đặt sẵn EQ tùy chỉnh</string>
     <string name="import_export_empty_title">Chưa có cài đặt sẵn tùy chỉnh nào</string>
     <string name="import_export_empty_desc">Lưu một đường cong trong Bộ cân bằng hoặc nhập tệp cài đặt sẵn để quản lý tại đây.</string>
+
+    <string name="dolby_viper_bass">Âm trầm ViPER</string>
+    <string name="dolby_viper_bass_summary">Tăng cường các tần số siêu trầm sâu với các chế độ âm trầm và tần số cắt có thể chọn</string>
+    <string name="dolby_viper_bass_summary_natural">Âm trầm tự nhiên: độ ấm mượt ở dải thấp mà không lấn át dải trung</string>
+    <string name="dolby_viper_bass_summary_pure">Âm trầm tinh khiết+: mở rộng siêu trầm sâu với pha đồng bộ và độ nảy chắc</string>
+    <string name="dolby_viper_bass_summary_subwoofer">Loa siêu trầm: tiếng rền siêu trầm mạnh mẽ kiểu rạp chiếu phim, điều chỉnh theo tần số cắt của bạn</string>
+    <string name="dolby_viper_bass_mode">Chế độ âm trầm</string>
+    <string name="dolby_bass_mode_natural">Âm trầm tự nhiên</string>
+    <string name="dolby_bass_mode_pure">Âm trầm tinh khiết+</string>
+    <string name="dolby_bass_mode_subwoofer">Loa siêu trầm</string>
+    <string name="dolby_viper_bass_frequency">Tần số âm trầm</string>
+    <string name="dolby_viper_bass_gain">Độ khuếch đại âm trầm</string>
+    <string name="dolby_viper_clarity">Độ rõ ViPER</string>
+    <string name="dolby_viper_clarity_summary">Khôi phục chi tiết tần số cao và độ rõ của giọng hát</string>
+    <string name="dolby_viper_clarity_summary_natural">Tự nhiên: làm sắc nét hài âm tần số cao nhẹ nhàng để chi tiết sạch hơn</string>
+    <string name="dolby_viper_clarity_summary_ozone">OZone+: nâng âm cao sáng, thoáng với độ lấp lánh hài âm cao được mở rộng</string>
+    <string name="dolby_viper_clarity_summary_xhifi">XHiFi: khôi phục các chuyển tiếp tần số cao bị nén và độ rõ chuẩn phòng thu</string>
+    <string name="dolby_clarity_mode">Chế độ độ rõ</string>
+    <string name="dolby_clarity_natural">Tự nhiên</string>
+    <string name="dolby_clarity_ozone">OZone+</string>
+    <string name="dolby_clarity_xhifi">XHiFi</string>
+    <string name="dolby_viper_clarity_gain">Độ khuếch đại độ rõ</string>
+
+    <string name="dolby_dynamic_system">Hệ thống động</string>
+    <string name="dolby_dynamic_system_summary">Tăng cường độ nảy của âm trầm động và độ đầy hài âm của dải thấp</string>
+    <string name="dolby_dynamic_bass_strength">Cường độ âm trầm động</string>
 </resources>

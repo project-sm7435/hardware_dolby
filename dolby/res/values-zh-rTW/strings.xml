@@ -220,4 +220,30 @@
     <string name="import_export_subtitle">備份、分享或還原自訂等化器預設值</string>
     <string name="import_export_empty_title">尚無自訂預設值</string>
     <string name="import_export_empty_desc">請在等化器中儲存曲線，或匯入預設值檔案以在此管理。</string>
+
+    <string name="dolby_viper_bass">ViPER 低音</string>
+    <string name="dolby_viper_bass_summary">以可選的低音模式和截止頻率強化深層超低音頻率</string>
+    <string name="dolby_viper_bass_summary_natural">自然低音：柔順的低頻溫暖感，不蓋過中頻</string>
+    <string name="dolby_viper_bass_summary_pure">純淨低音+：相位對齊的深層超低音延伸，衝擊感紮實</string>
+    <string name="dolby_viper_bass_summary_subwoofer">重低音喇叭：依您設定的截止頻率調校的戲院級超低音震撼</string>
+    <string name="dolby_viper_bass_mode">低音模式</string>
+    <string name="dolby_bass_mode_natural">自然低音</string>
+    <string name="dolby_bass_mode_pure">純淨低音+</string>
+    <string name="dolby_bass_mode_subwoofer">重低音喇叭</string>
+    <string name="dolby_viper_bass_frequency">低音頻率</string>
+    <string name="dolby_viper_bass_gain">低音增益</string>
+    <string name="dolby_viper_clarity">ViPER 清晰度</string>
+    <string name="dolby_viper_clarity_summary">還原高頻細節與人聲清脆感</string>
+    <string name="dolby_viper_clarity_summary_natural">自然：柔和的高頻諧波強化，讓細節更乾淨</string>
+    <string name="dolby_viper_clarity_summary_ozone">OZone+：明亮通透的高音提升，擴展高頻諧波的閃亮感</string>
+    <string name="dolby_viper_clarity_summary_xhifi">XHiFi：還原被壓縮的高頻暫態與錄音室級清晰度</string>
+    <string name="dolby_clarity_mode">清晰度模式</string>
+    <string name="dolby_clarity_natural">自然</string>
+    <string name="dolby_clarity_ozone">OZone+</string>
+    <string name="dolby_clarity_xhifi">XHiFi</string>
+    <string name="dolby_viper_clarity_gain">清晰度增益</string>
+
+    <string name="dolby_dynamic_system">動態系統</string>
+    <string name="dolby_dynamic_system_summary">強化動態低音的衝擊力與低頻諧波的豐滿度</string>
+    <string name="dolby_dynamic_bass_strength">動態低音強度</string>
 </resources>

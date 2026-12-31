@@ -220,4 +220,30 @@
     <string name="import_export_subtitle">कस्टम EQ प्रीसेट का बैकअप लें, साझा करें या पुनर्स्थापित करें</string>
     <string name="import_export_empty_title">अभी तक कोई कस्टम प्रीसेट नहीं है</string>
     <string name="import_export_empty_desc">यहां प्रबंधित करने के लिए इक्वलाइज़र में एक EQ कर्व सहेजें या प्रीसेट फ़ाइल आयात करें।</string>
+
+    <string name="dolby_viper_bass">ViPER बास</string>
+    <string name="dolby_viper_bass_summary">चयन योग्य बास मोड और कटऑफ़ के साथ गहरे सब-बास को बढ़ाता है</string>
+    <string name="dolby_viper_bass_summary_natural">नेचुरल बास: मिड्स को दबाए बिना संतुलित और मधुर लो-एंड बास</string>
+    <string name="dolby_viper_bass_summary_pure">प्योर बास+: सटीक पंच के साथ फ़ेज़-अलाइन्ड गहरा सब-बास</string>
+    <string name="dolby_viper_bass_summary_subwoofer">सबवूफर: आपके कटऑफ़ फ़्रीक्वेंसी के अनुसार थिएटर जैसा भारी सब-बास</string>
+    <string name="dolby_viper_bass_mode">बास मोड</string>
+    <string name="dolby_bass_mode_natural">नेचुरल बास</string>
+    <string name="dolby_bass_mode_pure">प्योर बास+</string>
+    <string name="dolby_bass_mode_subwoofer">सबवूफर</string>
+    <string name="dolby_viper_bass_frequency">बास फ़्रीक्वेंसी</string>
+    <string name="dolby_viper_bass_gain">बास गेन</string>
+    <string name="dolby_viper_clarity">ViPER क्लैरिटी</string>
+    <string name="dolby_viper_clarity_summary">हाई-फ़्रीक्वेंसी विवरण और आवाज़ की स्पष्टता को पुनर्स्थापित करता है</string>
+    <string name="dolby_viper_clarity_summary_natural">नेचुरल: स्पष्ट विवरण के लिए हल्की हाई-फ़्रीक्वेंसी शार्पनिंग</string>
+    <string name="dolby_viper_clarity_summary_ozone">OZone+: विस्तारित हार्मोनिक चमक के साथ उज्ज्वल और खुला ट्रेबल</string>
+    <string name="dolby_viper_clarity_summary_xhifi">XHiFi: संपीड़ित हाई-एंड ट्रांज़िएंट्स और स्टूडियो-स्तरीय स्पष्टता को पुनर्स्थापित करता है</string>
+    <string name="dolby_clarity_mode">क्लैरिटी मोड</string>
+    <string name="dolby_clarity_natural">नेचुरल</string>
+    <string name="dolby_clarity_ozone">OZone+</string>
+    <string name="dolby_clarity_xhifi">XHiFi</string>
+    <string name="dolby_viper_clarity_gain">क्लैरिटी गेन</string>
+
+    <string name="dolby_dynamic_system">डायनामिक सिस्टम</string>
+    <string name="dolby_dynamic_system_summary">डायनामिक बास पंच और लो-एंड हार्मोनिक पूर्णता को बढ़ाता है</string>
+    <string name="dolby_dynamic_bass_strength">डायनामिक बास तीव्रता</string>
 </resources>

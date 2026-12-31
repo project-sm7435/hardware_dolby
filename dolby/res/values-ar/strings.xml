@@ -220,4 +220,30 @@
     <string name="import_export_subtitle">نسخ احتياطي أو مشاركة أو استعادة إعدادات المعادل المخصصة</string>
     <string name="import_export_empty_title">لا توجد إعدادات مسبقة مخصصة بعد</string>
     <string name="import_export_empty_desc">احفظ منحنى في المعادل أو استورد ملف إعداد مسبق لإدارته هنا.</string>
+
+    <string name="dolby_viper_bass">ViPER Bass</string>
+    <string name="dolby_viper_bass_summary">يعزز ترددات الجهير العميق مع أوضاع وتردد قطع قابلة للاختيار</string>
+    <string name="dolby_viper_bass_summary_natural">جهير طبيعي: دفء سلس للترددات المنخفضة دون طغيان على الترددات المتوسطة</string>
+    <string name="dolby_viper_bass_summary_pure">Pure Bass+: امتداد عميق للجهير متوافق الطور بضربة محكمة</string>
+    <string name="dolby_viper_bass_summary_subwoofer">مضخم صوت: هدير جهير عميق بأسلوب السينما مضبوط على تردد القطع</string>
+    <string name="dolby_viper_bass_mode">وضع الجهير</string>
+    <string name="dolby_bass_mode_natural">جهير طبيعي</string>
+    <string name="dolby_bass_mode_pure">Pure Bass+</string>
+    <string name="dolby_bass_mode_subwoofer">مضخم صوت</string>
+    <string name="dolby_viper_bass_frequency">تردد الجهير</string>
+    <string name="dolby_viper_bass_gain">كسب الجهير</string>
+    <string name="dolby_viper_clarity">ViPER Clarity</string>
+    <string name="dolby_viper_clarity_summary">يستعيد تفاصيل الترددات العالية ونقاء الأصوات البشرية</string>
+    <string name="dolby_viper_clarity_summary_natural">طبيعي: تحديد توافقي لطيف للترددات العالية لتفاصيل نقية</string>
+    <string name="dolby_viper_clarity_summary_ozone">OZone+: رفع مشرق ومنعش للترددات العالية مع لمعان توافقي موسع</string>
+    <string name="dolby_viper_clarity_summary_xhifi">XHiFi: يستعيد التفاصيل المضغوطة في الترددات العالية بنقاء احترافي</string>
+    <string name="dolby_clarity_mode">وضع الوضوح</string>
+    <string name="dolby_clarity_natural">طبيعي</string>
+    <string name="dolby_clarity_ozone">OZone+</string>
+    <string name="dolby_clarity_xhifi">XHiFi</string>
+    <string name="dolby_viper_clarity_gain">كسب الوضوح</string>
+
+    <string name="dolby_dynamic_system">النظام الديناميكي</string>
+    <string name="dolby_dynamic_system_summary">يعزز قوة الجهير الديناميكي وامتلاء التوافقيات المنخفضة</string>
+    <string name="dolby_dynamic_bass_strength">قوة الجهير الديناميكي</string>
 </resources>

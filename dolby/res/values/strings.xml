@@ -239,4 +239,30 @@
     <string name="import_export_subtitle">Back up, share, or restore custom EQ presets</string>
     <string name="import_export_empty_title">No custom presets yet</string>
     <string name="import_export_empty_desc">Save an EQ curve in the Equalizer or import a preset file to manage it here.</string>
+
+    <string name="dolby_viper_bass">ViPER bass</string>
+    <string name="dolby_viper_bass_summary">Boosts deep sub-bass frequencies with selectable bass modes and cutoff</string>
+    <string name="dolby_viper_bass_summary_natural">Natural bass: smooth low-end warmth without overpowering mids</string>
+    <string name="dolby_viper_bass_summary_pure">Pure bass+: phase-aligned deep sub-bass extension with tight punch</string>
+    <string name="dolby_viper_bass_summary_subwoofer">Subwoofer: heavy theater-style sub-bass rumble tuned to your cutoff frequency</string>
+    <string name="dolby_viper_bass_mode">Bass mode</string>
+    <string name="dolby_bass_mode_natural">Natural bass</string>
+    <string name="dolby_bass_mode_pure">Pure bass+</string>
+    <string name="dolby_bass_mode_subwoofer">Subwoofer</string>
+    <string name="dolby_viper_bass_frequency">Bass frequency</string>
+    <string name="dolby_viper_bass_gain">Bass gain</string>
+    <string name="dolby_viper_clarity">ViPER clarity</string>
+    <string name="dolby_viper_clarity_summary">Restores high-frequency detail and vocal crispness</string>
+    <string name="dolby_viper_clarity_summary_natural">Natural: gentle high-frequency harmonic sharpening for clean detail</string>
+    <string name="dolby_viper_clarity_summary_ozone">OZone+: bright, airy treble lift with expanded upper-harmonic sparkle</string>
+    <string name="dolby_viper_clarity_summary_xhifi">XHiFi: restores compressed high-end transients and studio-grade crispness</string>
+    <string name="dolby_clarity_mode">Clarity mode</string>
+    <string name="dolby_clarity_natural">Natural</string>
+    <string name="dolby_clarity_ozone">OZone+</string>
+    <string name="dolby_clarity_xhifi">XHiFi</string>
+    <string name="dolby_viper_clarity_gain">Clarity gain</string>
+
+    <string name="dolby_dynamic_system">Dynamic system</string>
+    <string name="dolby_dynamic_system_summary">Enhances dynamic bass punch and low-end harmonic fullness</string>
+    <string name="dolby_dynamic_bass_strength">Dynamic bass strength</string>
 </resources>

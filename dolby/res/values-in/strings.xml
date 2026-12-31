@@ -220,4 +220,30 @@
     <string name="import_export_subtitle">Cadangkan, bagikan, atau pulihkan preset EQ kustom</string>
     <string name="import_export_empty_title">Belum ada preset kustom</string>
     <string name="import_export_empty_desc">Simpan kurva EQ di Equalizer atau impor file preset untuk mengelolanya di sini.</string>
+
+    <string name="dolby_viper_bass">Bass ViPER</string>
+    <string name="dolby_viper_bass_summary">Memperkuat frekuensi sub-bass yang dalam dengan mode bass dan batas frekuensi yang dapat dipilih</string>
+    <string name="dolby_viper_bass_summary_natural">Bass natural: kehangatan nada rendah yang halus tanpa menutupi nada menengah</string>
+    <string name="dolby_viper_bass_summary_pure">Bass murni+: perluasan sub-bass dalam dengan fase selaras dan hentakan yang padat</string>
+    <string name="dolby_viper_bass_summary_subwoofer">Subwoofer: gemuruh sub-bass ala bioskop yang disesuaikan dengan frekuensi batas Anda</string>
+    <string name="dolby_viper_bass_mode">Mode bass</string>
+    <string name="dolby_bass_mode_natural">Bass natural</string>
+    <string name="dolby_bass_mode_pure">Bass murni+</string>
+    <string name="dolby_bass_mode_subwoofer">Subwoofer</string>
+    <string name="dolby_viper_bass_frequency">Frekuensi bass</string>
+    <string name="dolby_viper_bass_gain">Penguatan bass</string>
+    <string name="dolby_viper_clarity">Kejernihan ViPER</string>
+    <string name="dolby_viper_clarity_summary">Memulihkan detail frekuensi tinggi dan kejernihan vokal</string>
+    <string name="dolby_viper_clarity_summary_natural">Natural: penajaman harmonik frekuensi tinggi yang lembut untuk detail yang bersih</string>
+    <string name="dolby_viper_clarity_summary_ozone">OZone+: peningkatan treble yang cerah dan lapang dengan kilau harmonik atas yang diperluas</string>
+    <string name="dolby_viper_clarity_summary_xhifi">XHiFi: memulihkan transien frekuensi tinggi yang terkompresi dan kejernihan kelas studio</string>
+    <string name="dolby_clarity_mode">Mode kejernihan</string>
+    <string name="dolby_clarity_natural">Natural</string>
+    <string name="dolby_clarity_ozone">OZone+</string>
+    <string name="dolby_clarity_xhifi">XHiFi</string>
+    <string name="dolby_viper_clarity_gain">Penguatan kejernihan</string>
+
+    <string name="dolby_dynamic_system">Sistem dinamis</string>
+    <string name="dolby_dynamic_system_summary">Meningkatkan hentakan bass dinamis dan kepenuhan harmonik nada rendah</string>
+    <string name="dolby_dynamic_bass_strength">Kekuatan bass dinamis</string>
 </resources>

@@ -220,4 +220,30 @@
     <string name="import_export_subtitle">备份、分享或恢复自定义均衡器预设</string>
     <string name="import_export_empty_title">暂无自定义预设</string>
     <string name="import_export_empty_desc">在均衡器中保存曲线或导入预设文件即可在此管理。</string>
+
+    <string name="dolby_viper_bass">ViPER 低音</string>
+    <string name="dolby_viper_bass_summary">增强深沉的超低音频率，支持可选低音模式和截止频率</string>
+    <string name="dolby_viper_bass_summary_natural">自然低音：顺滑温暖的低频表现，不掩盖中频</string>
+    <string name="dolby_viper_bass_summary_pure">纯粹低音+：相位对齐的深潜超低音，紧凑有力</string>
+    <string name="dolby_viper_bass_summary_subwoofer">低音炮：根据截止频率调校的影院级震撼超低音</string>
+    <string name="dolby_viper_bass_mode">低音模式</string>
+    <string name="dolby_bass_mode_natural">自然低音</string>
+    <string name="dolby_bass_mode_pure">纯粹低音+</string>
+    <string name="dolby_bass_mode_subwoofer">低音炮</string>
+    <string name="dolby_viper_bass_frequency">低音频率</string>
+    <string name="dolby_viper_bass_gain">低音增益</string>
+    <string name="dolby_viper_clarity">ViPER 清晰度</string>
+    <string name="dolby_viper_clarity_summary">还原高频细节与人声清晰度</string>
+    <string name="dolby_viper_clarity_summary_natural">自然：温和的高频谐波锐化，呈现纯净细节</string>
+    <string name="dolby_viper_clarity_summary_ozone">OZone+：明亮通透的高音提升，扩展泛音光泽</string>
+    <string name="dolby_viper_clarity_summary_xhifi">XHiFi：还原被压缩的高频瞬态与录音室级清晰度</string>
+    <string name="dolby_clarity_mode">清晰度模式</string>
+    <string name="dolby_clarity_natural">自然</string>
+    <string name="dolby_clarity_ozone">OZone+</string>
+    <string name="dolby_clarity_xhifi">XHiFi</string>
+    <string name="dolby_viper_clarity_gain">清晰度增益</string>
+
+    <string name="dolby_dynamic_system">动态系统</string>
+    <string name="dolby_dynamic_system_summary">增强动态低音冲击力与低频谐波饱满度</string>
+    <string name="dolby_dynamic_bass_strength">动态低音强度</string>
 </resources>

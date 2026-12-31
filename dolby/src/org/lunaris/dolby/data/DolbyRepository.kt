@@ -1507,23 +1507,27 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
             val onBluetooth = checkIsOnBluetooth()
             lastAppliedOnBluetooth = onBluetooth
             val baseGeq = readUserBaseGeq(profile)
-            val anyViperActive = !_isOnSpeaker.value && (bassLevel > 0 || dynamicLevel > 0 || trebleLevel > 0 ||
-                speakerLevel > 0 || midLevel > 0)
+            val onSpeaker = _isOnSpeaker.value
+            val activeBass = if (onSpeaker) 0 else bassLevel
+            val activeDynamic = if (onSpeaker) 0 else dynamicLevel
+            val activeClarity = if (onSpeaker) 0 else trebleLevel
+            val activeSpeaker = if (onSpeaker) speakerLevel else 0
+            val anyViperActive = activeBass > 0 || activeDynamic > 0 || activeClarity > 0 || activeSpeaker > 0
             val effectiveGeq = if (anyViperActive) {
                 ViperEffectModel.computeEffectiveGeq(
                     baseGeq = baseGeq,
                     freqs = DAX_GEQ_FREQUENCIES,
-                    bassLevel = bassLevel,
+                    bassLevel = activeBass,
                     bassCurve = clampedCurve,
                     bassCutoffHz = bassCutoff,
-                    dynamicLevel = dynamicLevel,
-                    clarityLevel = trebleLevel,
+                    dynamicLevel = activeDynamic,
+                    clarityLevel = activeClarity,
                     clarityMode = clarityMode,
-                    speakerLevel = speakerLevel,
+                    speakerLevel = activeSpeaker,
                     surroundEnabled = false,
                     surroundWidening = surroundWidening,
                     surroundDepth = surroundDepth,
-                    midLevel = midLevel,
+                    midLevel = 0,
                 )
             } else {
                 baseGeq
@@ -1539,8 +1543,8 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
             }
 
             val bassEnhancerOn: Boolean? = when {
-                bassLevel > 0 || dynamicLevel > 0 -> true
-                prefs.contains(DolbyConstants.PREF_BASS) -> prefs.getBoolean(DolbyConstants.PREF_BASS, false)
+                activeBass > 0 || activeDynamic > 0 -> true
+                !onSpeaker && prefs.contains(DolbyConstants.PREF_BASS) -> prefs.getBoolean(DolbyConstants.PREF_BASS, false)
                 else -> null
             }
             if (bassEnhancerOn != null) {
@@ -1599,25 +1603,29 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
             val speakerLevel = prefs.getInt(DolbyConstants.PREF_SPEAKER_CORRECTION, 0)
             val surroundOn = !_isOnSpeaker.value && prefs.getBoolean(DolbyConstants.PREF_VIPER_SURROUND, false)
             val midLevel = prefs.getInt(DolbyConstants.PREF_MID_LEVEL, 0)
-            val anyViperActive = !_isOnSpeaker.value && (bassLevel > 0 || dynamicLevel > 0 || trebleLevel > 0 ||
-                speakerLevel > 0 || midLevel > 0)
+            val onSpeaker = _isOnSpeaker.value
+            val activeBass = if (onSpeaker) 0 else bassLevel
+            val activeDynamic = if (onSpeaker) 0 else dynamicLevel
+            val activeClarity = if (onSpeaker) 0 else trebleLevel
+            val activeSpeaker = if (onSpeaker) speakerLevel else 0
+            val anyViperActive = activeBass > 0 || activeDynamic > 0 || activeClarity > 0 || activeSpeaker > 0
             val surroundWidening = prefs.getInt(DolbyConstants.PREF_VIPER_SURROUND_WIDENING, 50).coerceIn(1, 100)
             val surroundDepth = prefs.getInt(DolbyConstants.PREF_VIPER_SURROUND_DEPTH, 35).coerceIn(0, 100)
             val effectiveGeq = if (anyViperActive) {
                 ViperEffectModel.computeEffectiveGeq(
                     baseGeq = baseGeq,
                     freqs = DAX_GEQ_FREQUENCIES,
-                    bassLevel = bassLevel,
+                    bassLevel = activeBass,
                     bassCurve = curve.coerceIn(0, 2),
                     bassCutoffHz = prefs.getInt(DolbyConstants.PREF_BASS_CUTOFF, 60),
-                    dynamicLevel = dynamicLevel,
-                    clarityLevel = trebleLevel,
+                    dynamicLevel = activeDynamic,
+                    clarityLevel = activeClarity,
                     clarityMode = prefs.getInt(DolbyConstants.PREF_CLARITY_MODE, 0),
-                    speakerLevel = speakerLevel,
+                    speakerLevel = activeSpeaker,
                     surroundEnabled = false,
                     surroundWidening = surroundWidening,
                     surroundDepth = surroundDepth,
-                    midLevel = midLevel,
+                    midLevel = 0,
                 )
             } else {
                 baseGeq

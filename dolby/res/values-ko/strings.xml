@@ -220,4 +220,30 @@
     <string name="import_export_subtitle">사용자 지정 EQ 프리셋 백업, 공유 또는 복원</string>
     <string name="import_export_empty_title">사용자 지정 프리셋이 아직 없음</string>
     <string name="import_export_empty_desc">이퀄라이저에서 EQ 곡선을 저장하거나 프리셋 파일을 가져와 여기에서 관리하세요.</string>
+
+    <string name="dolby_viper_bass">ViPER 베이스</string>
+    <string name="dolby_viper_bass_summary">선택 가능한 베이스 모드와 컷오프로 깊은 서브 베이스를 강화합니다</string>
+    <string name="dolby_viper_bass_summary_natural">내추럴 베이스: 중음을 가리지 않는 부드럽고 따뜻한 저음</string>
+    <string name="dolby_viper_bass_summary_pure">Pure Bass+: 위상이 정렬된 깊은 초저음과 단단한 타격감</string>
+    <string name="dolby_viper_bass_summary_subwoofer">서브우퍼: 컷오프 주파수에 맞춘 극장급 묵직한 초저음 울림</string>
+    <string name="dolby_viper_bass_mode">베이스 모드</string>
+    <string name="dolby_bass_mode_natural">내추럴 베이스</string>
+    <string name="dolby_bass_mode_pure">Pure Bass+</string>
+    <string name="dolby_bass_mode_subwoofer">서브우퍼</string>
+    <string name="dolby_viper_bass_frequency">베이스 주파수</string>
+    <string name="dolby_viper_bass_gain">베이스 게인</string>
+    <string name="dolby_viper_clarity">ViPER 선명도</string>
+    <string name="dolby_viper_clarity_summary">고주파 디테일과 보컬의 선명도를 복원합니다</string>
+    <string name="dolby_viper_clarity_summary_natural">내추럴: 깔끔한 디테일을 위한 부드러운 고역 배음 보강</string>
+    <string name="dolby_viper_clarity_summary_ozone">OZone+: 확장된 고역 배음과 밝고 개방감 있는 고음</string>
+    <string name="dolby_viper_clarity_summary_xhifi">XHiFi: 손실된 고역 트랜지언트와 스튜디오급 선명도를 복원</string>
+    <string name="dolby_clarity_mode">선명도 모드</string>
+    <string name="dolby_clarity_natural">내추럴</string>
+    <string name="dolby_clarity_ozone">OZone+</string>
+    <string name="dolby_clarity_xhifi">XHiFi</string>
+    <string name="dolby_viper_clarity_gain">선명도 게인</string>
+
+    <string name="dolby_dynamic_system">다이내믹 시스템</string>
+    <string name="dolby_dynamic_system_summary">다이내믹한 저음 타격감과 저역대 배음의 풍부함을 강화합니다</string>
+    <string name="dolby_dynamic_bass_strength">다이내믹 베이스 강도</string>
 </resources>

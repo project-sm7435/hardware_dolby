@@ -111,7 +111,6 @@ private fun ModernAdvancedSettingsContent(
     var bassExpanded by rememberSaveable { mutableStateOf(false) }
     var dynamicExpanded by rememberSaveable { mutableStateOf(false) }
     var clarityExpanded by rememberSaveable { mutableStateOf(false) }
-    var midExpanded by rememberSaveable { mutableStateOf(false) }
     var speakerExpanded by rememberSaveable { mutableStateOf(false) }
     var levelerExpanded by rememberSaveable { mutableStateOf(false) }
     var virtualizerExpanded by rememberSaveable { mutableStateOf(false) }
@@ -147,6 +146,176 @@ private fun ModernAdvancedSettingsContent(
             )
         }
         if (state.settings.enabled && state.settings.soundEngineMode == org.lunaris.dolby.SoundEngineMode.DOLBY_ATMOS) {
+        if (!state.isOnSpeaker) {
+            item {
+                ModernSettingsCard(
+                    title = stringResource(R.string.dolby_category_settings),
+                    icon = Icons.Default.Tune
+                ) {
+                    val bassOn = state.profileSettings.bassLevel > 0 && state.profileSettings.bassCurve != 3
+                    val bassMode = state.profileSettings.bassCurve.coerceIn(0, 2)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ViperExpandableRow(
+                            title = stringResource(R.string.dolby_viper_bass),
+                            checked = bassOn,
+                            onCheckedChange = { enabled ->
+                                if (enabled) {
+                                    val target = if (latestProfileSettings.bassLevel > 0 && latestProfileSettings.bassCurve != 3) {
+                                        latestProfileSettings.bassLevel
+                                    } else {
+                                        50
+                                    }
+                                    viewModel.enableViperBass(target)
+                                } else {
+                                    viewModel.setBassLevel(0)
+                                }
+                            },
+                            expanded = bassExpanded,
+                            onExpandedChange = { bassExpanded = it },
+                            icon = Icons.Default.Speaker
+                        )
+
+                        AnimatedVisibility(
+                            visible = bassExpanded,
+                            enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                                expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                            exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                                shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec())
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                val bassModeSummaryRes = when (bassMode) {
+                                    0 -> R.string.dolby_viper_bass_summary_natural
+                                    1 -> R.string.dolby_viper_bass_summary_pure
+                                    2 -> R.string.dolby_viper_bass_summary_subwoofer
+                                    else -> R.string.dolby_viper_bass_summary
+                                }
+                                ViperInfoRow(text = stringResource(bassModeSummaryRes))
+                                ViperChoiceRow(
+                                    title = stringResource(R.string.dolby_viper_bass_mode),
+                                    currentValue = bassMode,
+                                    entries = R.array.dolby_viper_bass_mode_entries,
+                                    values = R.array.dolby_viper_bass_mode_values,
+                                    onValueChange = { viewModel.setBassCurve(it) },
+                                    dialogIcon = Icons.Default.VolumeUp
+                                )
+                                ViperSliderRow(
+                                    title = stringResource(R.string.dolby_viper_bass_frequency),
+                                    value = state.profileSettings.bassCutoff,
+                                    valueText = { "${it}Hz" },
+                                    onValueChange = { viewModel.setBassCutoff(it) },
+                                    valueRange = 15f..150f,
+                                    enabled = bassOn,
+                                )
+                                ViperSliderRow(
+                                    title = stringResource(R.string.dolby_viper_bass_gain),
+                                    value = if (bassOn) state.profileSettings.bassLevel else 1,
+                                    valueText = { if (bassOn) "$it%" else "Off" },
+                                    onValueChange = { viewModel.setBassLevel(it) },
+                                    valueRange = 1f..100f,
+                                    enabled = bassOn,
+                                )
+                            }
+                        }
+                    }
+
+
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val dynamicOn = state.profileSettings.dynamicLevel > 0
+                        ViperExpandableRow(
+                            title = stringResource(R.string.dolby_dynamic_system),
+                            checked = dynamicOn,
+                            onCheckedChange = { enabled ->
+                                if (enabled) {
+                                    val target = if (latestProfileSettings.dynamicLevel > 0) latestProfileSettings.dynamicLevel else 45
+                                    viewModel.setDynamicLevel(target)
+                                } else {
+                                    viewModel.setDynamicLevel(0)
+                                }
+                            },
+                            expanded = dynamicExpanded,
+                            onExpandedChange = { dynamicExpanded = it },
+                            icon = Icons.Default.Tune
+                        )
+
+                        AnimatedVisibility(
+                            visible = dynamicExpanded,
+                            enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                                expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                            exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                                shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec())
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ViperInfoRow(text = stringResource(R.string.dolby_dynamic_system_summary))
+                                ViperSliderRow(
+                                    title = stringResource(R.string.dolby_dynamic_bass_strength),
+                                    value = if (dynamicOn) state.profileSettings.dynamicLevel else 1,
+                                    valueText = { if (dynamicOn) "$it%" else "Off" },
+                                    onValueChange = { viewModel.setDynamicLevel(it) },
+                                    valueRange = 1f..100f,
+                                    enabled = dynamicOn,
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val clarityOn = state.profileSettings.trebleLevel > 0
+                        ViperExpandableRow(
+                            title = stringResource(R.string.dolby_viper_clarity),
+                            checked = clarityOn,
+                            onCheckedChange = { enabled ->
+                                if (enabled) {
+                                    val target = if (latestProfileSettings.trebleLevel > 0) latestProfileSettings.trebleLevel else 30
+                                    viewModel.setTrebleLevel(target)
+                                } else {
+                                    viewModel.setTrebleLevel(0)
+                                }
+                            },
+                            expanded = clarityExpanded,
+                            onExpandedChange = { clarityExpanded = it },
+                            icon = Icons.Default.Hearing
+                        )
+
+                        AnimatedVisibility(
+                            visible = clarityExpanded,
+                            enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                                expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                            exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                                shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec())
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                val clarityModeSummaryRes = when (state.profileSettings.clarityMode) {
+                                    0 -> R.string.dolby_viper_clarity_summary_natural
+                                    1 -> R.string.dolby_viper_clarity_summary_ozone
+                                    2 -> R.string.dolby_viper_clarity_summary_xhifi
+                                    else -> R.string.dolby_viper_clarity_summary
+                                }
+                                ViperInfoRow(text = stringResource(clarityModeSummaryRes))
+                                ViperChoiceRow(
+                                    title = stringResource(R.string.dolby_clarity_mode),
+                                    currentValue = state.profileSettings.clarityMode,
+                                    entries = R.array.dolby_clarity_mode_entries,
+                                    values = R.array.dolby_clarity_mode_values,
+                                    onValueChange = { viewModel.setClarityMode(it) },
+                                    dialogIcon = Icons.Default.GraphicEq
+                                )
+                                ViperSliderRow(
+                                    title = stringResource(R.string.dolby_viper_clarity_gain),
+                                    value = if (clarityOn) state.profileSettings.trebleLevel else 1,
+                                    valueText = { if (clarityOn) "$it%" else "Off" },
+                                    onValueChange = { viewModel.setTrebleLevel(it) },
+                                    valueRange = 1f..100f,
+                                    enabled = clarityOn,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         if (state.isOnSpeaker) {
             item {
                 ModernSettingsCard(
