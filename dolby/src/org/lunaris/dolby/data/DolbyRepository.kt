@@ -18,6 +18,7 @@ import org.lunaris.dolby.SoundEngineMode
 import org.lunaris.dolby.audio.DolbyAudioEffect
 import org.lunaris.dolby.audio.DolbyGeqEffect
 import org.lunaris.dolby.audio.MiSoundAudioEffect
+import org.lunaris.dolby.audio.ViperAudioEffect
 import org.lunaris.dolby.audio.MiSoundXmlParser
 import org.lunaris.dolby.domain.models.*
 import org.lunaris.dolby.service.DolbyEffectService
@@ -72,6 +73,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
 
     private val geqEffect = DolbyGeqEffect(priority = 100, audioSession = 0)
     private val miSoundEffect = MiSoundAudioEffect(MISOUND_EFFECT_PRIORITY, audioSession = 0)
+    private val viperDriver = ViperAudioEffect(priority = 0, audioSession = 0)
 
     private val recoveryHandler: android.os.Handler by lazy {
         val t = android.os.HandlerThread("MiSoundRecovery").apply { start() }
@@ -87,6 +89,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
     @Synchronized
     fun setSpeechGeqBypass(bypass: Boolean) {
         runCatching { geqEffect.disable() }
+        runCatching { viperDriver.disable() }
     }
 
     @Synchronized
@@ -147,6 +150,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         SharedDolbyEffect.drop()
         geqEffect.onAudioServerDown()
         miSoundEffect.onAudioServerDown()
+        viperDriver.onAudioServerDown()
         invalidateDapCache()
         android.util.Log.w(TAG, "audioserver went down; dropped stale session-0 handles")
     }
@@ -1361,6 +1365,31 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
     }
 
     @Synchronized
+    private fun syncViperDriver(profile: Int) {
+        if (isReleased || callOrRingtoneSuspended) return
+        if (!getSavedDolbyEnabled() || getSoundEngineMode() != SoundEngineMode.DOLBY_ATMOS) {
+            viperDriver.disable()
+            return
+        }
+        val prefs = getProfilePrefs(profile)
+        val rawCurve = prefs.getInt(DolbyConstants.PREF_BASS_CURVE, 0)
+        val bassLevel = if (rawCurve == ViperEffectModel.BASS_DYNAMIC) 0 else prefs.getInt(DolbyConstants.PREF_BASS_LEVEL, 0)
+        val bassMode = if (rawCurve == ViperEffectModel.BASS_DYNAMIC) 0 else rawCurve.coerceIn(0, 2)
+        val bassCutoff = prefs.getInt(DolbyConstants.PREF_BASS_CUTOFF, 60)
+        val dynamicLevel = getDynamicLevel(profile)
+        val clarityLevel = prefs.getInt(DolbyConstants.PREF_TREBLE_LEVEL, 0)
+        val clarityMode = prefs.getInt(DolbyConstants.PREF_CLARITY_MODE, 0)
+        viperDriver.applyState(
+            onSpeaker = _isOnSpeaker.value,
+            bassLevel = bassLevel,
+            bassMode = bassMode,
+            bassCutoffHz = bassCutoff,
+            dynamicLevel = dynamicLevel,
+            clarityLevel = clarityLevel,
+            clarityMode = clarityMode
+        )
+    }
+
     private fun syncViperState(profile: Int, forceRebind: Boolean = false) {
         if (isReleased) return
         if (!applyViper(profile, forceRebind)) {
@@ -1508,21 +1537,17 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
             lastAppliedOnBluetooth = onBluetooth
             val baseGeq = readUserBaseGeq(profile)
             val onSpeaker = _isOnSpeaker.value
-            val activeBass = if (onSpeaker) 0 else bassLevel
-            val activeDynamic = if (onSpeaker) 0 else dynamicLevel
-            val activeClarity = if (onSpeaker) 0 else trebleLevel
             val activeSpeaker = if (onSpeaker) speakerLevel else 0
-            val anyViperActive = activeBass > 0 || activeDynamic > 0 || activeClarity > 0 || activeSpeaker > 0
-            val effectiveGeq = if (anyViperActive) {
+            val effectiveGeq = if (activeSpeaker > 0) {
                 ViperEffectModel.computeEffectiveGeq(
                     baseGeq = baseGeq,
                     freqs = DAX_GEQ_FREQUENCIES,
-                    bassLevel = activeBass,
-                    bassCurve = clampedCurve,
-                    bassCutoffHz = bassCutoff,
-                    dynamicLevel = activeDynamic,
-                    clarityLevel = activeClarity,
-                    clarityMode = clarityMode,
+                    bassLevel = 0,
+                    bassCurve = 0,
+                    bassCutoffHz = 60,
+                    dynamicLevel = 0,
+                    clarityLevel = 0,
+                    clarityMode = 0,
                     speakerLevel = activeSpeaker,
                     surroundEnabled = false,
                     surroundWidening = surroundWidening,
@@ -1542,24 +1567,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
                 }
             }
 
-            val bassEnhancerOn: Boolean? = when {
-                activeBass > 0 || activeDynamic > 0 -> true
-                !onSpeaker && prefs.contains(DolbyConstants.PREF_BASS) -> prefs.getBoolean(DolbyConstants.PREF_BASS, false)
-                else -> null
-            }
-            if (bassEnhancerOn != null) {
-                if (force || lastAppliedBassEnhancer != bassEnhancerOn) {
-                    if (writeDap(DsParam.BASS_ENHANCER_ENABLE, intArrayOf(if (bassEnhancerOn) 1 else 0), profile)) {
-                        lastAppliedBassEnhancer = bassEnhancerOn
-                    } else {
-                        lastAppliedBassEnhancer = null
-                        allOk = false
-                    }
-                }
-            } else {
-                lastAppliedBassEnhancer = null
-            }
-
+            syncViperDriver(profile)
             miSoundEffect.set3dSurroundOnly(surroundOn)
 
             if (allOk) {
@@ -1604,23 +1612,19 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
             val surroundOn = !_isOnSpeaker.value && prefs.getBoolean(DolbyConstants.PREF_VIPER_SURROUND, false)
             val midLevel = prefs.getInt(DolbyConstants.PREF_MID_LEVEL, 0)
             val onSpeaker = _isOnSpeaker.value
-            val activeBass = if (onSpeaker) 0 else bassLevel
-            val activeDynamic = if (onSpeaker) 0 else dynamicLevel
-            val activeClarity = if (onSpeaker) 0 else trebleLevel
             val activeSpeaker = if (onSpeaker) speakerLevel else 0
-            val anyViperActive = activeBass > 0 || activeDynamic > 0 || activeClarity > 0 || activeSpeaker > 0
             val surroundWidening = prefs.getInt(DolbyConstants.PREF_VIPER_SURROUND_WIDENING, 50).coerceIn(1, 100)
             val surroundDepth = prefs.getInt(DolbyConstants.PREF_VIPER_SURROUND_DEPTH, 35).coerceIn(0, 100)
-            val effectiveGeq = if (anyViperActive) {
+            val effectiveGeq = if (activeSpeaker > 0) {
                 ViperEffectModel.computeEffectiveGeq(
                     baseGeq = baseGeq,
                     freqs = DAX_GEQ_FREQUENCIES,
-                    bassLevel = activeBass,
-                    bassCurve = curve.coerceIn(0, 2),
-                    bassCutoffHz = prefs.getInt(DolbyConstants.PREF_BASS_CUTOFF, 60),
-                    dynamicLevel = activeDynamic,
-                    clarityLevel = activeClarity,
-                    clarityMode = prefs.getInt(DolbyConstants.PREF_CLARITY_MODE, 0),
+                    bassLevel = 0,
+                    bassCurve = 0,
+                    bassCutoffHz = 60,
+                    dynamicLevel = 0,
+                    clarityLevel = 0,
+                    clarityMode = 0,
                     speakerLevel = activeSpeaker,
                     surroundEnabled = false,
                     surroundWidening = surroundWidening,
@@ -1689,7 +1693,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         if (isReleased) return
         val clamped = curve.coerceIn(0, 2)
         getProfilePrefs(profile).edit().putInt(DolbyConstants.PREF_BASS_CURVE, clamped).apply()
-        syncViperState(profile, forceRebind = false)
+        syncViperDriver(profile)
         notifyStateUpdated()
     }
 
@@ -1701,7 +1705,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
     fun setBassCutoff(profile: Int, hz: Int) {
         if (isReleased) return
         getProfilePrefs(profile).edit().putInt(DolbyConstants.PREF_BASS_CUTOFF, hz.coerceIn(15, 150)).apply()
-        syncViperState(profile, forceRebind = false)
+        syncViperDriver(profile)
         notifyStateUpdated()
     }
 
@@ -1731,11 +1735,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
             .putInt(DolbyConstants.PREF_BASS_LEVEL, level)
             .remove(DolbyConstants.PREF_BASS)
             .apply()
-        if (level == 0 && wasActive && getDynamicLevel(profile) == 0) {
-            restoreNativeProfileTuning(profile)
-        } else {
-            syncViperState(profile, forceRebind = false)
-        }
+        syncViperDriver(profile)
         notifyStateUpdated()
     }
 
@@ -1773,7 +1773,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
     fun setClarityMode(profile: Int, mode: Int) {
         if (isReleased) return
         getProfilePrefs(profile).edit().putInt(DolbyConstants.PREF_CLARITY_MODE, mode).apply()
-        syncViperState(profile, forceRebind = false)
+        syncViperDriver(profile)
         notifyStateUpdated()
     }
 
@@ -1787,7 +1787,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
             .putInt(DolbyConstants.PREF_TREBLE_LEVEL, level)
             .putBoolean(DolbyConstants.PREF_TREBLE, level > 0)
             .apply()
-        syncViperState(profile, forceRebind = false)
+        syncViperDriver(profile)
         notifyStateUpdated()
     }
 
@@ -1807,11 +1807,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         val prefs = getProfilePrefs(profile)
         val wasActive = getDynamicLevel(profile) > 0
         prefs.edit().putInt(DolbyConstants.PREF_DYNAMIC_LEVEL, level).apply()
-        if (level == 0 && wasActive && getBassLevel(profile) == 0 && !prefs.contains(DolbyConstants.PREF_BASS)) {
-            restoreNativeProfileTuning(profile)
-        } else {
-            syncViperState(profile, forceRebind = false)
-        }
+        syncViperDriver(profile)
         notifyStateUpdated()
     }
 
