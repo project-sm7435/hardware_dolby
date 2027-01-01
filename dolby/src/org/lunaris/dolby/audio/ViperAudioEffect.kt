@@ -17,9 +17,20 @@ class ViperAudioEffect(
     private val priority: Int = 0,
     private val audioSession: Int = 0
 ) {
+    private data class AppliedState(
+        val bassLevel: Int,
+        val bassMode: Int,
+        val bassCutoffHz: Int,
+        val dynamicLevel: Int,
+        val clarityLevel: Int,
+        val clarityMode: Int
+    )
+
     private var effect: AudioEffect? = null
     private var driverChecked: Boolean = false
     private var driverDescriptor: AudioEffect.Descriptor? = null
+    private var lastApplied: AppliedState? = null
+    private var bypassed: Boolean = false
 
     @Synchronized
     fun isDriverAvailable(): Boolean {
@@ -43,45 +54,50 @@ class ViperAudioEffect(
     ): Boolean {
         if (!isDriverAvailable()) return false
 
-        val activeBass = if (onSpeaker) 0 else bassLevel.coerceIn(0, 100)
-        val activeDynamic = if (onSpeaker) 0 else dynamicLevel.coerceIn(0, 100)
-        val activeClarity = if (onSpeaker) 0 else clarityLevel.coerceIn(0, 100)
+        if (onSpeaker) {
+            release()
+            return true
+        }
+
+        val activeBass = bassLevel.coerceIn(0, 100)
+        val activeDynamic = dynamicLevel.coerceIn(0, 100)
+        val activeClarity = clarityLevel.coerceIn(0, 100)
         val shouldEnable = activeBass > 0 || activeDynamic > 0 || activeClarity > 0
 
-        val fx = ensureEffect() ?: return false
-        val isV2 = driverDescriptor?.uuid == VIPER_RE_EFFECT_UUID
-
         if (!shouldEnable) {
-            if (!fx.enabled) {
-                runCatching { fx.enabled = true }
-            }
+            if (effect == null) return true
             return disable()
         }
 
+        val desired = AppliedState(
+            bassLevel = activeBass,
+            bassMode = bassMode.coerceIn(0, 2),
+            bassCutoffHz = bassCutoffHz.coerceIn(15, 150),
+            dynamicLevel = activeDynamic,
+            clarityLevel = activeClarity,
+            clarityMode = clarityMode.coerceIn(0, 2)
+        )
+
+        if (!bypassed && desired == lastApplied && isHandleHealthy()) {
+            return true
+        }
+
+        val fx = ensureEffect() ?: return false
+        val isV2 = driverDescriptor?.uuid == VIPER_RE_EFFECT_UUID
         return try {
             val ok = if (isV2) {
-                applyV2Params(
-                    fx = fx,
-                    bassLevel = activeBass,
-                    bassMode = bassMode.coerceIn(0, 2),
-                    bassCutoffHz = bassCutoffHz.coerceIn(15, 150),
-                    dynamicLevel = activeDynamic,
-                    clarityLevel = activeClarity,
-                    clarityMode = clarityMode.coerceIn(0, 2)
-                )
+                applyV2Params(fx, desired)
             } else {
-                applyV1Params(
-                    fx = fx,
-                    bassLevel = activeBass,
-                    bassMode = bassMode.coerceIn(0, 2),
-                    bassCutoffHz = bassCutoffHz.coerceIn(15, 150),
-                    dynamicLevel = activeDynamic,
-                    clarityLevel = activeClarity,
-                    clarityMode = clarityMode.coerceIn(0, 2)
-                )
+                applyV1Params(fx, desired)
             }
             if (!fx.enabled) {
                 fx.enabled = true
+            }
+            if (ok) {
+                lastApplied = desired
+                bypassed = false
+            } else {
+                lastApplied = null
             }
             Log.i(
                 TAG,
@@ -98,6 +114,7 @@ class ViperAudioEffect(
     @Synchronized
     fun disable(): Boolean {
         val fx = effect ?: return true
+        if (bypassed && isHandleHealthy()) return true
         val isV2 = driverDescriptor?.uuid == VIPER_RE_EFFECT_UUID
         return try {
             if (isV2) {
@@ -109,10 +126,13 @@ class ViperAudioEffect(
                 setV1Int(fx, V1_PARAM_DYNAMIC_ENABLE, 0)
                 setV1Int(fx, V1_PARAM_CLARITY_ENABLE, 0)
             }
+            lastApplied = null
+            bypassed = true
             Log.i(TAG, "disable bypassed v2=$isV2 enabled=${fx.enabled}")
             true
         } catch (e: Throwable) {
             Log.w(TAG, "disable failed: ${e.message}")
+            release()
             false
         }
     }
@@ -120,6 +140,8 @@ class ViperAudioEffect(
     @Synchronized
     fun onAudioServerDown() {
         effect = null
+        lastApplied = null
+        bypassed = false
         driverChecked = false
         driverDescriptor = null
     }
@@ -131,6 +153,13 @@ class ViperAudioEffect(
             runCatching { fx.release() }
         }
         effect = null
+        lastApplied = null
+        bypassed = false
+    }
+
+    private fun isHandleHealthy(): Boolean {
+        val existing = effect ?: return false
+        return runCatching { existing.hasControl() && existing.enabled }.getOrDefault(false)
     }
 
     private fun ensureEffect(): AudioEffect? {
@@ -144,6 +173,8 @@ class ViperAudioEffect(
         return try {
             ctor.newInstance(descriptor.type, descriptor.uuid, priority, audioSession).also {
                 effect = it
+                lastApplied = null
+                bypassed = false
             }
         } catch (e: Throwable) {
             Log.w(TAG, "Failed to create ViPER AudioEffect: ${e.message}")
@@ -151,108 +182,81 @@ class ViperAudioEffect(
         }
     }
 
-    private fun applyV2Params(
-        fx: AudioEffect,
-        bassLevel: Int,
-        bassMode: Int,
-        bassCutoffHz: Int,
-        dynamicLevel: Int,
-        clarityLevel: Int,
-        clarityMode: Int
-    ): Boolean {
+    private fun applyV2Params(fx: AudioEffect, s: AppliedState): Boolean {
         var ok = true
-        ok = setV2Bool(fx, V2_PARAM_BASS_ENABLE, bassLevel > 0) && ok
-        if (bassLevel > 0) {
-            ok = setV2Int(fx, V2_PARAM_BASS_MODE, bassMode) && ok
-            ok = setV2Int(fx, V2_PARAM_BASS_FREQUENCY, bassCutoffHz) && ok
-            val bassFactor = 0.5f + (bassLevel / 100.0f) * 5.5f
+        ok = setV2Bool(fx, V2_PARAM_BASS_ENABLE, s.bassLevel > 0) && ok
+        if (s.bassLevel > 0) {
+            ok = setV2Int(fx, V2_PARAM_BASS_MODE, s.bassMode) && ok
+            ok = setV2Int(fx, V2_PARAM_BASS_FREQUENCY, s.bassCutoffHz) && ok
+            val bassFactor = 0.5f + (s.bassLevel / 100.0f) * 5.5f
             ok = setV2Float(fx, V2_PARAM_BASS_GAIN, bassFactor) && ok
         }
 
-        ok = setV2Bool(fx, V2_PARAM_DYNAMIC_SYSTEM_ENABLE, dynamicLevel > 0) && ok
-        if (dynamicLevel > 0) {
+        ok = setV2Bool(fx, V2_PARAM_DYNAMIC_SYSTEM_ENABLE, s.dynamicLevel > 0) && ok
+        if (s.dynamicLevel > 0) {
             ok = setV2Int(fx, V2_PARAM_DYNAMIC_SYSTEM_X_LOW, DYNSYS_X_LOW) && ok
             ok = setV2Int(fx, V2_PARAM_DYNAMIC_SYSTEM_X_HIGH, DYNSYS_X_HIGH) && ok
             ok = setV2Int(fx, V2_PARAM_DYNAMIC_SYSTEM_Y_LOW, DYNSYS_Y_LOW) && ok
             ok = setV2Int(fx, V2_PARAM_DYNAMIC_SYSTEM_Y_HIGH, DYNSYS_Y_HIGH) && ok
             ok = setV2Float(fx, V2_PARAM_DYNAMIC_SYSTEM_SIDE_GAIN_X, DYNSYS_SIDE_GAIN_X / 100.0f) && ok
             ok = setV2Float(fx, V2_PARAM_DYNAMIC_SYSTEM_SIDE_GAIN_Y, DYNSYS_SIDE_GAIN_Y / 100.0f) && ok
-            val strength = dynamicLevel / 100.0f
+            val strength = s.dynamicLevel / 100.0f
             ok = setV2Float(fx, V2_PARAM_DYNAMIC_SYSTEM_STRENGTH, strength) && ok
         }
 
-        ok = setV2Bool(fx, V2_PARAM_CLARITY_ENABLE, clarityLevel > 0) && ok
-        if (clarityLevel > 0) {
-            ok = setV2Int(fx, V2_PARAM_CLARITY_MODE, clarityMode) && ok
-            val clarityGain = (clarityLevel / 100.0f) * 4.5f
+        ok = setV2Bool(fx, V2_PARAM_CLARITY_ENABLE, s.clarityLevel > 0) && ok
+        if (s.clarityLevel > 0) {
+            ok = setV2Int(fx, V2_PARAM_CLARITY_MODE, s.clarityMode) && ok
+            val clarityGain = (s.clarityLevel / 100.0f) * 4.5f
             ok = setV2Float(fx, V2_PARAM_CLARITY_GAIN, clarityGain) && ok
         }
         return ok
     }
 
-    private fun applyV1Params(
-        fx: AudioEffect,
-        bassLevel: Int,
-        bassMode: Int,
-        bassCutoffHz: Int,
-        dynamicLevel: Int,
-        clarityLevel: Int,
-        clarityMode: Int
-    ): Boolean {
+    private fun applyV1Params(fx: AudioEffect, s: AppliedState): Boolean {
         var ok = true
         ok = setV1Int(fx, V1_PARAM_FX_TYPE, FX_TYPE_HEADPHONE) && ok
         ok = setV1Int(fx, V1_PARAM_DOPROCESS, 1) && ok
 
-        ok = setV1Int(fx, V1_PARAM_BASS_ENABLE, if (bassLevel > 0) 1 else 0) && ok
-        if (bassLevel > 0) {
-            ok = setV1Int(fx, V1_PARAM_BASS_MODE, bassMode) && ok
-            ok = setV1Int(fx, V1_PARAM_BASS_FREQUENCY, bassCutoffHz) && ok
-            ok = setV1Int(fx, V1_PARAM_BASS_GAIN, 50 + (bassLevel * 550) / 100) && ok
+        ok = setV1Int(fx, V1_PARAM_BASS_ENABLE, if (s.bassLevel > 0) 1 else 0) && ok
+        if (s.bassLevel > 0) {
+            ok = setV1Int(fx, V1_PARAM_BASS_MODE, s.bassMode) && ok
+            ok = setV1Int(fx, V1_PARAM_BASS_FREQUENCY, s.bassCutoffHz) && ok
+            ok = setV1Int(fx, V1_PARAM_BASS_GAIN, 50 + (s.bassLevel * 550) / 100) && ok
         }
 
-        ok = setV1Int(fx, V1_PARAM_DYNAMIC_ENABLE, if (dynamicLevel > 0) 1 else 0) && ok
-        if (dynamicLevel > 0) {
+        ok = setV1Int(fx, V1_PARAM_DYNAMIC_ENABLE, if (s.dynamicLevel > 0) 1 else 0) && ok
+        if (s.dynamicLevel > 0) {
             ok = setV1IntPair(fx, V1_PARAM_DYNAMIC_X, DYNSYS_X_LOW, DYNSYS_X_HIGH) && ok
             ok = setV1IntPair(fx, V1_PARAM_DYNAMIC_Y, DYNSYS_Y_LOW, DYNSYS_Y_HIGH) && ok
             ok = setV1IntPair(fx, V1_PARAM_DYNAMIC_SIDE_GAIN, DYNSYS_SIDE_GAIN_X, DYNSYS_SIDE_GAIN_Y) && ok
-            ok = setV1IntPair(fx, V1_PARAM_DYNAMIC_STRENGTH, 100 + dynamicLevel * 20, 0) && ok
+            ok = setV1Int(fx, V1_PARAM_DYNAMIC_STRENGTH, 100 + s.dynamicLevel * 20) && ok
         }
 
-        ok = setV1Int(fx, V1_PARAM_CLARITY_ENABLE, if (clarityLevel > 0) 1 else 0) && ok
-        if (clarityLevel > 0) {
-            ok = setV1Int(fx, V1_PARAM_CLARITY_MODE, clarityMode) && ok
-            ok = setV1Int(fx, V1_PARAM_CLARITY_GAIN, (clarityLevel * 450) / 100) && ok
+        ok = setV1Int(fx, V1_PARAM_CLARITY_ENABLE, if (s.clarityLevel > 0) 1 else 0) && ok
+        if (s.clarityLevel > 0) {
+            ok = setV1Int(fx, V1_PARAM_CLARITY_MODE, s.clarityMode) && ok
+            ok = setV1Int(fx, V1_PARAM_CLARITY_GAIN, (s.clarityLevel * 450) / 100) && ok
         }
         return ok
     }
 
     private fun setV2Bool(fx: AudioEffect, paramId: Int, value: Boolean): Boolean {
         val payload = ByteBuffer.allocate(13).order(ByteOrder.LITTLE_ENDIAN)
-            .putInt(V2_TYPE_BOOL)
-            .putInt(0)
-            .putInt(1)
-            .put(if (value) 1.toByte() else 0.toByte())
-            .array()
+            .putInt(V2_TYPE_BOOL).putInt(0).putInt(1)
+            .put(if (value) 1.toByte() else 0.toByte()).array()
         return setRawParam(fx, intToLeBytes(paramId), payload)
     }
 
     private fun setV2Int(fx: AudioEffect, paramId: Int, value: Int): Boolean {
         val payload = ByteBuffer.allocate(16).order(ByteOrder.LITTLE_ENDIAN)
-            .putInt(V2_TYPE_INT)
-            .putInt(0)
-            .putInt(1)
-            .putInt(value)
-            .array()
+            .putInt(V2_TYPE_INT).putInt(0).putInt(1).putInt(value).array()
         return setRawParam(fx, intToLeBytes(paramId), payload)
     }
 
     private fun setV2Float(fx: AudioEffect, paramId: Int, value: Float): Boolean {
         val payload = ByteBuffer.allocate(16).order(ByteOrder.LITTLE_ENDIAN)
-            .putInt(V2_TYPE_FLOAT)
-            .putInt(0)
-            .putInt(1)
-            .putFloat(value)
-            .array()
+            .putInt(V2_TYPE_FLOAT).putInt(0).putInt(1).putFloat(value).array()
         return setRawParam(fx, intToLeBytes(paramId), payload)
     }
 
@@ -262,9 +266,7 @@ class ViperAudioEffect(
 
     private fun setV1IntPair(fx: AudioEffect, paramId: Int, v1: Int, v2: Int): Boolean {
         val payload = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN)
-            .putInt(v1)
-            .putInt(v2)
-            .array()
+            .putInt(v1).putInt(v2).array()
         return setRawParam(fx, intToLeBytes(paramId), payload)
     }
 

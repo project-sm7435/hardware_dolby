@@ -103,7 +103,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         callOrRingtoneSuspended = suspended
         if (suspended) {
             runCatching { geqEffect.disable() }
-            runCatching { viperDriver.disable() }
+            runCatching { viperDriver.release() }
             runCatching { stopDolby() }
             runCatching { stopMiSound(syncProps = false) }
             android.util.Log.i(TAG, "Suspended audio effects for call/ringtone")
@@ -610,7 +610,7 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
         SharedDolbyEffect.setDesiredEnabled(false)
         runCatching { audioManager.setParameters("dolby_mode=false") }
         runCatching { geqEffect.disable() }
-        runCatching { viperDriver.disable() }
+        runCatching { viperDriver.release() }
         invalidateDapCache()
         val fx = SharedDolbyEffect.peek() ?: return true
         if (dolbyIsOff(fx)) return true
@@ -1374,11 +1374,11 @@ class DolbyRepository private constructor(appContext: Context) : AutoCloseable {
     @Synchronized
     private fun syncViperDriver(profile: Int) {
         if (isReleased) return
-        if (callOrRingtoneSuspended || speechGeqBypassed) {
-            viperDriver.disable()
+        if (callOrRingtoneSuspended || !getSavedDolbyEnabled() || getSoundEngineMode() != SoundEngineMode.DOLBY_ATMOS) {
+            viperDriver.release()
             return
         }
-        if (!getSavedDolbyEnabled() || getSoundEngineMode() != SoundEngineMode.DOLBY_ATMOS) {
+        if (speechGeqBypassed) {
             viperDriver.disable()
             return
         }
