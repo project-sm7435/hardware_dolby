@@ -198,14 +198,16 @@ private fun ModernAdvancedSettingsContent(
                                     onValueChange = { viewModel.setBassCurve(it) },
                                     dialogIcon = Icons.Default.VolumeUp
                                 )
-                                ViperSliderRow(
-                                    title = stringResource(R.string.dolby_viper_bass_frequency),
-                                    value = state.profileSettings.bassCutoff,
-                                    valueText = { "${it}Hz" },
-                                    onValueChange = { viewModel.setBassCutoff(it) },
-                                    valueRange = 15f..150f,
-                                    enabled = bassOn,
-                                )
+                                if (bassMode != 2) {
+                                    ViperSliderRow(
+                                        title = stringResource(R.string.dolby_viper_bass_frequency),
+                                        value = state.profileSettings.bassCutoff,
+                                        valueText = { "${it}Hz" },
+                                        onValueChange = { viewModel.setBassCutoff(it) },
+                                        valueRange = 15f..150f,
+                                        enabled = bassOn,
+                                    )
+                                }
                                 ViperSliderRow(
                                     title = stringResource(R.string.dolby_viper_bass_gain),
                                     value = if (bassOn) state.profileSettings.bassLevel else 1,
